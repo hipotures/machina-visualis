@@ -10,7 +10,6 @@ html,body{margin:0}
 body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
 .topnav{flex-direction:row;gap:var(--tm-space-1)}
 .topbar-link{color:var(--tm-text-2);font-size:var(--tm-text-sm)}
-.side-note{margin:var(--tm-space-4) var(--tm-select-text) 0}
 .math,.m{font-family:"STIX Two Text",Georgia,serif}
 .math{font-size:var(--tm-text-xl);line-height:1.5}
 .m{font-size:1.1em}
@@ -66,8 +65,8 @@ body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
 .mat::after{right:0;border-left:0}
 .dsum{display:flex;align-items:center;flex-wrap:nowrap;gap:var(--tm-space-1) var(--tm-space-2);margin-top:var(--tm-space-4)}
 .op{flex:none;font:22px "STIX Two Text",serif;color:var(--tm-text-3)}
-.cube{flex:1 1 0;max-width:120px;cursor:pointer;text-align:center;font:15px "STIX Two Text",serif;border:var(--tm-bw-control) solid transparent}
-.cube.big{flex:1.5 1 0;max-width:176px;cursor:default}
+.cube{flex:1 1 0;max-width:180px;cursor:pointer;text-align:center;font:15px "STIX Two Text",serif;border:var(--tm-bw-control) solid transparent}
+.cube.big{flex:1.5 1 0;max-width:264px;cursor:default}
 .cube canvas{display:block;width:100%;aspect-ratio:1}
 .cube.on{border-color:var(--tm-line-1)}
 .note{color:var(--tm-text-2);font-size:var(--tm-text-sm);margin:var(--tm-space-2) 0 0}
@@ -123,7 +122,7 @@ details.more summary{cursor:pointer;font-weight:var(--tm-weight-medium);margin-b
 .figgrid img{display:block;width:100%;height:auto}
 .figgrid .wide{grid-column:1/-1}
 .figgrid .wide img{max-width:780px}
-.made{color:var(--tm-text-2);font-size:var(--tm-text-sm);max-width:var(--tm-reading-width)}
+.made{color:var(--tm-text-2);font-size:var(--tm-text-sm);max-width:var(--tm-reading-width);margin-bottom:var(--tm-space-8)}
 
 /* Tables */
 .saved{display:inline-flex;align-items:center;gap:var(--tm-space-2)}
@@ -141,14 +140,18 @@ details.more summary{cursor:pointer;font-weight:var(--tm-weight-medium);margin-b
 @media(max-width:700px){.dsum{flex-wrap:wrap}.cube{flex:none;width:84px}.cube.big{flex:none;width:128px}.box{height:320px}.cubefig{height:320px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.fig4,.fig4.wide{grid-template-columns:minmax(0,1fr)}.brand-text{display:none}}
 
-/* Width: pages use up to 1440px, centred; the gallery up to 1680px so formulas fit. */
-:root:root{--tm-content-narrow:1440px}
-body[data-page="bilinear/gallery"] .tm-main{--_max:1680px}
+/* Width: every page uses the same cap, so switching pages keeps the left edge; wide screens get
+   wide figures. Running text keeps its reading width inside (.lead, .tm-prose). */
+:root:root{--tm-content-narrow:2240px}
 /* Formula boxes wrap long lines with a hanging indent instead of scrolling sideways. */
 .box{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--stage-grid) transparent}
 .box .eq{white-space:normal;width:auto;padding-left:calc(var(--tm-space-1-5) + 2.2em);text-indent:-2.2em}
-.gfig .fig4{grid-template-columns:minmax(300px,auto) minmax(0,1fr)}
+/* Gallery: (a) beside (b) over (c). The (b)/(c) column is as wide as the longest formula in
+   either box, so both frames share one width; any spare width stays to the right. */
+.gfig .fig4{grid-template-columns:minmax(300px,max-content) minmax(0,max-content);justify-content:start}
 .gfig .fig4>:first-child{grid-row:1/3}
+.gfig .fig4.wide{grid-template-columns:minmax(0,max-content)}
+.gfig .fig4.wide>:first-child{grid-row:auto}
 .gfig .box{height:auto;max-height:340px}
 
 /* Home: no sidebar, hero with figures, one wide band per topic. */
@@ -160,7 +163,7 @@ body[data-page=home] .tm-sidebar{display:none}
 .hero__nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tm-space-6) var(--tm-space-8);margin:0}
 .hero__nums b{font-size:var(--tm-text-4xl)}
 .hero__nums span{font-size:var(--tm-text-sm);line-height:var(--tm-leading-snug)}
-.hero-fig .cube{max-width:150px}.hero-fig .cube.big{max-width:230px}
+.hero-fig .cube{max-width:200px}.hero-fig .cube.big{max-width:290px}
 .topic{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin:0 0 var(--tm-space-8);overflow:hidden}
 .tm-panel.topic--flip>.topic__pic{order:2;border-right:0;border-left:var(--tm-bw-3) solid var(--tm-line-3)}
 .tm-panel.topic>.topic__pic{position:relative;display:block;min-height:400px;background:var(--stage);border-right:var(--tm-bw-3) solid var(--tm-line-3)}
@@ -178,6 +181,6 @@ body[data-page=home] .tm-sidebar{display:none}
 .topic__name{font:var(--tm-weight-bold) var(--tm-text-3xl)/1.1 var(--tm-font-display);letter-spacing:var(--tm-tracking-tight);margin:0}
 .topic__name a{color:inherit;text-decoration:none}.topic__name a:hover{text-decoration:underline}
 .topic__links{list-style:none;margin:auto 0 0;padding:var(--tm-space-4) 0 0;border-top:var(--tm-bw-3) solid var(--tm-line-3);display:flex;flex-wrap:wrap;gap:var(--tm-space-2)}
-@media(max-width:1100px){.gfig .fig4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gfig .fig4>:first-child{grid-row:auto}}
+@media(max-width:1100px){.gfig .fig4,.gfig .fig4.wide{grid-template-columns:minmax(0,max-content)}.gfig .fig4>:first-child{grid-row:auto}}
 @media(max-width:900px){.hero,.topic{grid-template-columns:minmax(0,1fr)}.tm-panel.topic--flip>.topic__pic{order:0;border-left:0}.tm-panel.topic>.topic__pic{min-height:340px;border-right:0;border-bottom:var(--tm-bw-3) solid var(--tm-line-3)}.tm-panel.topic>.topic__body{padding:var(--tm-space-5)}}
 @media(max-width:560px){.hero__nums b{font-size:var(--tm-text-3xl)}.tm-panel.topic>.topic__pic{min-height:280px}}

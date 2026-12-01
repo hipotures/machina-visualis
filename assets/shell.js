@@ -2,11 +2,11 @@
 // A page declares itself with <body data-page="topic/page" data-root="relative path to the site root">.
 {
 const SITE=[
-  {id:'bilinear',name:'Bilinear',note:'Matrix and octonion products with fewer multiplications.',pages:[
+  {id:'bilinear',name:'Bilinear',pages:[
     ['index','Introduction'],['gallery','Scheme gallery'],['records','Records'],['structured-6x6','Structured 6×6'],['octonions','Octonions']]},
-  {id:'flip-graph',name:'Flip graph',note:'How the schemes are found: walks on a graph of schemes.',pages:[
+  {id:'flip-graph',name:'Flip graph',pages:[
     ['index','Introduction'],['search-tree','Search tree'],['search','How the search runs']]},
-  {id:'erdos-gyarfas',name:'Erdős–Gyárfás',note:'Graphs without cycles whose length is a power of two.',pages:[
+  {id:'erdos-gyarfas',name:'Erdős–Gyárfás',pages:[
     ['index','Introduction'],['small-graphs','Small graphs'],['cubic-bipartite','Cubic bipartite'],['censuses','Cubic censuses'],['tutte-coxeter','Tutte–Coxeter lifts']]}];
 window.MV_SITE=SITE;
 const root=document.documentElement,body=document.body,base=(body.dataset.root||'.')+'/';
@@ -24,8 +24,7 @@ document.getElementById('topbar').innerHTML=`
   </fieldset>`;
 const list=T?T.pages.map(([p,l])=>[href(T.id,p),l,p===pid]):SITE.map(t=>[href(t.id,'index'),t.name,false]);
 document.getElementById('rail').innerHTML=`<div class="tm-nav__section tm-label">${T?T.name:'Topics'}</div>
-  <ul class="tm-nav">${list.map(([u,l,c])=>`<li><a class="tm-nav__item" href="${u}"${c?cur:''}><span class="tm-nav__label">${l}</span></a></li>`).join('')}</ul>
-  <p class="tm-meta side-note" data-tm-desktop-only>${T?T.note:'Interactive figures for results on open problems.'}</p>`;
+  <ul class="tm-nav">${list.map(([u,l,c])=>`<li><a class="tm-nav__item" href="${u}"${c?cur:''}><span class="tm-nav__label">${l}</span></a></li>`).join('')}</ul>`;
 const foot=document.createElement('p');foot.className='tm-meta foot';
 foot.innerHTML='Figures for the results published in <a class="tm-link" href="https://github.com/hipotures/conjectures">hipotures/conjectures</a>, with papers, data, code and Lean proofs. Source of this site: <a class="tm-link" href="https://github.com/hipotures/machina-visualis">hipotures/machina-visualis</a>.';
 document.getElementById('main').appendChild(foot);
