@@ -38,9 +38,10 @@ only copies the published directories into `_site`.
 
 * **Schemes and figures.** `scripts/sync-conjectures.sh /path/to/conjectures` copies every
   `results/*/data/*.scheme.txt` into `data/bilinear/<paper>/`, writes `data/bilinear/index.json`
-  and copies `assets/<paper>/*.svg` into `figures/<paper>/`. The current copy is from
+  and copies `assets/<paper>/*.svg` into `figures/<paper>/` when they are present. The current copy is from
   hipotures/conjectures commit `3c4a95b` (93 schemes, 18 figures). The figures are made there by
-  `scripts/build_showcase.py`, `fmm showcase-struct` and `fmm showcase-oct`.
+  `scripts/build_showcase.py`, `fmm showcase-struct` and `fmm showcase-oct`, which write them to
+  `assets/<paper>/` there (ignored by git since 31a1506); run them, then this script.
 * **Search trace.** `data/flip-graph/sw4/trace.jsonl` (3,198,573 bytes, SHA-256
   `83d4d9ffad8aea23d926202242d1a8fb3e8e0ee9b43359890b33c9c650755477`) records one run of the
   GPU flip-graph search for sw4 over ℤ, seed 1, 4,096 walks, on an RTX 4070 Ti; it reached rank
