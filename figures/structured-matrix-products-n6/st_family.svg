@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="504pt" height="302pt" viewBox="0 0 504 302" font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+<title>The symmetric family st_n</title>
+<rect width="504" height="302" fill="#191919"/>
+<text x="12.0" y="20.0" font-size="12" fill="#efefef" text-anchor="start">stₙ: product of two symmetric n×n matrices (upper triangle)</text>
+<circle cx="18" cy="35" r="4" fill="#338ced"/>
+<text x="26.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">best known scheme</text>
+<line x1="132" y1="35" x2="148" y2="35" stroke="#e76624" stroke-width="2"/>
+<text x="152.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">C(n+2, 3)</text>
+<circle cx="216" cy="35" r="3.5" fill="none" stroke="#9c9c9c" stroke-width="1.5"/>
+<text x="224.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">naive</text>
+<circle cx="268" cy="35" r="4" fill="#00a888"/>
+<text x="276.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">Koszul–Young lower bound</text>
+<line x1="48" y1="262.0" x2="372" y2="262.0" stroke="#383838" stroke-width="1"/>
+<text x="42.0" y="265.0" font-size="9" fill="#9c9c9c" text-anchor="end">0</text>
+<line x1="48" y1="223.5" x2="372" y2="223.5" stroke="#383838" stroke-width="1"/>
+<text x="42.0" y="226.5" font-size="9" fill="#9c9c9c" text-anchor="end">25</text>
+<line x1="48" y1="185.1" x2="372" y2="185.1" stroke="#383838" stroke-width="1"/>
+<text x="42.0" y="188.1" font-size="9" fill="#9c9c9c" text-anchor="end">50</text>
+<line x1="48" y1="146.6" x2="372" y2="146.6" stroke="#383838" stroke-width="1"/>
+<text x="42.0" y="149.6" font-size="9" fill="#9c9c9c" text-anchor="end">75</text>
+<line x1="48" y1="108.2" x2="372" y2="108.2" stroke="#383838" stroke-width="1"/>
+<text x="42.0" y="111.2" font-size="9" fill="#9c9c9c" text-anchor="end">100</text>
+<line x1="48" y1="69.7" x2="372" y2="69.7" stroke="#383838" stroke-width="1"/>
+<text x="42.0" y="72.7" font-size="9" fill="#9c9c9c" text-anchor="end">125</text>
+<text x="48.0" y="276.0" font-size="9" fill="#9c9c9c" text-anchor="middle">n = 2</text>
+<text x="129.0" y="276.0" font-size="9" fill="#9c9c9c" text-anchor="middle">n = 3</text>
+<text x="210.0" y="276.0" font-size="9" fill="#9c9c9c" text-anchor="middle">n = 4</text>
+<text x="291.0" y="276.0" font-size="9" fill="#9c9c9c" text-anchor="middle">n = 5</text>
+<text x="372.0" y="276.0" font-size="9" fill="#9c9c9c" text-anchor="middle">n = 6</text>
+<polyline points="48.0,252.8 129.0,234.3 210.0,200.5 291.0,146.6 372.0,68.2" fill="none" stroke="#9c9c9c" stroke-width="1.5"/>
+<circle cx="48.0" cy="252.8" r="3.5" fill="#191919" stroke="#9c9c9c" stroke-width="1.5"/>
+<circle cx="129.0" cy="234.3" r="3.5" fill="#191919" stroke="#9c9c9c" stroke-width="1.5"/>
+<circle cx="210.0" cy="200.5" r="3.5" fill="#191919" stroke="#9c9c9c" stroke-width="1.5"/>
+<circle cx="291.0" cy="146.6" r="3.5" fill="#191919" stroke="#9c9c9c" stroke-width="1.5"/>
+<circle cx="372.0" cy="68.2" r="3.5" fill="#191919" stroke="#9c9c9c" stroke-width="1.5"/>
+<polyline points="48.0,255.8 56.1,255.2 64.2,254.4 72.3,253.6 80.4,252.8 88.5,251.9 96.6,251.0 104.7,250.0 112.8,248.9 120.9,247.8 129.0,246.6 137.1,245.4 145.2,244.1 153.3,242.7 161.4,241.3 169.5,239.8 177.6,238.2 185.7,236.6 193.8,234.9 201.9,233.1 210.0,231.2 218.1,229.3 226.2,227.3 234.3,225.2 242.4,223.0 250.5,220.8 258.6,218.4 266.7,216.0 274.8,213.5 282.9,210.9 291.0,208.2 299.1,205.4 307.2,202.5 315.3,199.5 323.4,196.4 331.5,193.2 339.6,190.0 347.7,186.6 355.8,183.1 363.9,179.5 372.0,175.8" fill="none" stroke="#e76624" stroke-width="2"/>
+<circle cx="129.0" cy="248.2" r="4" fill="#00a888" stroke="#191919" stroke-width="2"/>
+<circle cx="210.0" cy="237.4" r="4" fill="#00a888" stroke="#191919" stroke-width="2"/>
+<circle cx="291.0" cy="225.1" r="4" fill="#00a888" stroke="#191919" stroke-width="2"/>
+<circle cx="372.0" cy="208.2" r="4" fill="#00a888" stroke="#191919" stroke-width="2"/>
+<circle cx="48.0" cy="255.8" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="129.0" cy="246.6" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="137.0" y="259.6" font-size="9" fill="#efefef" text-anchor="start">10</text>
+<circle cx="210.0" cy="231.2" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="218.0" y="244.2" font-size="9" fill="#efefef" text-anchor="start">20</text>
+<circle cx="291.0" cy="208.2" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="299.0" y="221.2" font-size="9" fill="#efefef" text-anchor="start">35</text>
+<circle cx="372.0" cy="175.8" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<text x="384.0" y="71.2" font-size="9" fill="#9c9c9c" text-anchor="start">naive 126</text>
+<text x="384.0" y="178.8" font-size="9" fill="#efefef" text-anchor="start">56 = C(8, 3), this work</text>
+<text x="384.0" y="211.2" font-size="9" fill="#9c9c9c" text-anchor="start">≥ 35 (lower bound)</text>
+<text x="384.0" y="190.8" font-size="8.5" fill="#9c9c9c" text-anchor="start">n ≤ 5: published catalog</text>
+</svg>

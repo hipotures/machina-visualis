@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scheme gallery · Machina Visualis</title>
+<meta name="description" content="Every published bilinear scheme, drawn as a sum of rank-one tensors and re-checked exactly in the browser.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="bilinear/gallery" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Scheme gallery</h1></div></header>
+<p class="lead">Pick any of the published schemes. The page rebuilds its tensor from the definition, checks the scheme exactly, and draws it like Figure 1: the problem, the products, the outputs and the rank-one tensors.</p>
+<article class="tm-panel fig gfig"><header class="tm-panel__head"><h2 class="tm-panel__title" id="ttl">Loading…</h2><span class="tm-status tm-status--sm" id="chk"></span></header>
+<div class="bar"><fieldset class="tm-segmented tm-segmented--sm" id="tabs" aria-label="Featured schemes"></fieldset><select class="tm-select" id="pick" aria-label="All schemes"></select><span class="tm-meta" id="count"></span></div>
+<div class="tm-panel__body">
+<p class="gsub" id="sub"></p>
+<div class="nums" id="facts"></div>
+<p class="gchk" id="gchk"></p>
+<div class="fig4" id="grid">
+<section><div class="pl">(a) Problem</div><div id="pa"></div></section>
+<section><div class="pl">(b) Products</div><div class="box math" id="pb"></div></section>
+<section><div class="pl">(c) Outputs</div><div class="box math" id="pc"></div></section>
+</div>
+<div class="pl" style="margin-top:var(--tm-space-6)">(d) Tensor as a sum of rank-one tensors</div>
+<div class="legend" id="legend"></div>
+<div class="dwrap">
+<div class="bigc"><div class="bch" id="th"></div><div class="cubefig" id="cubefig"><canvas id="cv"></canvas></div><div class="bigcap"><span id="bcap"></span><button class="tm-btn tm-btn--sm tm-btn--ghost" id="reset" type="button">Reset view</button></div></div>
+<div><div class="bc"><div class="bch" id="bch"></div><canvas id="bar"></canvas></div><div id="tw"></div></div>
+</div>
+</div>
+<p class="cap" id="src"></p></article>
+<div class="tm-prose prose-block"><h2>How to read it</h2>
+<p>Rows of (b) are the products and rows of (c) the outputs. Each rank-one tensor in (d) is one product; its cells are the coefficients of <span class="m"><i>u</i><sub>r</sub> ⊗ <i>v</i><sub>r</sub> ⊗ <i>w</i><sub>r</sub></span>. The barcode next to the large cube has one row per product and shows the a, b and c coefficients side by side. Hover a product to trace it; click to pin it; drag the large cube to turn all cubes.</p>
+<p>The check multiplies out all products with exact integer arithmetic after clearing denominators (or modulo 3 for schemes over 𝔽₃) and compares the sum with the tensor built from the definition of the product.</p></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+<script src="../assets/cubes.js"></script>
+<script src="../assets/gallery.js"></script>
+</body>
+</html>

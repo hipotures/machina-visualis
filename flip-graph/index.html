@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flip graphs · Machina Visualis</title>
+<meta name="description" content="Flip graphs for matrix multiplication: the two moves, random walks on schemes and lifting from finite fields.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="flip-graph/index" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Flip graphs</h1></div></header>
+<p class="lead">Kauers and Moosbauer turned the search for multiplication schemes into a walk on a graph. Its vertices are correct schemes for one tensor; an edge rewrites two products so that the scheme stays correct.</p>
+<article class="tm-panel fig"><header class="tm-panel__head"><h2 class="tm-panel__title">Figure 2 · The two moves</h2></header>
+<div class="tm-panel__body"><svg class="flipsvg" viewBox="0 0 820 180" role="img" aria-label="A flip and a reduction">
+<text x="0" y="34">a⊗b⊗c + a⊗b′⊗c′</text><text x="240" y="34">→</text><text x="280" y="34">a⊗(b+b′)⊗c + a⊗b′⊗(c′−c)</text>
+<text class="lab" x="0" y="60">flip: two products share the factor a; the sum is unchanged, so is the rank</text>
+<text x="0" y="124">a⊗b⊗c + a⊗b⊗c′</text><text x="240" y="124">→</text><text x="280" y="124">a⊗b⊗(c+c′)</text>
+<text class="lab" x="0" y="150">reduction: two products share two factors and merge; the rank drops by one</text></svg></div>
+<p class="cap"><b>Figure 2.</b> Written for products in the order a, b, c; the shared factor can sit in any position.</p></article>
+<div class="tm-prose prose-block"><h2>Walking on schemes</h2>
+<p>A walk starts from a known scheme, usually the naive one, and applies random flips. Flips keep the rank but reshape the products until two of them share two factors; then a reduction removes one product. The walk goes on at the new rank, and when it stalls, a plus transition may raise the rank by one to escape.</p>
+<h2>Coefficients</h2>
+<p>Over the fields 𝔽₂ or 𝔽₃ each flip is a few bit operations. A scheme found there is lifted to the integers or rationals by Hensel lifting and rational reconstruction; alternatively the walk runs directly over ℤ with coefficients −1, 0, 1.</p>
+<h2>Our results</h2>
+<ul>
+<li><a class="tm-link" href="search-tree.html">Search tree</a>: one GPU search for the sw4 product drawn as a tree, from the naive 64 products to the record 33.</li>
+<li><a class="tm-link" href="search.html">How the search runs</a>: thousands of walks on one GPU, restarts, lifting and checking.</li>
+<li>The schemes it found are in the <a class="tm-link" href="../bilinear/records.html">records</a> and the <a class="tm-link" href="../bilinear/gallery.html">scheme gallery</a>.</li>
+</ul></div>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs"><li>M. Kauers, J. Moosbauer, “Flip graphs for matrix multiplication”, ISSAC 2023, 381–388. <a class="tm-link" href="https://arxiv.org/abs/2212.01175">arXiv:2212.01175</a></li><li>Y. Arai, Y. Ichikawa, K. Hukushima, “Adaptive flip graph algorithm for matrix multiplication”, ISSAC 2024. <a class="tm-link" href="https://arxiv.org/abs/2312.16960">arXiv:2312.16960</a></li><li>K. Khoruzhii, P. Gelß, S. Pokutta, “Faster algorithms for structured matrix multiplication via flip graph search”, ISSAC 2026, 227–236. <a class="tm-link" href="https://arxiv.org/abs/2511.10786">arXiv:2511.10786</a></li><li>A. Fawzi et al., “Discovering faster matrix multiplication algorithms with reinforcement learning”, <i>Nature</i> 610 (2022) 47–53. <a class="tm-link" href="https://doi.org/10.1038/s41586-022-05172-4">doi:10.1038/s41586-022-05172-4</a></li><li>Wikipedia: <a class="tm-link" href="https://en.wikipedia.org/wiki/Hensel%27s_lemma">Hensel’s lemma</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Rational_reconstruction_(mathematics)">Rational reconstruction</a></li></ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

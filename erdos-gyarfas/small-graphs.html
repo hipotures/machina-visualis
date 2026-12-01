@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small graphs · Machina Visualis</title>
+<meta name="description" content="Small graphs without cycles of length 4, 8 and 16: the gadget H8*, the 73-vertex witness and the 10,498-vertex bound.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="erdos-gyarfas/small-graphs" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Small graphs without power-of-two cycles</h1></div></header>
+<p class="lead">A graph with minimum degree 3 and 73 vertices without cycles of length 4, 8 and 16, five fewer than the best before, and new bounds for the next two cases, all proved in Lean.</p>
+<div class="figgrid">
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/small-graphs-power-of-two-cycles/gadgets.svg" alt="The gadgets H7 and H8*" loading="lazy"></div><p class="cap"><b>Gadgets.</b> The new gadget H8* has one more vertex than García’s H7, but its port p0 is at distance 3 from the others. A cycle entering through p0 gains an edge.</p></article>
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/small-graphs-power-of-two-cycles/lift73.svg" alt="The 73-vertex witness" loading="lazy"></div><p class="cap"><b>The 73-vertex witness.</b> Each vertex of the Petersen graph is replaced by a gadget. Every cycle leaving a gadget is longer than 16.</p></article>
+<article class="tm-panel fig wide"><div class="tm-panel__body"><img src="../figures/small-graphs-power-of-two-cycles/weights16.svg" alt="Weights of the 16-cycles of the 702-vertex base" loading="lazy"></div><p class="cap"><b>The 10,498-vertex bound.</b> Its only delicate case: all 9,828 base 16-cycles have weight at least 65, so none lifts to a 64-cycle.</p></article>
+</div>
+<p class="made">Drawn by <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/scripts/build_showcase.py">scripts/build_showcase.py</a> in hipotures/conjectures from the paper, the data extracted from the Lean sources and the independent checker. Paper, data and checks: <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/small-graphs-power-of-two-cycles">results/small-graphs-power-of-two-cycles</a>.</p>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs">
+<li>D. García, “Small graphs without power-of-two cycles: a lower bound of 24, a correction to a construction of Exoo, and explicit bounds for f(k)”, 2026. <a class="tm-link" href="https://arxiv.org/abs/2609.04686">arXiv:2609.04686</a></li>
+<li>K. Henry, “Improved cubic graph constructions avoiding power-of-two cycle lengths”, preprint, 2026. <a class="tm-link" href="https://doi.org/10.5281/zenodo.23886386">doi:10.5281/zenodo.23886386</a></li>
+<li>G. Exoo, “Three graphs and the Erdős–Gyárfás conjecture”, 2014. <a class="tm-link" href="https://arxiv.org/abs/1403.5636">arXiv:1403.5636</a></li>
+</ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

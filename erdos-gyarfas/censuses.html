@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cubic censuses · Machina Visualis</title>
+<meta name="description" content="Cycles of length 4, 8, 16 and 32 in the censuses of cubic symmetric and vertex-transitive graphs.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="erdos-gyarfas/censuses" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Censuses of cubic graphs</h1></div></header>
+<p class="lead">Every graph in three published censuses of cubic graphs, more than 1.5 million graphs in all, has a cycle of length 4, 8, 16 or 32; none needs a 64-cycle.</p>
+<div class="figgrid">
+<article class="tm-panel fig wide"><div class="tm-panel__body"><img src="../figures/cubic-census-power-of-two-cycles/share32.svg" alt="Share of symmetric graphs that need a 32-cycle, by order" loading="lazy"></div><p class="cap"><b>Needing a 32-cycle.</b> Among cubic symmetric graphs, the share without cycles of length 4, 8 and 16 rises with the order. Orange: girth 17 to 20, where this is forced.</p></article>
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/cubic-census-power-of-two-cycles/girth_sym.svg" alt="Symmetric graphs by girth and shortest power-of-two cycle" loading="lazy"></div><p class="cap"><b>Symmetric graphs.</b> Up to 10,000 vertices, by girth and shortest power-of-two cycle length. No graph needs a 64-cycle.</p></article>
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/cubic-census-power-of-two-cycles/girth_vt.svg" alt="Vertex-transitive graphs by girth and shortest power-of-two cycle" loading="lazy"></div><p class="cap"><b>Vertex-transitive graphs.</b> Up to 1280 vertices. Only 100 of 111,360 need a 32-cycle; 53 of them have girth 3.</p></article>
+</div>
+<p class="made">Drawn by <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/scripts/build_showcase.py">scripts/build_showcase.py</a> in hipotures/conjectures from data/summary.json and data/shortest32.tsv, which the census run writes from the checked results. Paper, data and checks: <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/cubic-census-power-of-two-cycles">results/cubic-census-power-of-two-cycles</a>.</p>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs">
+<li>K. Coolsaet, S. D’hondt, J. Goedgebeur, “House of Graphs 2.0: a database of interesting graphs and more”, <i>Discrete Appl. Math.</i> 325 (2023) 97–107. <a class="tm-link" href="https://houseofgraphs.org">houseofgraphs.org</a></li>
+<li>Wikipedia: <a class="tm-link" href="https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Gy%C3%A1rf%C3%A1s_conjecture">Erdős–Gyárfás conjecture</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Cubic_graph">Cubic graph</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Tutte%E2%80%93Coxeter_graph">Tutte–Coxeter graph</a></li>
+</ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

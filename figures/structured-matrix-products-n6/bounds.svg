@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="504pt" height="302pt" viewBox="0 0 504 302" font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+<title>Rank upper bounds for the six tensors</title>
+<rect width="504" height="302" fill="#191919"/>
+<text x="12.0" y="20.0" font-size="12" fill="#efefef" text-anchor="start">Multiplications: previous schemes and this work</text>
+<path d="M12.0,31.0 h10.0 a4,4 0 0 1 4,4 v0.0 a4,4 0 0 1 -4,4 h-10.0 z" fill="#e76624"/>
+<text x="30.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">previous (n = 5: catalog; n = 6: announced)</text>
+<path d="M262.0,31.0 h10.0 a4,4 0 0 1 4,4 v0.0 a4,4 0 0 1 -4,4 h-10.0 z" fill="#338ced"/>
+<text x="280.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">this work</text>
+<line x1="340" y1="29" x2="340" y2="41" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="346.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">best lower bound</text>
+<line x1="120.0" y1="58.0" x2="120.0" y2="272.0" stroke="#383838" stroke-width="1"/>
+<text x="120.0" y="284.0" font-size="9" fill="#9c9c9c" text-anchor="middle">0</text>
+<line x1="207.5" y1="58.0" x2="207.5" y2="272.0" stroke="#383838" stroke-width="1"/>
+<text x="207.5" y="284.0" font-size="9" fill="#9c9c9c" text-anchor="middle">20</text>
+<line x1="295.0" y1="58.0" x2="295.0" y2="272.0" stroke="#383838" stroke-width="1"/>
+<text x="295.0" y="284.0" font-size="9" fill="#9c9c9c" text-anchor="middle">40</text>
+<line x1="382.5" y1="58.0" x2="382.5" y2="272.0" stroke="#383838" stroke-width="1"/>
+<text x="382.5" y="284.0" font-size="9" fill="#9c9c9c" text-anchor="middle">60</text>
+<line x1="470.0" y1="58.0" x2="470.0" y2="272.0" stroke="#383838" stroke-width="1"/>
+<text x="470.0" y="284.0" font-size="9" fill="#9c9c9c" text-anchor="middle">80</text>
+<text x="295.0" y="297.0" font-size="9" fill="#9c9c9c" text-anchor="middle">number of multiplications (tensor rank upper bound)</text>
+<text x="112.0" y="77.0" font-size="11" fill="#efefef" text-anchor="end">st6</text>
+<text x="112.0" y="89.0" font-size="8.5" fill="#9c9c9c" text-anchor="end">naive 126</text>
+<path d="M120.0,66.0 h271.6 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-271.6 z" fill="#e76624"/>
+<text x="399.6" y="75.0" font-size="9" fill="#9c9c9c" text-anchor="start">63</text>
+<path d="M120.0,79.0 h241.0 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-241.0 z" fill="#338ced"/>
+<text x="369.0" y="88.0" font-size="9" fill="#efefef" text-anchor="start">56 (ℤ[1/2])</text>
+<line x1="273.1" y1="63.0" x2="273.1" y2="93.0" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="112.0" y="112.0" font-size="11" fill="#efefef" text-anchor="end">wt6</text>
+<text x="112.0" y="124.0" font-size="8.5" fill="#9c9c9c" text-anchor="end">naive 126</text>
+<path d="M120.0,101.0 h332.9 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-332.9 z" fill="#e76624"/>
+<text x="460.9" y="110.0" font-size="9" fill="#9c9c9c" text-anchor="start">77</text>
+<path d="M120.0,114.0 h293.5 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-293.5 z" fill="#338ced"/>
+<text x="421.5" y="123.0" font-size="9" fill="#efefef" text-anchor="start">68 (ℤ[1/14])</text>
+<line x1="273.1" y1="98.0" x2="273.1" y2="128.0" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="112.0" y="147.0" font-size="11" fill="#efefef" text-anchor="end">kt6</text>
+<text x="112.0" y="159.0" font-size="8.5" fill="#9c9c9c" text-anchor="end">naive 90</text>
+<text x="124.0" y="145.0" font-size="9" fill="#9c9c9c" text-anchor="start">none published</text>
+<path d="M120.0,149.0 h245.4 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-245.4 z" fill="#338ced"/>
+<text x="373.4" y="158.0" font-size="9" fill="#efefef" text-anchor="start">57 (ℤ)</text>
+<line x1="233.8" y1="133.0" x2="233.8" y2="163.0" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="112.0" y="182.0" font-size="11" fill="#efefef" text-anchor="end">ut6</text>
+<text x="112.0" y="194.0" font-size="8.5" fill="#9c9c9c" text-anchor="end">naive 56</text>
+<path d="M120.0,171.0 h214.8 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-214.8 z" fill="#e76624"/>
+<text x="342.8" y="180.0" font-size="9" fill="#9c9c9c" text-anchor="start">50</text>
+<path d="M120.0,184.0 h210.4 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-210.4 z" fill="#338ced"/>
+<text x="338.4" y="193.0" font-size="9" fill="#efefef" text-anchor="start">49 ({−1, 0, 1})</text>
+<line x1="251.2" y1="168.0" x2="251.2" y2="198.0" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="112.0" y="217.0" font-size="11" fill="#efefef" text-anchor="end">uu6</text>
+<text x="112.0" y="229.0" font-size="8.5" fill="#9c9c9c" text-anchor="end">naive 56</text>
+<path d="M120.0,206.0 h219.1 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-219.1 z" fill="#e76624"/>
+<text x="347.1" y="215.0" font-size="9" fill="#9c9c9c" text-anchor="start">51</text>
+<path d="M120.0,219.0 h214.8 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-214.8 z" fill="#338ced"/>
+<text x="342.8" y="228.0" font-size="9" fill="#efefef" text-anchor="start">50 ({−1, 0, 1})</text>
+<line x1="277.5" y1="203.0" x2="277.5" y2="233.0" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="112.0" y="252.0" font-size="11" fill="#efefef" text-anchor="end">wt5</text>
+<text x="112.0" y="264.0" font-size="8.5" fill="#9c9c9c" text-anchor="end">naive 75</text>
+<path d="M120.0,241.0 h188.5 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-188.5 z" fill="#e76624"/>
+<text x="316.5" y="250.0" font-size="9" fill="#9c9c9c" text-anchor="start">44</text>
+<path d="M120.0,254.0 h175.4 a4,4 0 0 1 4,4 v3.0 a4,4 0 0 1 -4,4 h-175.4 z" fill="#338ced"/>
+<text x="303.4" y="263.0" font-size="9" fill="#efefef" text-anchor="start">41 ({−1, 0, 1}; over ℚ 40 is known)</text>
+<line x1="225.0" y1="238.0" x2="225.0" y2="268.0" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+</svg>

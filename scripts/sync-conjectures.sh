@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Copy the published data that the site draws from a checkout of hipotures/conjectures:
+#   results/*/data/*.scheme.txt -> data/bilinear/<paper>/ plus the index data/bilinear/index.json
+#   assets/<paper>/*.svg        -> figures/<paper>/ (figures made by that repository's generators)
+# Usage: scripts/sync-conjectures.sh /path/to/conjectures
+set -euo pipefail
+src=${1:?usage: $0 /path/to/conjectures}
+src=$(cd "$src" && pwd)
+cd "$(dirname "$0")/.."
+rm -rf -- data/bilinear
+mkdir -p -- data/bilinear
+first=1
+{
+  echo '['
+  for f in "$src"/results/*/data/*.scheme.txt; do
+    rel=${f#"$src"/results/}; paper=${rel%%/*}
+    mkdir -p -- "data/bilinear/$paper"
+    cp -- "$f" "data/bilinear/$paper/"
+    shape=$(sed -n 's/^shape=//p' "$f" | head -n1)
+    rank=$(sed -n 's/^# rank=//p' "$f" | head -n1)
+    [ -n "$rank" ] || rank=$(grep -cE '^[0-9]+:' "$f")
+    field=$(sed -n 's/^# field=\([^ ]*\).*/\1/p' "$f" | head -n1)
+    [ $first = 1 ] || echo ','
+    first=0
+    printf '{"paper":"%s","file":"%s","shape":"%s","rank":%d,"field":"%s"}' \
+      "$paper" "$(basename "$f")" "$shape" "$rank" "${field:-?}"
+  done
+  echo
+  echo ']'
+} > data/bilinear/index.json
+n=0
+for d in "$src"/assets/*/; do
+  paper=$(basename "$d")
+  for s in "$d"*.svg; do
+    [ -e "$s" ] || continue
+    mkdir -p -- "figures/$paper"
+    cp -- "$s" "figures/$paper/"
+    n=$((n+1))
+  done
+done
+echo "synced $(grep -c '"file"' data/bilinear/index.json) schemes and $n figures from $src ($(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo 'no git'))"

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search tree · Machina Visualis</title>
+<meta name="description" content="One GPU flip-graph search for the sw4 product drawn as a growing tree, from 64 products to the record 33.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="flip-graph/search-tree" data-root=".." data-run="sw4">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Search tree</h1></div></header>
+<p class="lead">One GPU search for the sw4 product (A symmetric, B of kind w, 4×4) over ℤ, from the naive 64 products to the record 33. Rings are ranks, lines are walks dropping a rank, forks are restarts from a better walk, and the highlighted path is the ancestry of the best scheme.</p>
+<article class="tm-panel fig"><header class="tm-panel__head"><h2 class="tm-panel__title">sw4 · 64 → 33</h2><span class="tm-panel__meta now" id="now"></span></header>
+<div class="bar"><button class="tm-btn tm-btn--sm tm-btn--primary" type="button" id="play">Play</button><input class="tm-range" type="range" id="time" min="0" max="1000" value="1000" aria-label="Time"></div>
+<div class="tm-panel__body">
+<div class="nums" id="facts"></div>
+<div class="treegrid">
+<div><div class="cv sq" id="tree"><canvas id="cv"></canvas></div>
+<div class="key"><span><i class="ln" style="background:var(--pos)"></i>early</span><span><i class="ln" style="background:var(--neg)"></i>late</span><span><i class="ln" style="background:var(--gold)"></i>ancestry of the selected scheme</span><span>rings: rank, 64 in the centre</span></div>
+<div class="info" id="info"></div></div>
+<div class="stack">
+<div><div class="pl">Rank over time</div><p>Best rank so far, median walk (dashed) and the 10–90% band of all walks; log time axis.</p><div class="cv h190"><canvas id="rc"></canvas></div></div>
+<div><div class="pl">Rank against density</div><p>Every rank drop at its number of nonzero coefficients. Walks first grow denser while flips mix terms, then thin out as they reduce.</p><div class="cv h240"><canvas id="pc"></canvas></div></div>
+<div><div class="pl" id="bh">Best scheme so far</div><p>One row per product; columns are the a, b and c coefficients.</p><canvas class="barcode" id="bc"></canvas></div>
+</div></div></div>
+<p class="cap">Run on one RTX 4070 Ti: <code id="run"></code>. The rank-33 scheme was re-checked exactly. The tracing option that records this file is not yet part of the published search code.</p></article>
+<div class="tm-prose prose-block"><h2>What a step is</h2><p>A flip rewrites two products that share a factor without changing their sum; a reduction merges two products into one, so the rank drops by one. The search makes millions of flips per second; only the drops are drawn.</p>
+<h2>Why the tree forks</h2><p>Every few kernel launches, walks more than two ranks behind the best in their island of 512 walks are restarted from a copy of a leading walk. That copy is the fork; the overwritten branch stops.</p>
+<h2>What it shows</h2><p>Thousands of walks fall quickly to the mid-40s, the descent then slows, and only a few branches reach 35. The record comes from one lineage after 45 seconds, passing through several walks by restarts.</p></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+<script src="../assets/cubes.js"></script>
+<script src="../assets/tree.js"></script>
+</body>
+</html>

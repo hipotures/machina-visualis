@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tutte–Coxeter lifts · Machina Visualis</title>
+<meta name="description" content="The smallest lifts of the Tutte–Coxeter graph without cycles of length 32.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="erdos-gyarfas/tutte-coxeter" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Tutte–Coxeter lifts</h1></div></header>
+<p class="lead">Replacing the vertices of the Tutte–Coxeter graph by the gadgets H7, H8* and H15 gives graphs without cycles of length 4, 8, 16 and 32. The smallest such lift has 345 vertices, and 370 if it must be cubic.</p>
+<div class="figgrid">
+<article class="tm-panel fig wide"><div class="tm-panel__body"><img src="../figures/tutte-coxeter-lifts-without-32-cycles/case_map.svg" alt="Gadget counts and what rules each out" loading="lazy"></div><p class="cap"><b>All cases.</b> Every pair (copies of H15, copies of H7) and its number of vertices. Counting over the 90 eight-cycles rules out the dark cells; SAT with checked DRAT proofs rules out the blue ones. Orange: the optima, 345 and 370 (cubic).</p></article>
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/tutte-coxeter-lifts-without-32-cycles/weights8.svg" alt="Weights of the eight-cycles in the optimal lifts" loading="lazy"></div><p class="cap"><b>Eight-cycle weights.</b> In both optimal lifts most eight-cycles have weight exactly 33. The excess over 33 adds up to 30 and 70, as the counting identity 24a − 8c − 330 says it must.</p></article>
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/tutte-coxeter-lifts-without-32-cycles/port_paths.svg" alt="Port-to-port path lengths in the gadgets" loading="lazy"></div><p class="cap"><b>Paths through gadgets.</b> Path lengths between two ports have no gaps, so a lift has a 32-cycle exactly when some cycle of the base has weight at most 32.</p></article>
+</div>
+<p class="made">Drawn by <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/scripts/build_showcase.py">scripts/build_showcase.py</a> in hipotures/conjectures; the weights are computed from the lifts in the data of the small-graphs paper and the path lengths from the gadget edge lists. Paper, data and checks: <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/tutte-coxeter-lifts-without-32-cycles">results/tutte-coxeter-lifts-without-32-cycles</a>.</p>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs">
+<li>W. T. Tutte, “A family of cubical graphs”, <i>Proc. Cambridge Philos. Soc.</i> 43 (1947) 459–474.</li>
+<li>K. Henry, “Improved cubic graph constructions avoiding power-of-two cycle lengths”, preprint, 2026. <a class="tm-link" href="https://doi.org/10.5281/zenodo.23886386">doi:10.5281/zenodo.23886386</a></li>
+<li>D. García, “Small graphs without power-of-two cycles: a lower bound of 24, a correction to a construction of Exoo, and explicit bounds for f(k)”, 2026. <a class="tm-link" href="https://arxiv.org/abs/2609.04686">arXiv:2609.04686</a></li>
+</ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Structured 6×6 · Machina Visualis</title>
+<meta name="description" content="Figures of the paper on bilinear algorithms for structured 6×6 matrix products.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="bilinear/structured-6x6" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Structured 6×6 products</h1></div></header>
+<p class="lead">Six structured 6×6 products with fewer multiplications than announced before, among them the product of two symmetric matrices with 56 = C(8,3), continuing the pattern of the smaller sizes.</p>
+<div class="figgrid">
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/structured-matrix-products-n6/bounds.svg" alt="Previous and new rank upper bounds for the six tensors" loading="lazy"></div><p class="cap"><b>Upper bounds.</b> Number of multiplications for the six tensors: previous value (published catalog for n = 5, announced without a scheme for n = 6) and this work, with the best lower bound dashed.</p></article>
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/structured-matrix-products-n6/st_family.svg" alt="Ranks of st_n against C(n+2,3)" loading="lazy"></div><p class="cap"><b>The symmetric family.</b> For the product of two symmetric n×n matrices the best schemes follow C(n+2,3): 4, 10, 20, 35 (published) and 56 (this work). Lower bounds and the naive count for comparison.</p></article>
+<article class="tm-panel fig wide"><div class="tm-panel__body"><img src="../figures/structured-matrix-products-n6/st6_terms.svg" alt="Support and signs of the 56 products of the st6 scheme" loading="lazy"></div><p class="cap"><b>The st6 scheme.</b> The 56 products: which entries of A and B enter each product, and which entries of AB use it, with their signs.</p></article>
+</div>
+<p class="made">Drawn by <code>fmm showcase-struct</code> (<a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/structured-matrix-products-n6/src">source</a>) from the scheme files of the paper; previous values and lower bounds are those of Tables 1 and 2 of the paper. Paper and Lean proofs: <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/structured-matrix-products-n6">results/structured-matrix-products-n6</a>. Every scheme is also in the <a class="tm-link" href="gallery.html#structured-matrix-products-n6/st6_r56_q">scheme gallery</a>.</p>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs"><li>K. Khoruzhii, P. Gelß, S. Pokutta, “Faster algorithms for structured matrix multiplication via flip graph search”, ISSAC 2026, 227–236. <a class="tm-link" href="https://arxiv.org/abs/2511.10786">arXiv:2511.10786</a></li><li>M. Bläser, “Fast matrix multiplication”, <i>Theory of Computing Graduate Surveys</i> 5 (2013). <a class="tm-link" href="https://theoryofcomputing.org/articles/gs005/">theoryofcomputing.org</a></li></ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

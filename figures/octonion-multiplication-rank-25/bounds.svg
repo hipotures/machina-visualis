@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="504pt" height="272pt" viewBox="0 0 504 272" font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+<title>Upper and lower bounds for the rank of octonion multiplication</title>
+<rect width="504" height="272" fill="#191919"/>
+<text x="12.0" y="20.0" font-size="12" fill="#efefef" text-anchor="start">Real multiplications for one octonion product</text>
+<path d="M12.0,31.0 h10.0 a4,4 0 0 1 4,4 v0.0 a4,4 0 0 1 -4,4 h-10.0 z" fill="#e76624"/>
+<text x="30.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">previous</text>
+<path d="M92.0,31.0 h10.0 a4,4 0 0 1 4,4 v0.0 a4,4 0 0 1 -4,4 h-10.0 z" fill="#338ced"/>
+<text x="110.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">this work</text>
+<line x1="176" y1="29" x2="176" y2="41" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="182.0" y="38.5" font-size="9.5" fill="#9c9c9c" text-anchor="start">lower bound 18 over ℝ (Jain 2026)</text>
+<line x1="196.0" y1="58.0" x2="196.0" y2="212.0" stroke="#383838" stroke-width="1"/>
+<text x="196.0" y="224.0" font-size="9" fill="#9c9c9c" text-anchor="middle">0</text>
+<line x1="235.7" y1="58.0" x2="235.7" y2="212.0" stroke="#383838" stroke-width="1"/>
+<text x="235.7" y="224.0" font-size="9" fill="#9c9c9c" text-anchor="middle">10</text>
+<line x1="275.4" y1="58.0" x2="275.4" y2="212.0" stroke="#383838" stroke-width="1"/>
+<text x="275.4" y="224.0" font-size="9" fill="#9c9c9c" text-anchor="middle">20</text>
+<line x1="315.1" y1="58.0" x2="315.1" y2="212.0" stroke="#383838" stroke-width="1"/>
+<text x="315.1" y="224.0" font-size="9" fill="#9c9c9c" text-anchor="middle">30</text>
+<line x1="354.9" y1="58.0" x2="354.9" y2="212.0" stroke="#383838" stroke-width="1"/>
+<text x="354.9" y="224.0" font-size="9" fill="#9c9c9c" text-anchor="middle">40</text>
+<line x1="394.6" y1="58.0" x2="394.6" y2="212.0" stroke="#383838" stroke-width="1"/>
+<text x="394.6" y="224.0" font-size="9" fill="#9c9c9c" text-anchor="middle">50</text>
+<line x1="434.3" y1="58.0" x2="434.3" y2="212.0" stroke="#383838" stroke-width="1"/>
+<text x="434.3" y="224.0" font-size="9" fill="#9c9c9c" text-anchor="middle">60</text>
+<line x1="474.0" y1="58.0" x2="474.0" y2="212.0" stroke="#383838" stroke-width="1"/>
+<text x="474.0" y="224.0" font-size="9" fill="#9c9c9c" text-anchor="middle">70</text>
+<text x="335.0" y="237.0" font-size="9" fill="#9c9c9c" text-anchor="middle">tensor rank upper bound</text>
+<text x="188.0" y="74.0" font-size="11" fill="#efefef" text-anchor="end">naive</text>
+<text x="188.0" y="85.0" font-size="8" fill="#9c9c9c" text-anchor="end">8 × 8 products</text>
+<path d="M196.0,69.0 h250.2 a4,4 0 0 1 4,4 v5.0 a4,4 0 0 1 -4,4 h-250.2 z" fill="#9c9c9c"/>
+<text x="455.2" y="79.5" font-size="10" fill="#9c9c9c" text-anchor="start">64</text>
+<text x="188.0" y="104.0" font-size="11" fill="#efefef" text-anchor="end">Cariow–Cariowa</text>
+<text x="188.0" y="115.0" font-size="8" fill="#9c9c9c" text-anchor="end">2015, explicit</text>
+<path d="M196.0,99.0 h115.1 a4,4 0 0 1 4,4 v5.0 a4,4 0 0 1 -4,4 h-115.1 z" fill="#e76624"/>
+<text x="320.1" y="109.5" font-size="10" fill="#9c9c9c" text-anchor="start">30</text>
+<text x="188.0" y="134.0" font-size="11" fill="#efefef" text-anchor="end">this work</text>
+<text x="188.0" y="145.0" font-size="8" fill="#9c9c9c" text-anchor="end">explicit over ℤ, coefficients 0, ±1</text>
+<path d="M196.0,129.0 h115.1 a4,4 0 0 1 4,4 v5.0 a4,4 0 0 1 -4,4 h-115.1 z" fill="#338ced"/>
+<text x="320.1" y="139.5" font-size="10" fill="#efefef" text-anchor="start">30</text>
+<text x="188.0" y="164.0" font-size="11" fill="#efefef" text-anchor="end">Jain</text>
+<text x="188.0" y="175.0" font-size="8" fill="#9c9c9c" text-anchor="end">2026, exists over ℝ, not explicit</text>
+<rect x="196.0" y="159.5" width="99.3" height="12" rx="3" fill="none" stroke="#e76624" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="300.3" y="169.5" font-size="10" fill="#9c9c9c" text-anchor="start">25</text>
+<text x="188.0" y="194.0" font-size="11" fill="#efefef" text-anchor="end">this work</text>
+<text x="188.0" y="205.0" font-size="8" fill="#9c9c9c" text-anchor="end">explicit over ℤ[1/2]</text>
+<path d="M196.0,189.0 h95.3 a4,4 0 0 1 4,4 v5.0 a4,4 0 0 1 -4,4 h-95.3 z" fill="#338ced"/>
+<text x="300.3" y="199.5" font-size="10" fill="#efefef" text-anchor="start">25</text>
+<line x1="267.5" y1="58.0" x2="267.5" y2="212.0" stroke="#efefef" stroke-width="1.5" stroke-dasharray="3 2"/>
+</svg>

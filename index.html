@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Machina Visualis</title>
+<meta name="description" content="Interactive figures for machine-checked results on open problems: bilinear algorithms, flip-graph search and the Erdős–Gyárfás conjecture.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="./vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="./vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="./assets/site.css">
+<script type="module" src="./vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="home" data-root=".">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Machina Visualis</h1></div></header>
+<p class="lead">Interactive figures for results on open problems: algorithms that multiply matrices and octonions with fewer products, the computer search that finds them, and graphs without cycles whose length is a power of two. Every figure is drawn from the published data.</p>
+<div class="cards">
+<a class="tm-card tm-card--interactive" href="bilinear/"><div class="tm-panel__head"><span class="tm-panel__title">Bilinear</span></div><div class="tm-panel__body"><p class="tm-subtitle" style="margin:0">Matrix and octonion products with fewer multiplications, checked exactly in the page.</p><ul><li>Introduction</li><li>Scheme gallery: 93 schemes</li><li>Records</li><li>Structured 6×6, Octonions</li></ul></div></a>
+<a class="tm-card tm-card--interactive" href="flip-graph/"><div class="tm-panel__head"><span class="tm-panel__title">Flip graph</span></div><div class="tm-panel__body"><p class="tm-subtitle" style="margin:0">How the schemes are found: random walks on a graph whose vertices are schemes.</p><ul><li>Introduction</li><li>Search tree: one GPU search from 64 to 33</li><li>How the search runs</li></ul></div></a>
+<a class="tm-card tm-card--interactive" href="erdos-gyarfas/"><div class="tm-panel__head"><span class="tm-panel__title">Erdős–Gyárfás</span></div><div class="tm-panel__body"><p class="tm-subtitle" style="margin:0">Small graphs without cycles of length 4, 8, 16, …, and lower bounds for them.</p><ul><li>Introduction</li><li>Small graphs, Cubic bipartite</li><li>Cubic censuses, Tutte–Coxeter lifts</li></ul></div></a>
+</div>
+</main>
+</div>
+<script src="./assets/shell.js"></script>
+</body>
+</html>

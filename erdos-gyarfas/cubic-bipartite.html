@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cubic bipartite · Machina Visualis</title>
+<meta name="description" content="Every cubic bipartite graph on at most 88 vertices has a cycle of length 4, 8 or 16: the search and its root.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="erdos-gyarfas/cubic-bipartite" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Cubic bipartite graphs</h1></div></header>
+<p class="lead">Every cubic bipartite graph on at most 88 vertices has a cycle of length 4, 8 or 16, so a counterexample needs at least 90 vertices; the previous bound was 70. An exhaustive search, with the case split proved in Lean.</p>
+<div class="figgrid">
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/cubic-bipartite-power-of-two-cycles/root_branch_b.svg" alt="The forced root of the girth-10 search" loading="lazy"></div><p class="cap"><b>The root of the search.</b> Girth at least 10 forces this tree of 15 blocks on 31 points around any block, so the girth-10 search starts from it instead of from a list of cages.</p></article>
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/cubic-bipartite-power-of-two-cycles/search_growth.svg" alt="Size of the two searches by cap" loading="lazy"></div><p class="cap"><b>Size of the search.</b> Candidate blocks examined per point cap. Near the top Branch A grows about twofold per point; at cap 44 it checks 8·10¹⁰ blocks in 39 minutes on 16 cores.</p></article>
+<article class="tm-panel fig wide"><div class="tm-panel__body"><img src="../figures/cubic-bipartite-power-of-two-cycles/cages16.svg" alt="The three (3,10)-cages with a 16-cycle" loading="lazy"></div><p class="cap"><b>The (3,10)-cages.</b> The three cages are the smallest graphs the girth-10 search has to reach. Each has a 16-cycle, as the theorem requires.</p></article>
+</div>
+<p class="made">Drawn by <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/scripts/build_showcase.py">scripts/build_showcase.py</a> in hipotures/conjectures; the counts come from data/expected_counts.json, the cages from data/cagesk3g10.g6, and the 16-cycles are found when the image is drawn. Paper, data and checks: <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/cubic-bipartite-power-of-two-cycles">results/cubic-bipartite-power-of-two-cycles</a>.</p>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs">
+<li>G. Exoo, “Three graphs and the Erdős–Gyárfás conjecture”, 2014. <a class="tm-link" href="https://arxiv.org/abs/1403.5636">arXiv:1403.5636</a></li>
+<li>K. Markström, “Extremal graphs for some problems on cycles in graphs”, <i>Congr. Numer.</i> 171 (2004) 179–192.</li>
+<li>K. Coolsaet, S. D’hondt, J. Goedgebeur, “House of Graphs 2.0: a database of interesting graphs and more”, <i>Discrete Appl. Math.</i> 325 (2023) 97–107. <a class="tm-link" href="https://houseofgraphs.org">houseofgraphs.org</a></li>
+</ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+/* Machina Visualis: site layer on top of The Mechanics (vendor/the-mechanics).
+   Shell, prose and controls come from tm-* classes and --tm-* tokens. This file adds only what the
+   design system does not cover: mathematics in STIX Two Text, the dark figure "stage", and the
+   colours of +1 / -1 coefficients, which are drawn on that stage and need more saturation than the
+   chart palette. Unlayered, so it wins over the library layers. */
+:root{--pos:#5252e8;--neg:#e2403a;--gold:var(--tm-chart-5);--stage:var(--tm-surface);--stage-grid:var(--tm-chart-grid)}
+[data-tm-theme=dark]{--pos:#8a8aff;--neg:#ff6b66;--stage:#111315;--stage-grid:#3a3e43}
+[data-tm-theme=coffee]{--pos:#8a8aff;--neg:#ff7262;--stage:#160f0b;--stage-grid:#45362d}
+html,body{margin:0}
+body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
+.topnav{flex-direction:row;gap:var(--tm-space-1)}
+.topbar-link{color:var(--tm-text-2);font-size:var(--tm-text-sm)}
+.side-note{margin:var(--tm-space-4) var(--tm-select-text) 0}
+.math,.m{font-family:"STIX Two Text",Georgia,serif}
+.math{font-size:var(--tm-text-xl);line-height:1.5}
+.m{font-size:1.1em}
+.math sub,.m sub,.lead sub,.tm-prose sub{font-size:.72em}
+.lead{max-width:var(--tm-reading-width);font-size:var(--tm-text-xl);line-height:var(--tm-leading-prose);color:var(--tm-text-2);margin:0 0 var(--tm-space-6)}
+.fig{margin:0 0 var(--tm-space-8)}
+.fig .tm-panel__body{padding:var(--tm-space-5);background:var(--stage)}
+.cap{margin:0;padding:var(--tm-space-3) var(--tm-panel-pad);border-top:var(--tm-bw-3) solid var(--tm-line-3);color:var(--tm-text-2);font-size:var(--tm-text-sm);line-height:var(--tm-leading-snug);overflow-wrap:anywhere}
+.cap b{color:var(--tm-text);font-weight:var(--tm-weight-semibold)}
+.pl{font:var(--tm-weight-semibold) var(--tm-text-2xs)/1.3 var(--tm-font-mono);letter-spacing:var(--tm-tracking-label);color:var(--tm-text-2);margin-bottom:var(--tm-space-2)}
+.prose-block{margin-bottom:var(--tm-space-8)}
+.prose-block h2{margin-top:0}
+.refs li{font-size:var(--tm-text-md)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--tm-gap-region)}
+.cards a{text-decoration:none;color:inherit}
+.cards ul{margin:var(--tm-space-2) 0 0;padding-left:1.2em;color:var(--tm-text-2)}
+.bar{border-bottom:var(--tm-bw-3) solid var(--tm-line-3);padding:var(--tm-space-2) var(--tm-panel-pad);display:flex;flex-wrap:wrap;gap:var(--tm-space-2) var(--tm-space-3);align-items:center}
+.bar .tm-range{flex:1 1 200px}
+.bar .tm-select{width:auto;flex:0 1 auto;max-width:100%}
+.sample{margin:0 0 var(--tm-space-4)}
+.foot{margin-top:var(--tm-space-10);padding-top:var(--tm-space-3);border-top:var(--tm-bw-3) solid var(--tm-line-3)}
+.sw{display:inline-block;width:12px;height:12px;border:var(--tm-bw-3) solid var(--tm-line-1);margin-right:var(--tm-space-1-5);vertical-align:-1px}
+.legend{display:flex;flex-wrap:wrap;gap:var(--tm-space-1) var(--tm-space-4);align-items:center;margin-top:var(--tm-space-3);color:var(--tm-text-2);font-size:var(--tm-text-sm)}
+.legend canvas{width:20px;height:20px;vertical-align:-5px;margin-right:var(--tm-space-1)}
+.nums{display:flex;flex-wrap:wrap;gap:var(--tm-space-2) var(--tm-space-6);margin:0 0 var(--tm-space-5)}
+.nums div{display:grid}
+.nums b{font:var(--tm-weight-bold) var(--tm-text-2xl)/1.1 var(--tm-font-mono);white-space:nowrap}
+.nums span{font-size:var(--tm-text-xs);color:var(--tm-text-2)}
+#probe{position:absolute;width:0;height:0;overflow:hidden}
+
+/* Figure panels: (a) problem, (b) products, (c) outputs, (d) cubes */
+.fig4{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:var(--tm-space-5) var(--tm-space-10)}
+.fig4.wide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fig4.wide>:first-child{grid-column:1/-1}
+.eq{padding:0 var(--tm-space-1-5);white-space:nowrap;cursor:pointer;border:var(--tm-bw-control) solid transparent;width:fit-content}
+.mk{cursor:pointer;border-bottom:var(--tm-bw-control) solid transparent;white-space:nowrap}
+.eq.on{border-color:var(--tm-line-1)}
+.mk.on{border-bottom-color:var(--tm-line-1)}
+.trace .eq[data-r]:not(.on),.trace .mk:not(.on){color:var(--tm-text-3)}
+.trace .cube[data-r]:not(.on) canvas,.trace .tile:not(.on) canvas{opacity:.5}
+.trace .cube[data-r]:not(.on),.trace .tile:not(.on){color:var(--tm-text-3)}
+.z{color:var(--tm-text-3)}
+.mats{display:flex;align-items:center;gap:var(--tm-space-2);margin-bottom:var(--tm-space-2);width:max-content}
+.mat{position:relative;display:inline-grid;grid-template-columns:repeat(var(--n,2),auto);gap:0 12px;padding:2px 12px;font:17px "STIX Two Text",serif;text-align:center}
+.mat.sm{font-size:13px;gap:0 6px}
+.mat span{min-width:1.6em}
+.mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:7px;border:1.5px solid currentColor}
+.mat::before{left:0;border-right:0}
+.mat::after{right:0;border-left:0}
+.dsum{display:flex;align-items:center;flex-wrap:nowrap;gap:var(--tm-space-1) var(--tm-space-2);margin-top:var(--tm-space-4)}
+.op{flex:none;font:22px "STIX Two Text",serif;color:var(--tm-text-3)}
+.cube{flex:1 1 0;max-width:120px;cursor:pointer;text-align:center;font:15px "STIX Two Text",serif;border:var(--tm-bw-control) solid transparent}
+.cube.big{flex:1.5 1 0;max-width:176px;cursor:default}
+.cube canvas{display:block;width:100%;aspect-ratio:1}
+.cube.on{border-color:var(--tm-line-1)}
+.note{color:var(--tm-text-2);font-size:var(--tm-text-sm);margin:var(--tm-space-2) 0 0}
+.scroll{overflow-x:auto}
+
+/* Gallery */
+.gsub{margin:0 0 var(--tm-space-3);max-width:80ch;color:var(--tm-text-2);font-size:var(--tm-text-md);line-height:var(--tm-leading-snug)}
+.gchk{margin:0 0 var(--tm-space-5);color:var(--tm-text-2);font-size:var(--tm-text-sm)}
+.gchk b{color:var(--tm-text)}
+.box{height:400px;overflow:auto;border:var(--tm-bw-3) solid var(--stage-grid);padding:var(--tm-space-2) var(--tm-space-3)}
+.cay{border-collapse:collapse;font:14px "STIX Two Text",serif;margin:var(--tm-space-2) 0}
+.cay td,.cay th{border:1px solid var(--stage-grid);padding:2px 5px;text-align:center;min-width:2.3em;font-weight:400}
+.cay th{color:var(--tm-text-2)}
+.cay td.p{background:color-mix(in srgb,var(--pos) 22%,transparent)}
+.cay td.n{background:color-mix(in srgb,var(--neg) 22%,transparent)}
+.dwrap{margin-top:var(--tm-space-3);display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:var(--tm-space-5);align-items:start}
+.bigc{position:sticky;top:calc(var(--tm-topbar-h) + var(--tm-space-3))}
+.cubefig{position:relative;height:370px;border:var(--tm-bw-3) solid var(--stage-grid);cursor:grab;touch-action:none}
+.cubefig:active{cursor:grabbing}
+.cubefig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.bigcap{display:flex;justify-content:space-between;align-items:center;gap:var(--tm-space-2);flex-wrap:wrap;margin-top:var(--tm-space-2);color:var(--tm-text-2);font-size:var(--tm-text-sm)}
+.bch{display:grid;font:var(--tm-weight-medium) var(--tm-text-2xs) var(--tm-font-mono);color:var(--tm-text-2);margin-bottom:var(--tm-space-1)}
+.bc{margin-bottom:var(--tm-space-4)}
+.bc canvas{display:block;width:100%;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:var(--tm-space-1) var(--tm-space-4)}
+.tile{position:relative;cursor:pointer;border:var(--tm-bw-control) solid transparent;text-align:center;font:15px "STIX Two Text",serif}
+.tile canvas{display:block;width:100%;aspect-ratio:1}
+.tile::before{content:"+";position:absolute;left:-14px;top:40%;font:20px "STIX Two Text",serif;color:var(--tm-text-3)}
+.tile:first-child::before{content:"="}
+.tile.on{border-color:var(--tm-line-1)}
+details.more summary{cursor:pointer;font-weight:var(--tm-weight-medium);margin-bottom:var(--tm-space-2)}
+
+/* Search tree */
+.treegrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--tm-space-5);align-items:start}
+.cv{position:relative}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%}
+.sq{aspect-ratio:1;cursor:crosshair}
+.h190{height:190px}
+.h240{height:240px}
+.stack{display:grid;gap:var(--tm-space-5);align-content:start}
+.stack p{margin:0 0 var(--tm-space-2);color:var(--tm-text-2);font-size:var(--tm-text-sm)}
+.barcode{display:block;width:100%}
+.now{font:var(--tm-weight-medium) var(--tm-text-sm) var(--tm-font-mono);white-space:nowrap}
+.info{color:var(--tm-text-2);font-size:var(--tm-text-sm);margin-top:var(--tm-space-2);min-height:2.6em}
+.info b{color:var(--tm-text)}
+.key{display:flex;flex-wrap:wrap;gap:var(--tm-space-1) var(--tm-space-4);color:var(--tm-text-2);font-size:var(--tm-text-sm);margin-top:var(--tm-space-2)}
+.ln{display:inline-block;width:20px;height:3px;margin-right:var(--tm-space-1-5);vertical-align:3px}
+
+/* Static figures (SVG images drawn on their own dark ground) */
+.figgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tm-gap-region);margin-bottom:var(--tm-space-8)}
+.figgrid .fig{margin:0;display:flex;flex-direction:column}
+.figgrid .tm-panel__body{flex:1;display:grid;place-items:center;padding:var(--tm-space-3)}
+.figgrid img{display:block;width:100%;height:auto}
+.figgrid .wide{grid-column:1/-1}
+.figgrid .wide img{max-width:780px}
+.made{color:var(--tm-text-2);font-size:var(--tm-text-sm);max-width:var(--tm-reading-width)}
+
+/* Tables */
+.saved{display:inline-flex;align-items:center;gap:var(--tm-space-2)}
+.saved span{display:inline-block;height:8px;background:var(--pos)}
+.tnote{color:var(--tm-text-2);font-size:var(--tm-text-xs);max-width:36ch}
+
+/* Flip diagram */
+.flipsvg{width:100%;height:auto;display:block}
+.flipsvg text{font:17px "STIX Two Text",serif;fill:var(--tm-text)}
+.flipsvg .lab{font:13px "IBM Plex Sans",sans-serif;fill:var(--tm-text-2)}
+
+@media(max-width:1100px){.fig4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fig4>:first-child{grid-column:1/-1}}
+@media(max-width:900px){.treegrid,.dwrap{grid-template-columns:minmax(0,1fr)}.bigc{position:static}.figgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.hide-sm{display:none}}
+@media(max-width:700px){.dsum{flex-wrap:wrap}.cube{flex:none;width:84px}.cube.big{flex:none;width:128px}.box{height:320px}.cubefig{height:320px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.fig4,.fig4.wide{grid-template-columns:minmax(0,1fr)}.brand-text{display:none}}

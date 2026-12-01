@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Octonions · Machina Visualis</title>
+<meta name="description" content="Figures of the paper on an explicit rank-25 algorithm for octonion multiplication.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="bilinear/octonions" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Octonion multiplication</h1></div></header>
+<p class="lead">The product of two octonions takes 64 real multiplications done naively. Its tensor rank over ℝ lies between 18 and 25; we give the first explicit algorithm with 25 multiplications, with coefficients 0, ±½, ±1, ±2.</p>
+<div class="figgrid">
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/octonion-multiplication-rank-25/bounds.svg" alt="Upper bounds for the rank of octonion multiplication" loading="lazy"></div><p class="cap"><b>Upper bounds.</b> Real multiplications for one octonion product: the naive count, the previous explicit algorithm, Jain’s existence bound (outlined: not explicit) and this work, with the lower bound 18 over ℝ dashed.</p></article>
+<article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/octonion-multiplication-rank-25/table.svg" alt="Octonion multiplication table" loading="lazy"></div><p class="cap"><b>The tensor.</b> e<sub>i</sub>e<sub>j</sub> = ± e<sub>k</sub> with k = i XOR j, as produced by Cayley–Dickson doubling, the definition used in the Lean proofs.</p></article>
+<article class="tm-panel fig wide"><div class="tm-panel__body"><img src="../figures/octonion-multiplication-rank-25/terms.svg" alt="Coefficients of the 25 products of the rank-25 scheme" loading="lazy"></div><p class="cap"><b>The rank-25 scheme.</b> The 25 products: coefficients of the two factors and of the output, by value.</p></article>
+</div>
+<p class="made">Drawn by <code>fmm showcase-oct</code> (<a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/octonion-multiplication-rank-25/src">source</a>) from the scheme files of the paper; previous bounds are those cited in the paper. Paper and Lean proofs: <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/octonion-multiplication-rank-25">results/octonion-multiplication-rank-25</a>. The scheme itself, drawn as cubes: <a class="tm-link" href="gallery.html#octonion-multiplication-rank-25/oct_r25_z12">scheme gallery</a>.</p>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs"><li>J. C. Baez, “The octonions”, <i>Bull. Amer. Math. Soc.</i> 39 (2002) 145–205. <a class="tm-link" href="https://doi.org/10.1090/S0273-0979-01-00934-X">doi:10.1090/S0273-0979-01-00934-X</a></li><li>H. Jain, “Bounds on the real tensor rank of octonion multiplication”, 2026. <a class="tm-link" href="https://arxiv.org/abs/2608.16649">arXiv:2608.16649</a></li><li>A. Cariow, G. Cariowa, “Algorithm for multiplying two octonions”, <i>Radioelectronics and Communications Systems</i> 55 (2012) 464–473; “An unified approach for developing rationalized algorithms for hypercomplex number multiplication”, <i>Przegląd Elektrotechniczny</i> 91 (2015) 36–39.</li><li>Wikipedia: <a class="tm-link" href="https://en.wikipedia.org/wiki/Strassen_algorithm">Strassen algorithm</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Matrix_multiplication_algorithm">Matrix multiplication algorithm</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Tensor_rank_decomposition">Tensor rank decomposition</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Octonion">Octonion</a></li></ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

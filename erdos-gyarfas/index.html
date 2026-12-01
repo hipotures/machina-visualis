@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Erdős–Gyárfás conjecture · Machina Visualis</title>
+<meta name="description" content="The Erdős–Gyárfás conjecture on cycles of length a power of two, and new bounds for the smallest counterexamples to its finite versions.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="erdos-gyarfas/index" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">The Erdős–Gyárfás conjecture</h1></div></header>
+<p class="lead">Every finite simple graph in which each vertex has at least three neighbours contains a cycle whose length is a power of two. Erdős and Gyárfás asked this in 1995; it is still open, even for cubic graphs.</p>
+<div class="tm-prose prose-block"><h2>Finite versions</h2>
+<p>A counterexample would have to avoid cycles of length 4, 8, 16, 32 and so on forever. The finite question asks how large a graph must be to avoid only the first few: let <span class="m">f<sub>δ≥3</sub>(k)</span> be the least number of vertices of a graph with minimum degree at least 3 and no cycle of length 4, 8, …, 2<sup>k</sup>, and <span class="m">f<sub>cubic</sub>(k)</span> the same for cubic graphs. Small values are found by constructions (upper bounds) and by exhaustive searches (lower bounds).</p>
+<h2>Gadgets and lifts</h2>
+<p>The constructions replace every vertex of a base graph by a small gadget with three ports. A cycle of the new graph either stays in one gadget or projects to a cycle of the base, and it is longer by the paths it takes through the gadgets. Choosing gadgets so that no cycle lands on a power of two gives the witnesses on the next pages.</p>
+<h2>Our results</h2></div>
+<div class="tm-table-wrap fig"><table class="tm-table tm-table--stack"><thead><tr><th scope="col">Bound</th><th scope="col">Previous</th><th scope="col">How</th><th scope="col">Figures</th></tr></thead><tbody>
+<tr><td data-label="Bound" class="m">f<sub>δ≥3</sub>(4) ≤ <b>73</b></td><td data-label="Previous">78 (cubic; Exoo, Ripatti)</td><td data-label="How">new gadget H8*; Lean</td><td data-label="Figures"><a class="tm-link" href="small-graphs.html">Small graphs</a></td></tr>
+<tr><td data-label="Bound" class="m">f<sub>δ≥3</sub>(5) ≤ <b>345</b></td><td data-label="Previous">370 (cubic; Henry 2026)</td><td data-label="How">Lean</td><td data-label="Figures"><a class="tm-link" href="tutte-coxeter.html">Tutte–Coxeter lifts</a></td></tr>
+<tr><td data-label="Bound" class="m">f<sub>cubic</sub>(6) ≤ <b>10,498</b></td><td data-label="Previous">10,522 (Henry 2026, conditional)</td><td data-label="How">source packing; Lean</td><td data-label="Figures"><a class="tm-link" href="small-graphs.html">Small graphs</a></td></tr>
+<tr><td data-label="Bound">cubic bipartite without C4, C8, C16: ≥ <b>90</b> vertices</td><td data-label="Previous">60 (Tranquilli), 70 (Zhuge)</td><td data-label="How">exhaustive search; Lean for the case split</td><td data-label="Figures"><a class="tm-link" href="cubic-bipartite.html">Cubic bipartite</a></td></tr>
+<tr><td data-label="Bound">Tutte–Coxeter lifts without C32: ≥ <b>345</b> vertices (≥ 370 cubic)</td><td data-label="Previous">—</td><td data-label="How">counting identity; SAT with checked DRAT proofs</td><td data-label="Figures"><a class="tm-link" href="tutte-coxeter.html">Tutte–Coxeter lifts</a></td></tr>
+<tr><td data-label="Bound">censuses of cubic graphs: all have C4, C8, C16 or C32</td><td data-label="Previous">—</td><td data-label="How">computation over published lists</td><td data-label="Figures"><a class="tm-link" href="censuses.html">Cubic censuses</a></td></tr>
+</tbody></table></div>
+<p class="made">Exact statements, Lean theorem names and the four papers: <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/README.md#erdősgyárfás-conjecture">hipotures/conjectures</a>. The gadget-lift lemma and the gadgets H7 and H15 are due to García (2026) and Henry (2026).</p>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs"><li>Wikipedia: <a class="tm-link" href="https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Gy%C3%A1rf%C3%A1s_conjecture">Erdős–Gyárfás conjecture</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Cubic_graph">Cubic graph</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Tutte%E2%80%93Coxeter_graph">Tutte–Coxeter graph</a></li><li>P. Erdős, “Some old and new problems in various branches of combinatorics”, <i>Discrete Math.</i> 165/166 (1997) 227–231.</li><li>K. Markström, “Extremal graphs for some problems on cycles in graphs”, <i>Congr. Numer.</i> 171 (2004) 179–192.</li><li>G. Exoo, “Three graphs and the Erdős–Gyárfás conjecture”, 2014. <a class="tm-link" href="https://arxiv.org/abs/1403.5636">arXiv:1403.5636</a></li><li>D. García, “Small graphs without power-of-two cycles: a lower bound of 24, a correction to a construction of Exoo, and explicit bounds for f(k)”, 2026. <a class="tm-link" href="https://arxiv.org/abs/2609.04686">arXiv:2609.04686</a></li><li>K. Henry, “Improved cubic graph constructions avoiding power-of-two cycle lengths”, preprint, 2026. <a class="tm-link" href="https://doi.org/10.5281/zenodo.23886386">doi:10.5281/zenodo.23886386</a></li><li>G. Ducoffe, B. Dumitru, “Towards a more structured search for Erdős–Gyárfás counter-examples”, 2026. <a class="tm-link" href="https://arxiv.org/abs/2609.28594">arXiv:2609.28594</a></li></ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

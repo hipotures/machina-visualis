@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How the search runs · Machina Visualis</title>
+<meta name="description" content="How the GPU flip-graph search runs: one walk per warp, islands and restarts, lifting and exact checks.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="flip-graph/search" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">How the search runs</h1></div></header>
+<p class="lead">Thousands of independent walks on one GPU, with periodic restarts that copy the best walks over the worst.</p>
+<div class="tm-prose prose-block"><h2>One walk per warp</h2><p>Each walk keeps its scheme as bit masks, one per factor, and a GPU warp applies flips to it; a run holds thousands of walks at once (4,096 on a desktop card).</p>
+<h2>Islands and restarts</h2><p>The walks are split into islands. Every few kernel launches, a walk more than a set number of ranks behind the best in its island is replaced by a copy of a leading walk. This is the fork in the <a class="tm-link" href="search-tree.html">search tree</a>.</p>
+<h2>Lifting and checking</h2><p>Schemes found over 𝔽₂ or 𝔽₃ are lifted to ℤ or ℚ by Hensel lifting with rational reconstruction. Every published scheme is checked exactly against a tensor rebuilt from its definition by a separate program, and the main results also by the Lean kernel.</p>
+<h2>Code</h2><p>The search, the lifting and the checkers are in Rust and CUDA, published with each paper in <a class="tm-link" href="https://github.com/hipotures/conjectures">hipotures/conjectures</a>, for example <a class="tm-link" href="https://github.com/hipotures/conjectures/blob/main/results/structured-matrix-products-n4-10/src">results/structured-matrix-products-n4-10/src</a>.</p></div>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs"><li>M. Kauers, J. Moosbauer, “Flip graphs for matrix multiplication”, ISSAC 2023, 381–388. <a class="tm-link" href="https://arxiv.org/abs/2212.01175">arXiv:2212.01175</a></li><li>Y. Arai, Y. Ichikawa, K. Hukushima, “Adaptive flip graph algorithm for matrix multiplication”, ISSAC 2024. <a class="tm-link" href="https://arxiv.org/abs/2312.16960">arXiv:2312.16960</a></li><li>K. Khoruzhii, P. Gelß, S. Pokutta, “Faster algorithms for structured matrix multiplication via flip graph search”, ISSAC 2026, 227–236. <a class="tm-link" href="https://arxiv.org/abs/2511.10786">arXiv:2511.10786</a></li></ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>

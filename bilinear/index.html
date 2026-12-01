@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bilinear algorithms · Machina Visualis</title>
+<meta name="description" content="Bilinear algorithms and tensor rank, explained with Strassen’s algorithm drawn as a sum of rank-one tensors.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="bilinear/index" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Bilinear algorithms and tensor rank</h1></div></header>
+<p class="lead">Multiplying two matrices is a bilinear map. Every way of computing it with r multiplications writes one fixed tensor as a sum of r rank-one tensors; the fewest possible is the rank of that tensor.</p>
+<article class="tm-panel fig"><header class="tm-panel__head"><h2 class="tm-panel__title">Figure 1 · Strassen’s algorithm, 2×2 with 7 products</h2><span class="tm-status tm-status--sm" id="strassen-status"></span></header>
+<div class="tm-panel__body" id="strassen"></div>
+<p class="cap"><b>Figure 1.</b> (a) The problem and its tensor T, (b) the seven products, (c) the outputs, (d) T as a 4×4×4 array written as the sum of seven rank-one arrays. Hover a product to trace it through (b), (c) and (d).</p></article>
+<div class="tm-prose prose-block"><h2>From products to a tensor</h2>
+<p>Each output entry is a sum of products of an entry of A and an entry of B: <span class="m"><i>c</i><sub>k</sub> = Σ <i>T</i><sub>ijk</sub><i>a</i><sub>i</sub><i>b</i><sub>j</sub></span>. The numbers <span class="m"><i>T</i><sub>ijk</sub></span> form a three-dimensional array. An algorithm multiplies one linear combination of the a’s by one of the b’s, several times, and adds the results; that is exactly a decomposition <span class="m"><i>T</i> = Σ <i>u</i><sub>r</sub> ⊗ <i>v</i><sub>r</sub> ⊗ <i>w</i><sub>r</sub></span>, one rank-one array per product.</p>
+<p>Applied recursively to blocks, 7 products for 2×2 give an n×n algorithm in about <span class="m">n<sup>2.81</sup></span> operations instead of <span class="m">n<sup>3</sup></span>. That is why fewer products for small sizes matter.</p>
+<h2>Structured products and octonions</h2>
+<p>The same picture holds when A and B are symmetric, triangular or skew-symmetric, or when the bilinear map is the octonion product on ℝ⁸. The tensor changes, and so does the number of products needed. Khoruzhii, Gelß and Pokutta catalogue the best known schemes for structured products up to n = 5 (the flip-cpd catalog).</p>
+<h2>Our results</h2>
+<ul>
+<li><a class="tm-link" href="records.html">Records</a>: thirteen products where our schemes use fewer multiplications than any published scheme, among them octonion multiplication with 25.</li>
+<li><a class="tm-link" href="gallery.html">Scheme gallery</a>: every published scheme drawn as in Figure 1 and re-checked in the page.</li>
+<li><a class="tm-link" href="structured-6x6.html">Structured 6×6</a> and <a class="tm-link" href="octonions.html">Octonions</a>: the figures of the two papers.</li>
+</ul></div>
+<div class="tm-prose prose-block"><h2>Further reading</h2><ol class="refs"><li>V. Strassen, “Gaussian elimination is not optimal”, <i>Numerische Mathematik</i> 13 (1969) 354–356. <a class="tm-link" href="https://doi.org/10.1007/BF02165411">doi:10.1007/BF02165411</a></li><li>Wikipedia: <a class="tm-link" href="https://en.wikipedia.org/wiki/Strassen_algorithm">Strassen algorithm</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Matrix_multiplication_algorithm">Matrix multiplication algorithm</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Tensor_rank_decomposition">Tensor rank decomposition</a>, <a class="tm-link" href="https://en.wikipedia.org/wiki/Octonion">Octonion</a></li><li>M. Bläser, “Fast matrix multiplication”, <i>Theory of Computing Graduate Surveys</i> 5 (2013). <a class="tm-link" href="https://theoryofcomputing.org/articles/gs005/">theoryofcomputing.org</a></li><li>A. Fawzi et al., “Discovering faster matrix multiplication algorithms with reinforcement learning”, <i>Nature</i> 610 (2022) 47–53. <a class="tm-link" href="https://doi.org/10.1038/s41586-022-05172-4">doi:10.1038/s41586-022-05172-4</a></li><li>K. Khoruzhii, P. Gelß, S. Pokutta, “Faster algorithms for structured matrix multiplication via flip graph search”, ISSAC 2026, 227–236. <a class="tm-link" href="https://arxiv.org/abs/2511.10786">arXiv:2511.10786</a></li></ol></div>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+<script src="../assets/cubes.js"></script>
+<script src="../assets/strassen.js"></script>
+</body>
+</html>
