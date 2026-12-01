@@ -18,15 +18,54 @@
 <header class="tm-topbar" id="topbar"></header>
 <nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
 <main class="tm-main tm-main--narrow" id="main">
-<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Machina Visualis</h1></div></header>
-<p class="lead">Interactive figures for results on open problems: algorithms that multiply matrices and octonions with fewer products, the computer search that finds them, and graphs without cycles whose length is a power of two. Every figure is drawn from the published data.</p>
-<div class="cards">
-<a class="tm-card tm-card--interactive" href="bilinear/"><div class="tm-panel__head"><span class="tm-panel__title">Bilinear</span></div><div class="tm-panel__body"><p class="tm-subtitle" style="margin:0">Matrix and octonion products with fewer multiplications, checked exactly in the page.</p><ul><li>Introduction</li><li>Scheme gallery: 93 schemes</li><li>Records</li><li>Structured 6×6, Octonions</li></ul></div></a>
-<a class="tm-card tm-card--interactive" href="flip-graph/"><div class="tm-panel__head"><span class="tm-panel__title">Flip graph</span></div><div class="tm-panel__body"><p class="tm-subtitle" style="margin:0">How the schemes are found: random walks on a graph whose vertices are schemes.</p><ul><li>Introduction</li><li>Search tree: one GPU search from 64 to 33</li><li>How the search runs</li></ul></div></a>
-<a class="tm-card tm-card--interactive" href="erdos-gyarfas/"><div class="tm-panel__head"><span class="tm-panel__title">Erdős–Gyárfás</span></div><div class="tm-panel__body"><p class="tm-subtitle" style="margin:0">Small graphs without cycles of length 4, 8, 16, …, and lower bounds for them.</p><ul><li>Introduction</li><li>Small graphs, Cubic bipartite</li><li>Cubic censuses, Tutte–Coxeter lifts</li></ul></div></a>
+<section class="hero">
+<div><h1 class="hero__title">Machina Visualis</h1>
+<p class="lead">Interactive figures for results on open problems: algorithms that multiply matrices and octonions with fewer products, the computer search that finds them, and graphs without cycles whose length is a power of two. Every figure is drawn from the published data.</p></div>
+<div class="nums hero__nums">
+<div><b>25</b><span>products for one octonion product; the best explicit algorithm before used 30</span></div>
+<div><b>13</b><span>bilinear products with fewer multiplications than any published scheme</span></div>
+<div><b>93</b><span>schemes drawn and checked again, exactly, in your browser</span></div>
+<div><b>73</b><span>vertices: a graph without cycles of length 4, 8, 16; before, 78</span></div>
 </div>
+</section>
+<article class="tm-panel fig hero-fig"><header class="tm-panel__head"><h2 class="tm-panel__title">Strassen, 1969 · a 2×2 matrix product with 7 multiplications instead of 8</h2><span class="tm-status tm-status--sm" id="strassen-status"></span></header>
+<div class="tm-panel__body" id="strassen" data-only="sum"></div>
+<p class="cap">The product written as a tensor <span class="m"><i>T</i></span> (a 4×4×4 array of 0s and 1s) is the sum of seven rank-one arrays, one per multiplication. Hover one to trace it. Every scheme on this site is drawn this way; <a class="tm-link" href="bilinear/">read how</a>.</p></article>
+
+<article class="tm-panel topic">
+<a class="topic__pic" href="bilinear/gallery.html#octonion-multiplication-rank-25/oct_r25_z12" aria-label="Open the rank-25 octonion scheme"><canvas id="octcube"></canvas><span class="topic__tag">octonion product · tensor 8×8×8</span></a>
+<div class="topic__body">
+<div class="tm-label">Bilinear</div>
+<h2 class="topic__name"><a href="bilinear/">Fewer multiplications</a></h2>
+<p>Every bilinear map, from a matrix product to the octonion product, is one fixed tensor; an algorithm with r multiplications writes it as a sum of r rank-one tensors. Our schemes use fewer than any published one for thirteen products.</p>
+<div class="nums"><div><b>25</b><span>octonions, was 30</span></div><div><b>56</b><span>st6, was 63</span></div><div><b>68</b><span>wt6, was 77</span></div></div>
+<ul class="topic__links"><li><a class="tm-btn tm-btn--sm" href="bilinear/">Introduction</a></li><li><a class="tm-btn tm-btn--sm" href="bilinear/gallery.html">Scheme gallery</a></li><li><a class="tm-btn tm-btn--sm" href="bilinear/records.html">Records</a></li><li><a class="tm-btn tm-btn--sm" href="bilinear/structured-6x6.html">Structured 6×6</a></li><li><a class="tm-btn tm-btn--sm" href="bilinear/octonions.html">Octonions</a></li></ul>
+</div></article>
+
+<article class="tm-panel topic topic--flip">
+<a class="topic__pic" href="flip-graph/search-tree.html" aria-label="Open the search tree"><img class="th th--light" src="figures/site/tree-light.webp" alt="Search tree of one GPU flip-graph search"><img class="th th--dark" src="figures/site/tree-dark.webp" alt=""><img class="th th--coffee" src="figures/site/tree-coffee.webp" alt=""><span class="topic__tag">sw4 · 64 → 33 in 45 s</span></a>
+<div class="topic__body">
+<div class="tm-label">Flip graph</div>
+<h2 class="topic__name"><a href="flip-graph/">How the schemes are found</a></h2>
+<p>Thousands of random walks on a graph whose vertices are correct schemes. A flip reshapes two products without changing their sum; a reduction merges two into one. One GPU search, drawn as a tree from the naive 64 products to the record 33.</p>
+<div class="nums"><div><b>4,096</b><span>walks</span></div><div><b>32,326</b><span>rank drops</span></div><div><b>11,887</b><span>restarts</span></div></div>
+<ul class="topic__links"><li><a class="tm-btn tm-btn--sm" href="flip-graph/">Introduction</a></li><li><a class="tm-btn tm-btn--sm" href="flip-graph/search-tree.html">Search tree</a></li><li><a class="tm-btn tm-btn--sm" href="flip-graph/search.html">How the search runs</a></li></ul>
+</div></article>
+
+<article class="tm-panel topic">
+<a class="topic__pic topic__pic--svg" href="erdos-gyarfas/small-graphs.html" aria-label="Open small graphs"><img src="figures/small-graphs-power-of-two-cycles/lift73.svg" alt="A 73-vertex graph without cycles of length 4, 8 and 16"></a>
+<div class="topic__body">
+<div class="tm-label">Erdős–Gyárfás</div>
+<h2 class="topic__name"><a href="erdos-gyarfas/">No cycle of length 2<sup>k</sup></a></h2>
+<p>Does every graph with minimum degree 3 contain a cycle of length 4, 8, 16, …? Open since 1995. We build smaller graphs that avoid the first few powers, and prove lower bounds by exhaustive search and in Lean.</p>
+<div class="nums"><div><b>73</b><span>vertices, was 78</span></div><div><b>≥ 90</b><span>cubic bipartite, was 70</span></div><div><b>1.5 M</b><span>census graphs checked</span></div></div>
+<ul class="topic__links"><li><a class="tm-btn tm-btn--sm" href="erdos-gyarfas/">Introduction</a></li><li><a class="tm-btn tm-btn--sm" href="erdos-gyarfas/small-graphs.html">Small graphs</a></li><li><a class="tm-btn tm-btn--sm" href="erdos-gyarfas/cubic-bipartite.html">Cubic bipartite</a></li><li><a class="tm-btn tm-btn--sm" href="erdos-gyarfas/censuses.html">Cubic censuses</a></li><li><a class="tm-btn tm-btn--sm" href="erdos-gyarfas/tutte-coxeter.html">Tutte–Coxeter lifts</a></li></ul>
+</div></article>
 </main>
 </div>
 <script src="./assets/shell.js"></script>
+<script src="./assets/cubes.js"></script>
+<script src="./assets/strassen.js"></script>
+<script src="./assets/home.js"></script>
 </body>
 </html>

@@ -9,13 +9,14 @@ const ok=check(S).mism===0;
 const cellsT=[...S.T].map(([k,v])=>{const [i,j,kk]=k.split(',').map(Number);return {i,j,k:kk,v}});
 const el=document.getElementById('strassen');
 const mat=f=>`<span class="mat">${[0,1].map(r=>[0,1].map(c=>`<span>${f(r*2+c+1)}</span>`).join('')).join('')}</span>`;
-el.innerHTML=`<div class="fig4">
+const only=el.dataset.only==="sum";
+el.innerHTML=(only?"":`<div class="fig4">
   <div><div class="pl">(a) Problem</div><div class="mats">${mat(k=>vr('c',k))}<span class="math">=</span>${mat(k=>vr('a',k))}${mat(k=>vr('b',k))}</div>
     <div class="math">${vr('c','k')} = Σ<sub><i>ij</i></sub> ${vr('T','ijk')} ${vr('a','i')} ${vr('b','j')}</div></div>
   <div><div class="pl">(b) Products</div><div class="math">${ROWS.map((r,q)=>`<div class="eq" data-r="${q}">${vr('m',q+1)} = (${lin(r[0],'a',1)})(${lin(r[1],'b',1)})</div>`).join('')}</div></div>
   <div><div class="pl">(c) Outputs</div><div class="math">${[0,1,2,3].map(k=>`<div class="eq">${vr('c',k+1)} = ${lin(ROWS.map(r=>r[2][k]),'m',1,q=>`<span class="mk" data-r="${q}">${vr('m',q+1)}</span>`)}</div>`).join('')}</div></div>
 </div>
-<div class="pl" style="margin-top:var(--tm-space-5)">(d) Tensor as a sum of rank-one tensors</div>
+<div class="pl" style="margin-top:var(--tm-space-5)">(d) Tensor as a sum of rank-one tensors</div>`)+`
 <div class="dsum"><div class="cube big"><canvas data-t></canvas><span class="math">${vr('T','ijk')}</span></div>${ROWS.map((_,q)=>`<span class="op">${q?'+':'='}</span><div class="cube" data-r="${q}"><canvas></canvas>${vr('m',q+1)}</div>`).join('')}</div>
 <div class="legend"><span><i class="sw" style="background:var(--pos)"></i>+1</span><span><i class="sw" style="background:var(--neg)"></i>−1</span><span>empty cell: 0</span></div>`;
 const st=document.getElementById('strassen-status');
