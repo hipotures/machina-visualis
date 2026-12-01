@@ -1,7 +1,7 @@
 // Scheme gallery: loads data/bilinear/index.json and any scheme file, rebuilds its tensor from the
 // definition, checks the scheme exactly and draws panels (a)-(d) with the factor barcode.
 {
-const {load,termCells,pol,symIdx,esc,vr,lin,render,setup,C,css,mix,V,onRedraw,redraw}=window.MV;
+const {LINGER,load,termCells,pol,symIdx,esc,vr,lin,render,setup,C,css,mix,V,onRedraw,redraw}=window.MV;
 const $=id=>document.getElementById(id);
 const DATA=(document.body.dataset.root||'.')+'/data/bilinear/';
 const GH='https://github.com/hipotures/conjectures/blob/main/results/';
@@ -92,7 +92,10 @@ function drawLegend(){document.querySelectorAll('#legend canvas').forEach(cv=>re
 let bigOnly=false;
 onRedraw(()=>{if(!cur)return;drawBig();if(!bigOnly){drawBar();drawTiles();drawLegend();fitMats()}bigOnly=false});
 const fig=document.querySelector('.gfig');
-function setSel(r){
+let tm=0;
+// Returning to the pinned state waits LINGER ms, so moving between items does not flash.
+function setSel(r,later){
+  clearTimeout(tm);if(later&&r!==sel){tm=setTimeout(()=>setSel(r),LINGER);return}
   if(r===sel)return;sel=r;fig.querySelectorAll('[data-r].on').forEach(e=>e.classList.remove('on'));
   if(r!=null)fig.querySelectorAll(`[data-r="${r}"]`).forEach(e=>e.classList.add('on'));
   fig.classList.toggle('trace',r!=null);drawBig();drawBar();
@@ -147,13 +150,13 @@ const go=k=>show(k).catch(err);
   $('tabs').addEventListener('change',e=>go(e.target.value));
   $('pick').addEventListener('change',()=>go($('pick').value));
   fig.addEventListener('pointerover',e=>{const t=e.target.closest('[data-r]');if(t&&e.pointerType==='mouse')setSel(+t.dataset.r)});
-  fig.addEventListener('pointerout',e=>{const t=e.target.closest('[data-r]');if(t&&e.pointerType==='mouse'&&!t.contains(e.relatedTarget))setSel(pin)});
+  fig.addEventListener('pointerout',e=>{const t=e.target.closest('[data-r]');if(t&&e.pointerType==='mouse'&&!t.contains(e.relatedTarget))setSel(pin,true)});
   const pick=(r,fromTile)=>{pin=pin===r?null:r;sel=-1;setSel(pin);
     if(pin!=null&&fromTile){const row=document.querySelector(`#pb [data-r="${r}"]`),box=$('pb');box.scrollTop=row.offsetTop-box.offsetTop-box.clientHeight/3}};
   fig.addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t)pick(+t.dataset.r,!!t.closest('#tiles'))});
   const bar=$('bar'),rowAt=e=>{const b=bar.getBoundingClientRect();return barGeo?Math.min(barGeo.R-1,Math.max(0,Math.floor((e.clientY-b.top)/barGeo.rh))):null};
   bar.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')setSel(rowAt(e))});
-  bar.addEventListener('pointerleave',()=>setSel(pin));
+  bar.addEventListener('pointerleave',()=>setSel(pin,true));
   bar.addEventListener('click',e=>pick(rowAt(e),true));
   const cf=$('cubefig');let drag=null;
   cf.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cf.setPointerCapture(e.pointerId)});

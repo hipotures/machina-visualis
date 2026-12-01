@@ -54,6 +54,8 @@ body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
 .trace .eq[data-r]:not(.on),.trace .mk:not(.on){color:var(--tm-text-3)}
 .trace .cube[data-r]:not(.on) canvas,.trace .tile:not(.on) canvas{opacity:.5}
 .trace .cube[data-r]:not(.on),.trace .tile:not(.on){color:var(--tm-text-3)}
+/* Highlight changes fade instead of switching (tokens drop to 0ms under reduced motion). */
+.eq,.mk,.cube,.tile,.cube canvas,.tile canvas{transition:opacity var(--tm-dur-slow) var(--tm-ease),color var(--tm-dur-slow) var(--tm-ease),border-color var(--tm-dur-slow) var(--tm-ease)}
 .z{color:var(--tm-text-3)}
 .mats{display:flex;align-items:center;gap:var(--tm-space-2);margin-bottom:var(--tm-space-2);width:max-content}
 .mat{position:relative;display:inline-grid;grid-template-columns:repeat(var(--n,2),auto);gap:0 12px;padding:2px 12px;font:17px "STIX Two Text",serif;text-align:center}

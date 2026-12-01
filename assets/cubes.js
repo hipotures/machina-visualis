@@ -161,13 +161,17 @@ new MutationObserver(redraw).observe(document.documentElement,{attributes:true,a
 const ro=new ResizeObserver(()=>redraw());ro.observe(document.body);
 if(document.fonts)document.fonts.ready.then(redraw);
 // Hover tracing: elements sharing data-r light up together, the rest of the figure dims.
+// Clearing a highlight waits a moment, so crossing the gap between two items
+// does not flash the whole figure back to full brightness.
+const LINGER=180;
 function trace(rootEl,onSel){
-  let sel=null;
-  const set=r=>{if(r===sel)return;sel=r;rootEl.querySelectorAll('[data-r].on').forEach(e=>e.classList.remove('on'));
+  let sel=null,tm=0;
+  const set=r=>{clearTimeout(tm);if(r==null&&sel!=null){tm=setTimeout(()=>put(null),LINGER);return}put(r)};
+  const put=r=>{if(r===sel)return;sel=r;rootEl.querySelectorAll('[data-r].on').forEach(e=>e.classList.remove('on'));
     if(r!=null)rootEl.querySelectorAll(`[data-r="${r}"]`).forEach(e=>e.classList.add('on'));rootEl.classList.toggle('trace',r!=null);onSel&&onSel(r)};
   rootEl.addEventListener('pointerover',e=>{const t=e.target.closest('[data-r]');set(t?t.dataset.r:null)});
   rootEl.addEventListener('pointerleave',()=>set(null));
   return set;
 }
-window.MV={parseScheme,build,load,check,termCells,pol,symIdx,esc,vr,frac,lin,rgb,colors,C,mix,css,setup,V,proj,render,onRedraw,redraw,trace};
+window.MV={LINGER,parseScheme,build,load,check,termCells,pol,symIdx,esc,vr,frac,lin,rgb,colors,C,mix,css,setup,V,proj,render,onRedraw,redraw,trace};
 }
