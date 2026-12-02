@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy the published data that the site draws from a checkout of hipotures/conjectures:
-#   results/*/data/*.scheme.txt -> data/bilinear/<paper>/ plus the index data/bilinear/index.json
+#   results/*/data/*.scheme.txt and results/*/data/schemes/*.scheme.txt -> data/bilinear/<paper>/ plus data/bilinear/index.json
 #   results/*/data/*_xstar.txt, *.cert.txt -> data/bilinear/<paper>/ (certified, not explicit)
 #   assets/<paper>/*.svg        -> figures/<paper>/ (figures made by that repository's generators)
 # Usage: scripts/sync-conjectures.sh /path/to/conjectures
@@ -13,8 +13,9 @@ mkdir -p -- data/bilinear
 first=1
 {
   echo '['
-  for f in "$src"/results/*/data/*.scheme.txt; do
-    rel=${f#"$src"/results/}; paper=${rel%%/*}
+  for f in "$src"/results/*/data/*.scheme.txt "$src"/results/*/data/schemes/*.scheme.txt; do
+    [ -e "$f" ] || continue
+    rel=${f#"$src"/results/}; paper=${rel%%/*}; src_rel=${rel#"$paper"/}
     mkdir -p -- "data/bilinear/$paper"
     cp -- "$f" "data/bilinear/$paper/"
     shape=$(sed -n 's/^shape=//p' "$f" | head -n1)
@@ -23,8 +24,8 @@ first=1
     field=$(sed -n 's/^# field=\([^ ]*\).*/\1/p' "$f" | head -n1)
     [ $first = 1 ] || echo ','
     first=0
-    printf '{"paper":"%s","file":"%s","shape":"%s","rank":%d,"field":"%s"}' \
-      "$paper" "$(basename "$f")" "$shape" "$rank" "${field:-?}"
+    printf '{"paper":"%s","file":"%s","src":"%s","shape":"%s","rank":%d,"field":"%s"}' \
+      "$paper" "$(basename "$f")" "$src_rel" "$shape" "$rank" "${field:-?}"
   done
   echo
   echo ']'

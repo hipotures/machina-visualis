@@ -9,13 +9,13 @@ const FEATURED=[
  {path:'octonion-multiplication-rank-25/oct_r25_z12',tab:'Octonions · 25',title:'Octonion multiplication, rank 25 over ℤ[½]',
   sub:'Product of two octonions x = Σ a<sub>i</sub>e<sub>i</sub>, y = Σ b<sub>j</sub>e<sub>j</sub> with 25 multiplications instead of 64. Jain (2026) proved 18 ≤ R ≤ 25 over ℝ with a rank-25 decomposition known only numerically; the best explicit algorithm before used 30 (Cariow–Cariowa). This scheme is explicit, with coefficients 0, ±½, ±1, ±2.',
   prev:[['64','naive'],['30','previous explicit']]},
- {path:'structured-matrix-products-n4-10/kk5_r47_q',tab:'kk5 · 47',title:'Skew × skew 5×5, rank 47 over ℤ[½]',
-  sub:'C = AB with A and B skew-symmetric (10 parameters each, zero diagonal) and C a general 5×5 matrix. The best published scheme (flip-cpd catalog, ISSAC 2026) has rank 48 over ℤ and ℚ.',
+ {path:'structured-matrix-products-n4-10/kk-555-r45-zt',tab:'kk5 · 45',title:'Skew × skew 5×5, rank 45 over ℤ',
+  sub:'C = AB with A and B skew-symmetric (10 parameters each, zero diagonal) and C a general 5×5 matrix, coefficients only −1, 0, +1. The best published scheme (flip-cpd catalog, ISSAC 2026) has rank 48 over ℤ and ℚ.',
   prev:[['80','naive'],['48','published']]},
- {path:'structured-matrix-products-n4-10/sw4_r33_zt',tab:'sw4 · 33',title:'Symmetric × w 4×4, rank 33 over ℤ',
+ {path:'structured-matrix-products-n4-10/sw-444-r33-zt',tab:'sw4 · 33',title:'Symmetric × w 4×4, rank 33 over ℤ',
   sub:'C = AB with A symmetric and B of kind w (free on and above the diagonal, negated mirror below), coefficients only −1, 0, +1. Published schemes: 35 over ℤ, 31 over ℚ (flip-cpd catalog, ISSAC 2026).',
   prev:[['35','published over ℤ'],['31','published over ℚ']]},
- {path:'structured-matrix-products-n4-10/uw5_r53_zt',tab:'uw5 · 53',title:'Upper triangular × w 5×5, rank 53 over ℤ',
+ {path:'structured-matrix-products-n4-10/uw-555-r53-zt',tab:'uw5 · 53',title:'Upper triangular × w 5×5, rank 53 over ℤ',
   sub:'C = AB with A upper triangular and B of kind w, coefficients only −1, 0, +1. Best published scheme: 54 over ℤ and ℚ (flip-cpd catalog, ISSAC 2026).',
   prev:[['54','published']]}];
 const KIND={g:'general',u:'upper triangular',l:'lower triangular',s:'symmetric',k:'skew-symmetric',w:'of kind w (free on and above the diagonal, negated mirror below)'};
@@ -132,8 +132,8 @@ async function show(k){
   document.querySelectorAll('.tile canvas').forEach(cv=>io.observe(cv));
   const lv=S.zt?[[1,'+1'],[-1,'−1']]:[[1,'+1'],[-1,'−1'],[.5,'|c| < 1'],[2,'|c| > 1']];
   $('legend').innerHTML=lv.map(([v,t])=>`<span><canvas data-v="${v}"></canvas>${t}</span>`).join('')+'<span>empty cell: 0</span><span>axes: <i>a</i><sub>i</sub>, <i>b</i><sub>j</sub> (down), <i>c</i><sub>k</sub></span>';
-  const P=GH+encodeURIComponent(e.paper);
-  $('src').innerHTML=`Scheme file: <a class="tm-link" href="${P}/data/${encodeURIComponent(e.file)}">results/${esc(e.paper)}/data/${esc(e.file)}</a> · paper, Lean proofs and independent checks: <a class="tm-link" href="${P}">results/${esc(e.paper)}</a>`;
+  const P=GH+encodeURIComponent(e.paper),sp=e.src||('data/'+e.file);
+  $('src').innerHTML=`Scheme file: <a class="tm-link" href="${P}/${encodeURI(sp)}">results/${esc(e.paper)}/${esc(sp)}</a> · paper, Lean proofs and independent checks: <a class="tm-link" href="${P}">results/${esc(e.paper)}</a>`;
   redraw();
 }
 const err=e=>{$('gchk').innerHTML='<b>Error:</b> '+esc(e.message||e)};
