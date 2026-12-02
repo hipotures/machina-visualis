@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Copy the published data that the site draws from a checkout of hipotures/conjectures:
 #   results/*/data/*.scheme.txt -> data/bilinear/<paper>/ plus the index data/bilinear/index.json
+#   results/*/data/*_xstar.txt, *.cert.txt -> data/bilinear/<paper>/ (certified, not explicit)
 #   assets/<paper>/*.svg        -> figures/<paper>/ (figures made by that repository's generators)
 # Usage: scripts/sync-conjectures.sh /path/to/conjectures
 set -euo pipefail
@@ -28,6 +29,13 @@ first=1
   echo
   echo ']'
 } > data/bilinear/index.json
+# Data of certified decompositions without explicit coefficients (drawn by their own pages, not by the gallery)
+for f in "$src"/results/*/data/*_xstar.txt "$src"/results/*/data/*.cert.txt; do
+  [ -e "$f" ] || continue
+  rel=${f#"$src"/results/}; paper=${rel%%/*}
+  mkdir -p -- "data/bilinear/$paper"
+  cp -- "$f" "data/bilinear/$paper/"
+done
 n=0
 for d in "$src"/assets/*/; do
   paper=$(basename "$d")

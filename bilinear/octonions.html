@@ -22,7 +22,7 @@
 <nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
 <main class="tm-main tm-main--narrow" id="main">
 <header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Octonion multiplication</h1></div></header>
-<p class="lead">The product of two octonions takes 64 real multiplications done naively. Its tensor rank over ℝ lies between 18 and 25; we give the first explicit algorithm with 25 multiplications, with coefficients 0, ±½, ±1, ±2.</p>
+<p class="lead">The product of two octonions takes 64 real multiplications done naively. We give the first explicit algorithm with 25 multiplications, with coefficients 0, ±½, ±1, ±2. Over ℝ the tensor rank lies between 18 and 24; the bound 24 is proved by a certificate, without explicit coefficients (<a class="tm-link" href="octonions-24.html">rank 24</a>).</p>
 <div class="figgrid">
 <article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/octonion-multiplication-rank-25/bounds.svg" alt="Upper bounds for the rank of octonion multiplication" loading="lazy"></div><p class="cap"><b>Upper bounds.</b> Real multiplications for one octonion product: the naive count, the previous explicit algorithm, Jain’s existence bound (outlined: not explicit) and this work, with the lower bound 18 over ℝ dashed.</p></article>
 <article class="tm-panel fig"><div class="tm-panel__body"><img src="../figures/octonion-multiplication-rank-25/table.svg" alt="Octonion multiplication table" loading="lazy"></div><p class="cap"><b>The tensor.</b> e<sub>i</sub>e<sub>j</sub> = ± e<sub>k</sub> with k = i XOR j, as produced by Cayley–Dickson doubling, the definition used in the Lean proofs.</p></article>

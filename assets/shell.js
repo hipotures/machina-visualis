@@ -3,7 +3,7 @@
 {
 const SITE=[
   {id:'bilinear',name:'Bilinear',pages:[
-    ['index','Introduction'],['gallery','Scheme gallery'],['records','Records'],['structured-6x6','Structured 6×6'],['octonions','Octonions']]},
+    ['index','Introduction'],['gallery','Scheme gallery'],['records','Records'],['structured-6x6','Structured 6×6'],['octonions','Octonions, rank 25'],['octonions-24','Octonions, rank 24']]},
   {id:'flip-graph',name:'Flip graph',pages:[
     ['index','Introduction'],['search-tree','Search tree'],['search','How the search runs']]},
   {id:'erdos-gyarfas',name:'Erdős–Gyárfás',pages:[

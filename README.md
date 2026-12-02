@@ -10,7 +10,7 @@ length is a power of two.
 
 | Topic | Pages |
 |---|---|
-| Bilinear | introduction (Strassen drawn as rank-one tensors), scheme gallery (every published scheme, re-checked exactly in the browser), records, structured 6×6 products, octonions |
+| Bilinear | introduction (Strassen drawn as rank-one tensors), scheme gallery (every published scheme, re-checked exactly in the browser), records, structured 6×6 products, octonions with rank 25 (explicit) and rank 24 (certified) |
 | Flip graph | introduction, search tree (one traced GPU search, sw4 from 64 to 33), how the search runs |
 | Erdős–Gyárfás | introduction and results, small graphs, cubic bipartite graphs, cubic censuses, Tutte–Coxeter lifts |
 
@@ -24,7 +24,9 @@ assets/cubes.js      scheme parser, tensors from their definitions, exact check,
 assets/strassen.js   Figure 1 (Strassen, checked in the page)
 assets/gallery.js    scheme gallery
 assets/tree.js       search tree
-data/bilinear/       copies of results/*/data/*.scheme.txt and index.json
+assets/oct24.js      figures of the rank-24 octonion page (terms, symmetry, certificate, Jacobian)
+data/bilinear/       copies of results/*/data/*.scheme.txt and index.json, plus the x* and
+                     certificate files of the rank-24 octonion paper
 data/flip-graph/sw4/ trace.jsonl and bests.json of one traced search
 figures/<paper>/     SVG figures made by the generators in hipotures/conjectures
 vendor/the-mechanics/  The Mechanics design system v0.1.12 (CSS, fonts, behaviours)
@@ -37,9 +39,11 @@ only copies the published directories into `_site`.
 ## Data and provenance
 
 * **Schemes and figures.** `scripts/sync-conjectures.sh /path/to/conjectures` copies every
-  `results/*/data/*.scheme.txt` into `data/bilinear/<paper>/`, writes `data/bilinear/index.json`
-  and copies `assets/<paper>/*.svg` into `figures/<paper>/` when they are present. The current copy is from
-  hipotures/conjectures commit `3c4a95b` (93 schemes, 18 figures). The figures are made there by
+  `results/*/data/*.scheme.txt` into `data/bilinear/<paper>/`, writes `data/bilinear/index.json`,
+  copies the files `*_xstar.txt` and `*.cert.txt` of certified decompositions without explicit
+  coefficients (only `octonion-multiplication-rank-24` has them) and copies `assets/<paper>/*.svg` into `figures/<paper>/` when they are present. The schemes and the rank-24
+  data are from hipotures/conjectures commit `4f40a4e` (93 schemes, unchanged since `3c4a95b`); the
+  18 figures are from `3c4a95b`. The figures are made there by
   `scripts/build_showcase.py`, `fmm showcase-struct` and `fmm showcase-oct`, which write them to
   `assets/<paper>/` there (ignored by git since 31a1506); run them, then this script.
 * **Search trace.** `data/flip-graph/sw4/trace.jsonl` (3,198,573 bytes, SHA-256
@@ -54,6 +58,8 @@ only copies the published directories into `_site`.
 * **Checks in the browser.** The gallery and Figure 1 rebuild each tensor from the definition of
   the product and multiply out the scheme with exact integer arithmetic (or modulo 3 for schemes
   over 𝔽₃). This repeats, and does not replace, the checks and Lean proofs in hipotures/conjectures.
+  The rank-24 octonion page has no exact scheme to check: it multiplies out the 60-digit terms of
+  the certified zero in double precision and recomputes its figures from the two data files.
 
 ## Run locally
 
