@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live catalog · Machina Visualis</title>
+<meta name="description" content="Live characteristic-0 rank catalog across all 19 ISSAC ’26 structured matrix multiplication families (n = 4..10) and octonions, fetched from hipotures/rad.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="bilinear/live-catalog" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Live catalog</h1></div></header>
+<p class="lead">Characteristic-0 bilinear rank catalog across all nineteen structured matrix multiplication families (<span class="m"><i>n</i> = 4..10</span>) and octonions, fetched live from <a class="tm-link" href="https://github.com/hipotures/rad/tree/main/matrix-multiplication-flip-graph">hipotures/rad</a>. Every scheme is checked in exact rational arithmetic; published, Lean-verified milestones appear under <a class="tm-link" href="records.html">Records</a>.</p>
+
+<div class="nums" id="lc-nums" aria-live="polite">
+  <div><b id="st-fams">—</b><span>structured families</span></div>
+  <div><b id="st-cells">—</b><span>covered (format, n) pairs</span></div>
+  <div><b id="st-schemes">—</b><span>verified char-0 schemes</span></div>
+  <div><b id="st-zt">—</b><span>pure ternary ℤ<sub>T</sub> winners</span></div>
+</div>
+
+<div class="lc-meta" id="lc-meta">
+  <span><span class="lc-dot" aria-hidden="true"></span><span id="lc-status">Loading live feed…</span></span>
+  <button type="button" class="tm-btn tm-btn--sm" id="lc-refresh">Refresh</button>
+  <a class="tm-link" href="https://github.com/hipotures/rad/blob/main/matrix-multiplication-flip-graph/SCORECARD.md">SCORECARD.md</a>
+  <a class="tm-link" href="https://raw.githubusercontent.com/hipotures/rad/main/matrix-multiplication-flip-graph/rank-catalog.json">rank-catalog.json</a>
+</div>
+
+<article class="tm-panel fig">
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title">All 19 ISSAC ’26 structured families (n = 4..10)</h2>
+    <span class="tm-status tm-status--sm" id="lc-matrix-note">Click any cell to inspect progression</span>
+  </header>
+  <div class="bar">
+    <fieldset class="tm-segmented tm-segmented--sm" id="lc-ring-filter" aria-label="Filter by ring">
+      <legend class="tm-sr-only">Ring filter</legend>
+      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="all" checked>All</label>
+      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="zt">Pure ℤ<sub>T</sub></label>
+      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="frac">Rational better</label>
+    </fieldset>
+    <select class="tm-select tm-select--sm" id="lc-group-filter" aria-label="Filter by family group">
+      <option value="all">All groups (19 families)</option>
+    </select>
+  </div>
+  <div class="tm-table-wrap" id="lc-matrix-wrap"></div>
+  <p class="cap"><b>Master rank table.</b> Each cell shows the lowest characteristic-0 rank and coefficient ring (<span class="m">ℤ<sub>T</sub> = {−1, 0, +1}</span>); a second line gives the best pure <span class="m">ℤ<sub>T</sub></span> rank when distinct, or the ISSAC ’26 baseline for <span class="m"><i>n</i> = 4, 5</span>. Exact char-0 isomorphisms: <span class="tm-mono">uu ≅ ut</span> and <span class="tm-mono">ug ≅ gt</span>.</p>
+</article>
+
+<article class="tm-panel fig" id="lc-detail-panel" hidden>
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title" id="lc-detail-title">Progression</h2>
+    <span class="tm-status tm-status--sm" id="lc-detail-meta"></span>
+  </header>
+  <div class="tm-panel__body">
+    <div class="lc-prog">
+      <div>
+        <div class="pl">RANK DESCENT</div>
+        <svg class="lc-svg" id="lc-prog-svg" viewBox="0 0 520 230" role="img" aria-label="Rank progression chart"></svg>
+        <div class="lc-acts" id="lc-detail-links"></div>
+      </div>
+      <div>
+        <div class="pl">VERIFIED MILESTONES</div>
+        <div class="tm-table-wrap" id="lc-prog-table"></div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article class="tm-panel fig">
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title">Octonion multiplication (T<sub>𝕆</sub>, 8×8×8)</h2>
+    <span class="tm-status tm-status--sm">Naive 64 · Jain (2026) R<sub>ℝ</sub> ≤ 25</span>
+  </header>
+  <div class="tm-table-wrap" id="lc-oct-wrap"></div>
+</article>
+
+<article class="tm-panel fig">
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title">Recent breakthroughs</h2>
+    <span class="tm-status tm-status--sm" id="lc-tl-note"></span>
+  </header>
+  <div class="tm-table-wrap" id="lc-tl-wrap"></div>
+</article>
+
+<p class="made">Data source: <a class="tm-link" href="https://github.com/hipotures/rad/blob/main/matrix-multiplication-flip-graph/rank-catalog.json">rank-catalog.json</a> in <a class="tm-link" href="https://github.com/hipotures/rad">hipotures/rad</a>, automatically checked in exact rational arithmetic over ℚ by a GitHub Action on every new scheme commit. ISSAC ’26 baseline: Khoruzhii, Gelß, Pokutta (<a class="tm-link" href="https://github.com/khoruzhii/flip-cpd">khoruzhii/flip-cpd</a>, <span class="m"><i>n</i> ≤ 5</span>).</p>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+<script src="../assets/live-catalog.js"></script>
+</body>
+</html>
