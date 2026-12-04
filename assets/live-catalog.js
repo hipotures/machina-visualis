@@ -92,7 +92,8 @@ function renderMatrix() {
 
   (CATALOG.groups || []).forEach((grp, gIdx) => {
     if (GROUP_FILTER !== 'all' && String(gIdx) !== GROUP_FILTER) return;
-    rows.push(`<tr class="lc-group"><td colspan="${cols}">${esc(grp.title.replace(/`/g, ''))}</td></tr>`);
+    const gref = grp.ops?.length ? `glossary.html#grp-${encodeURIComponent(grp.ops[0].op)}` : 'glossary.html#families';
+    rows.push(`<tr class="lc-group"><td colspan="${cols}"><a class="lc-term" href="${gref}">${esc(grp.title.replace(/`/g, ''))}</a></td></tr>`);
     for (const item of grp.ops) {
       const op = item.op;
       const byN = CATALOG.formats?.[op] || {};
@@ -125,9 +126,11 @@ function renderMatrix() {
         </td>`;
       }).join('');
 
+      const oref = `glossary.html#op-${encodeURIComponent(op)}`;
+      const tip = (item.desc || '').replace(/`/g, '');
       rows.push(`<tr>
-        <td class="tm-mono"><b>${esc(op)}</b></td>
-        <td class="m" title="${esc(item.desc || '')}">${esc(item.expr)}</td>
+        <td class="tm-mono"><a class="lc-term" href="${oref}"><b>${esc(op)}</b></a></td>
+        <td class="m"><a class="lc-term" href="${oref}"${tip ? ` data-tm-tip="${esc(tip)}"` : ''}>${esc(item.expr)}</a></td>
         ${cells}
       </tr>`);
     }

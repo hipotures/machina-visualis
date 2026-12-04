@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glossary · Machina Visualis</title>
+<meta name="description" content="Basic terms of the Bilinear pages: matrix kinds (general, triangular, symmetric, skew-symmetric, w), the nineteen structured product families, rank, schemes and coefficient rings.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="bilinear/glossary" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Glossary</h1></div></header>
+<p class="lead">The basic terms used across the Bilinear pages: the kinds of structured matrices, the nineteen product families of the <a class="tm-link" href="live-catalog.html">Live catalog</a>, and what rank, schemes and coefficient rings mean. Every entry has its own link.</p>
+<p class="gl-toc">On this page: <a class="tm-link" href="#kinds">Matrix kinds</a> · <a class="tm-link" href="#families">Product families</a> · <a class="tm-link" href="#rank">Rank and schemes</a> · <a class="tm-link" href="#rings">Coefficient rings</a></p>
+
+<section class="gl-sec" id="kinds" aria-labelledby="kinds-h">
+<div class="tm-prose"><h2 id="kinds-h">Matrix kinds</h2>
+<p>A structured matrix is filled from fewer numbers than its <span class="m"><i>n</i><sup>2</sup></span> entries. Each kind has a one-letter code; a product family is named by the codes of its two factors. In the 4×4 patterns below, black entries are free parameters, grey ones are copies of them fixed by the structure, and 0 is a structural zero.</p></div>
+<div class="gl-kinds">
+<article class="tm-panel gl-card" id="kind-g"><header class="tm-panel__head"><h3 class="tm-panel__title"><span class="tm-mono">g</span> · General <span class="m">G</span></h3></header>
+<div class="tm-panel__body"><div class="mat sm gl-mat" style="--n:4"><span><i>x</i><sub>11</sub></span><span><i>x</i><sub>12</sub></span><span><i>x</i><sub>13</sub></span><span><i>x</i><sub>14</sub></span><span><i>x</i><sub>21</sub></span><span><i>x</i><sub>22</sub></span><span><i>x</i><sub>23</sub></span><span><i>x</i><sub>24</sub></span><span><i>x</i><sub>31</sub></span><span><i>x</i><sub>32</sub></span><span><i>x</i><sub>33</sub></span><span><i>x</i><sub>34</sub></span><span><i>x</i><sub>41</sub></span><span><i>x</i><sub>42</sub></span><span><i>x</i><sub>43</sub></span><span><i>x</i><sub>44</sub></span></div>
+<p>Every entry is free. <span class="m"><i>n</i><sup>2</sup></span> parameters.</p></div></article>
+<article class="tm-panel gl-card" id="kind-u"><header class="tm-panel__head"><h3 class="tm-panel__title"><span class="tm-mono">u</span> · Upper triangular <span class="m">U</span></h3></header>
+<div class="tm-panel__body"><div class="mat sm gl-mat" style="--n:4"><span><i>x</i><sub>11</sub></span><span><i>x</i><sub>12</sub></span><span><i>x</i><sub>13</sub></span><span><i>x</i><sub>14</sub></span><span class="z">0</span><span><i>x</i><sub>22</sub></span><span><i>x</i><sub>23</sub></span><span><i>x</i><sub>24</sub></span><span class="z">0</span><span class="z">0</span><span><i>x</i><sub>33</sub></span><span><i>x</i><sub>34</sub></span><span class="z">0</span><span class="z">0</span><span class="z">0</span><span><i>x</i><sub>44</sub></span></div>
+<p>Free on and above the diagonal, zero below. <span class="m"><i>n</i>(<i>n</i>+1)/2</span> parameters. The product of two such matrices is again upper triangular.</p></div></article>
+<article class="tm-panel gl-card" id="kind-l"><header class="tm-panel__head"><h3 class="tm-panel__title"><span class="tm-mono">l</span> · Lower triangular <span class="m">L</span></h3></header>
+<div class="tm-panel__body"><div class="mat sm gl-mat" style="--n:4"><span><i>x</i><sub>11</sub></span><span class="z">0</span><span class="z">0</span><span class="z">0</span><span><i>x</i><sub>21</sub></span><span><i>x</i><sub>22</sub></span><span class="z">0</span><span class="z">0</span><span><i>x</i><sub>31</sub></span><span><i>x</i><sub>32</sub></span><span><i>x</i><sub>33</sub></span><span class="z">0</span><span><i>x</i><sub>41</sub></span><span><i>x</i><sub>42</sub></span><span><i>x</i><sub>43</sub></span><span><i>x</i><sub>44</sub></span></div>
+<p>Free on and below the diagonal, zero above; the transpose of an upper triangular matrix. <span class="m"><i>n</i>(<i>n</i>+1)/2</span> parameters.</p></div></article>
+<article class="tm-panel gl-card" id="kind-s"><header class="tm-panel__head"><h3 class="tm-panel__title"><span class="tm-mono">s</span> · Symmetric <span class="m">S</span></h3></header>
+<div class="tm-panel__body"><div class="mat sm gl-mat" style="--n:4"><span><i>x</i><sub>11</sub></span><span><i>x</i><sub>12</sub></span><span><i>x</i><sub>13</sub></span><span><i>x</i><sub>14</sub></span><span class="dep"><i>x</i><sub>12</sub></span><span><i>x</i><sub>22</sub></span><span><i>x</i><sub>23</sub></span><span><i>x</i><sub>24</sub></span><span class="dep"><i>x</i><sub>13</sub></span><span class="dep"><i>x</i><sub>23</sub></span><span><i>x</i><sub>33</sub></span><span><i>x</i><sub>34</sub></span><span class="dep"><i>x</i><sub>14</sub></span><span class="dep"><i>x</i><sub>24</sub></span><span class="dep"><i>x</i><sub>34</sub></span><span><i>x</i><sub>44</sub></span></div>
+<p>Free on and above the diagonal, mirrored below: <span class="m"><i>S</i><sup>T</sup> = <i>S</i></span>. <span class="m"><i>n</i>(<i>n</i>+1)/2</span> parameters.</p></div></article>
+<article class="tm-panel gl-card" id="kind-k"><header class="tm-panel__head"><h3 class="tm-panel__title"><span class="tm-mono">k</span> · Skew-symmetric <span class="m">K</span></h3></header>
+<div class="tm-panel__body"><div class="mat sm gl-mat" style="--n:4"><span class="z">0</span><span><i>x</i><sub>12</sub></span><span><i>x</i><sub>13</sub></span><span><i>x</i><sub>14</sub></span><span class="dep">−<i>x</i><sub>12</sub></span><span class="z">0</span><span><i>x</i><sub>23</sub></span><span><i>x</i><sub>24</sub></span><span class="dep">−<i>x</i><sub>13</sub></span><span class="dep">−<i>x</i><sub>23</sub></span><span class="z">0</span><span><i>x</i><sub>34</sub></span><span class="dep">−<i>x</i><sub>14</sub></span><span class="dep">−<i>x</i><sub>24</sub></span><span class="dep">−<i>x</i><sub>34</sub></span><span class="z">0</span></div>
+<p>Zero diagonal, free above it, negated mirror below: <span class="m"><i>K</i><sup>T</sup> = −<i>K</i></span>. <span class="m"><i>n</i>(<i>n</i>−1)/2</span> parameters.</p></div></article>
+<article class="tm-panel gl-card" id="kind-w"><header class="tm-panel__head"><h3 class="tm-panel__title"><span class="tm-mono">w</span> · Skew off the diagonal <span class="m">W</span></h3></header>
+<div class="tm-panel__body"><div class="mat sm gl-mat" style="--n:4"><span><i>x</i><sub>11</sub></span><span><i>x</i><sub>12</sub></span><span><i>x</i><sub>13</sub></span><span><i>x</i><sub>14</sub></span><span class="dep">−<i>x</i><sub>12</sub></span><span><i>x</i><sub>22</sub></span><span><i>x</i><sub>23</sub></span><span><i>x</i><sub>24</sub></span><span class="dep">−<i>x</i><sub>13</sub></span><span class="dep">−<i>x</i><sub>23</sub></span><span><i>x</i><sub>33</sub></span><span><i>x</i><sub>34</sub></span><span class="dep">−<i>x</i><sub>14</sub></span><span class="dep">−<i>x</i><sub>24</sub></span><span class="dep">−<i>x</i><sub>34</sub></span><span><i>x</i><sub>44</sub></span></div>
+<p>Free on and above the diagonal, negated mirror below: a skew-symmetric matrix plus a free diagonal, <span class="m"><i>W</i> = <i>K</i> + <i>D</i></span>. <span class="m"><i>n</i>(<i>n</i>+1)/2</span> parameters.</p></div></article>
+</div>
+</section>
+
+<section class="gl-sec" id="families" aria-labelledby="families-h">
+<div class="tm-prose"><h2 id="families-h">Product families</h2>
+<p>The nineteen structured products of the ISSAC ’26 catalog, in the groups used by the <a class="tm-link" href="live-catalog.html">Live catalog</a>. Two independent matrices of the given kinds are multiplied; a subscript (<span class="m"><i>U</i><sub>1</sub> · <i>U</i><sub>2</sub></span>) only stresses that both factors have the same kind. A format name adds the size: <span class="tm-mono gl-nw">st6</span> is the <span class="tm-mono">st</span> product for <span class="m"><i>n</i> = 6</span>, and scheme files spell it <span class="tm-mono gl-nw">st-666</span>. <a class="tm-link" href="#naive">Naive</a> is the number of multiplications in the schoolbook formula with structural zeros skipped.</p></div>
+<article class="tm-panel fig gl-fams">
+<div class="tm-table-wrap"><table class="tm-table tm-table--stack">
+<thead><tr><th scope="col">Type</th><th scope="col">Product</th><th scope="col">Computes</th><th scope="col">Output</th><th scope="col">Naive</th></tr></thead>
+<tbody>
+<tr class="gl-group" id="grp-uu"><th scope="rowgroup" colspan="5">Symmetric square and upper-triangular products</th></tr>
+<tr id="op-uu"><td class="tm-mono" data-label="Type"><b>uu</b></td><td class="m" data-label="Product"><span><i>U</i><sub>1</sub> · <i>U</i><sub>2</sub></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-u">upper triangular</a> × <a class="tm-link" href="#kind-u">upper triangular</a>. <span class="gl-note">Isomorphic to <span class="tm-mono">ut</span>.</span></span></td><td data-label="Output"><span>upper triangular</span></td><td class="m" data-label="Naive"><span><i>n</i>(<i>n</i>+1)(<i>n</i>+2)/6</span></td></tr>
+<tr id="op-ut"><td class="tm-mono" data-label="Type"><b>ut</b></td><td class="m" data-label="Product"><span><i>U</i> · <i>U</i><sup>T</sup></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-u">upper triangular</a> × transpose of <a class="tm-link" href="#kind-u">upper triangular</a>. <span class="gl-note">Isomorphic to <span class="tm-mono">uu</span>.</span></span></td><td data-label="Output"><span><a class="tm-link" href="#packed">upper triangle</a></span></td><td class="m" data-label="Naive"><span><i>n</i>(<i>n</i>+1)(<i>n</i>+2)/6</span></td></tr>
+<tr id="op-st"><td class="tm-mono" data-label="Type"><b>st</b></td><td class="m" data-label="Product"><span><i>S</i> · <i>S</i><sup>T</sup></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-s">symmetric</a> × transpose of <a class="tm-link" href="#kind-s">symmetric</a>. <span class="gl-note">Best ranks follow C(<i>n</i>+2, 3).</span></span></td><td data-label="Output"><span><a class="tm-link" href="#packed">upper triangle</a></span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>+1)/2</span></td></tr>
+<tr id="op-kt"><td class="tm-mono" data-label="Type"><b>kt</b></td><td class="m" data-label="Product"><span><i>K</i> · <i>K</i><sup>T</sup></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-k">skew-symmetric</a> × transpose of <a class="tm-link" href="#kind-k">skew-symmetric</a>.</span></td><td data-label="Output"><span><a class="tm-link" href="#packed">upper triangle</a></span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>−1)/2</span></td></tr>
+<tr id="op-wt"><td class="tm-mono" data-label="Type"><b>wt</b></td><td class="m" data-label="Product"><span><i>W</i> · <i>W</i><sup>T</sup></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-w">w</a> × transpose of <a class="tm-link" href="#kind-w">w</a>.</span></td><td data-label="Output"><span><a class="tm-link" href="#packed">upper triangle</a></span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>+1)/2</span></td></tr>
+<tr class="gl-group" id="grp-ul"><th scope="rowgroup" colspan="5">Upper triangular × structured matrix</th></tr>
+<tr id="op-ul"><td class="tm-mono" data-label="Type"><b>ul</b></td><td class="m" data-label="Product"><span><i>U</i> · <i>L</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-u">upper triangular</a> × <a class="tm-link" href="#kind-l">lower triangular</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i>(<i>n</i>+1)(2<i>n</i>+1)/6</span></td></tr>
+<tr id="op-us"><td class="tm-mono" data-label="Type"><b>us</b></td><td class="m" data-label="Product"><span><i>U</i> · <i>S</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-u">upper triangular</a> × <a class="tm-link" href="#kind-s">symmetric</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>+1)/2</span></td></tr>
+<tr id="op-uw"><td class="tm-mono" data-label="Type"><b>uw</b></td><td class="m" data-label="Product"><span><i>U</i> · <i>W</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-u">upper triangular</a> × <a class="tm-link" href="#kind-w">w</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>+1)/2</span></td></tr>
+<tr id="op-uk"><td class="tm-mono" data-label="Type"><b>uk</b></td><td class="m" data-label="Product"><span><i>U</i> · <i>K</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-u">upper triangular</a> × <a class="tm-link" href="#kind-k">skew-symmetric</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i>(<i>n</i><sup>2</sup>−1)/2</span></td></tr>
+<tr class="gl-group" id="grp-ug"><th scope="rowgroup" colspan="5">Products with a general matrix (BLAS: TRMM, SYRK, SYMM)</th></tr>
+<tr id="op-ug"><td class="tm-mono" data-label="Type"><b>ug</b></td><td class="m" data-label="Product"><span><i>U</i> · <i>G</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-u">upper triangular</a> × <a class="tm-link" href="#kind-g">general</a>. <span class="gl-note">BLAS TRMM. Isomorphic to <span class="tm-mono">gt</span>.</span></span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>+1)/2</span></td></tr>
+<tr id="op-gt"><td class="tm-mono" data-label="Type"><b>gt</b></td><td class="m" data-label="Product"><span><i>G</i> · <i>G</i><sup>T</sup></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-g">general</a> × transpose of <a class="tm-link" href="#kind-g">general</a>. <span class="gl-note">BLAS SYRK. Isomorphic to <span class="tm-mono">ug</span>.</span></span></td><td data-label="Output"><span><a class="tm-link" href="#packed">upper triangle</a></span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>+1)/2</span></td></tr>
+<tr id="op-sg"><td class="tm-mono" data-label="Type"><b>sg</b></td><td class="m" data-label="Product"><span><i>S</i> · <i>G</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-s">symmetric</a> × <a class="tm-link" href="#kind-g">general</a>. <span class="gl-note">BLAS SYMM.</span></span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>3</sup></span></td></tr>
+<tr id="op-wg"><td class="tm-mono" data-label="Type"><b>wg</b></td><td class="m" data-label="Product"><span><i>W</i> · <i>G</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-w">w</a> × <a class="tm-link" href="#kind-g">general</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>3</sup></span></td></tr>
+<tr id="op-kg"><td class="tm-mono" data-label="Type"><b>kg</b></td><td class="m" data-label="Product"><span><i>K</i> · <i>G</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-k">skew-symmetric</a> × <a class="tm-link" href="#kind-g">general</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>−1)</span></td></tr>
+<tr class="gl-group" id="grp-ss"><th scope="rowgroup" colspan="5">Symmetric and skew-symmetric pairs</th></tr>
+<tr id="op-ss"><td class="tm-mono" data-label="Type"><b>ss</b></td><td class="m" data-label="Product"><span><i>S</i><sub>1</sub> · <i>S</i><sub>2</sub></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-s">symmetric</a> × <a class="tm-link" href="#kind-s">symmetric</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>3</sup></span></td></tr>
+<tr id="op-sw"><td class="tm-mono" data-label="Type"><b>sw</b></td><td class="m" data-label="Product"><span><i>S</i> · <i>W</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-s">symmetric</a> × <a class="tm-link" href="#kind-w">w</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>3</sup></span></td></tr>
+<tr id="op-ww"><td class="tm-mono" data-label="Type"><b>ww</b></td><td class="m" data-label="Product"><span><i>W</i><sub>1</sub> · <i>W</i><sub>2</sub></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-w">w</a> × <a class="tm-link" href="#kind-w">w</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>3</sup></span></td></tr>
+<tr id="op-sk"><td class="tm-mono" data-label="Type"><b>sk</b></td><td class="m" data-label="Product"><span><i>S</i> · <i>K</i></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-s">symmetric</a> × <a class="tm-link" href="#kind-k">skew-symmetric</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i><sup>2</sup>(<i>n</i>−1)</span></td></tr>
+<tr id="op-kk"><td class="tm-mono" data-label="Type"><b>kk</b></td><td class="m" data-label="Product"><span><i>K</i><sub>1</sub> · <i>K</i><sub>2</sub></span></td><td data-label="Computes"><span><a class="tm-link" href="#kind-k">skew-symmetric</a> × <a class="tm-link" href="#kind-k">skew-symmetric</a>.</span></td><td data-label="Output"><span>general</span></td><td class="m" data-label="Naive"><span><i>n</i>(<i>n</i>−1)<sup>2</sup></span></td></tr>
+</tbody></table></div>
+<p class="cap"><b>Isomorphic pairs.</b> <span class="tm-mono">uu ≅ ut</span> and <span class="tm-mono">ug ≅ gt</span>: the two tensors differ only by a change of coordinates, so each pair has the same rank over every ring (see <a class="tm-link" href="#isomorphic">isomorphic formats</a>).</p>
+</article>
+</section>
+
+<section class="gl-sec tm-prose" id="rank" aria-labelledby="rank-h">
+<h2 id="rank-h">Rank and schemes</h2>
+<dl class="gl-dl">
+<dt id="bilinear-map">Bilinear map</dt>
+<dd>A map <span class="m">(<i>a</i>, <i>b</i>) ↦ <i>c</i></span> that is linear in <span class="m"><i>a</i></span> for fixed <span class="m"><i>b</i></span> and linear in <span class="m"><i>b</i></span> for fixed <span class="m"><i>a</i></span>. Every matrix product above is one, with <span class="m"><i>a</i></span> and <span class="m"><i>b</i></span> the free parameters of the two factors. So is <a class="tm-link" href="octonions.html">octonion multiplication</a>.</dd>
+<dt id="tensor">Tensor of a product</dt>
+<dd>The three-dimensional array of numbers <span class="m"><i>T</i><sub>ijk</sub></span> with <span class="m"><i>c</i><sub>k</sub> = Σ <i>T</i><sub>ijk</sub> <i>a</i><sub>i</sub> <i>b</i><sub>j</sub></span>. It records the bilinear map completely. <a class="tm-link" href="./#strassen">Figure 1 of the Introduction</a> draws it for 2×2 matrices.</dd>
+<dt id="scheme">Scheme (bilinear algorithm)</dt>
+<dd>A list of <span class="m"><i>r</i></span> products, each a linear combination of the <span class="m"><i>a</i></span>’s times a linear combination of the <span class="m"><i>b</i></span>’s, together with how to add them up into every output. In tensor terms it writes <span class="m"><i>T</i> = Σ<sub><i>r</i></sub> <i>u</i><sub>r</sub> ⊗ <i>v</i><sub>r</sub> ⊗ <i>w</i><sub>r</sub></span>, one rank-one tensor per product. The <a class="tm-link" href="gallery.html">Scheme gallery</a> draws schemes this way.</dd>
+<dt id="rank-def">Rank</dt>
+<dd>The number of products in a scheme. The rank of the tensor is the fewest products any scheme can use; the tables list the best rank known, which is an upper bound on it.</dd>
+<dt id="naive">Naive count</dt>
+<dd>The rank of the schoolbook scheme: one product for every term <span class="m"><i>x</i><sub>ik</sub><i>y</i><sub>kj</sub></span> of every output entry, leaving out terms that are zero by structure. For two general matrices it is <span class="m"><i>n</i><sup>3</sup></span>.</dd>
+<dt id="packed">Packed output</dt>
+<dd>Only the entries on and above the diagonal of the result are computed, <span class="m"><i>n</i>(<i>n</i>+1)/2</span> outputs instead of <span class="m"><i>n</i><sup>2</sup></span>. Used for the <span class="m"><i>X</i> · <i>X</i><sup>T</sup></span> families, whose result is symmetric when both factors are the same matrix.</dd>
+<dt id="isomorphic">Isomorphic formats</dt>
+<dd>Two products whose tensors become equal after invertible changes of coordinates in the inputs and the output. Any scheme for one turns into a scheme of the same rank and the same kind of coefficients for the other.</dd>
+<dt id="flip-graph">Flip graph</dt>
+<dd>The search method behind the new schemes: schemes are nodes, and small local moves (flips) lead from one to the next, occasionally to one with fewer products. See <a class="tm-link" href="../flip-graph/">Flip graph</a>.</dd>
+<dt id="nnz">NNZ</dt>
+<dd>The number of nonzero coefficients in a scheme, a rough measure of how many additions it needs. Among schemes of the same rank, fewer is better.</dd>
+<dt id="issac">ISSAC ’26 baseline</dt>
+<dd>The best schemes published by Khoruzhii, Gelß and Pokutta in the flip-cpd catalog (ISSAC 2026) for <span class="m"><i>n</i> ≤ 5</span>, with values announced there for <span class="m"><i>n</i> = 6</span>. It is the “Previous” column of <a class="tm-link" href="records.html">Records</a> and the “ISSAC” line of the Live catalog.</dd>
+</dl>
+</section>
+
+<section class="gl-sec tm-prose" id="rings" aria-labelledby="rings-h">
+<h2 id="rings-h">Coefficient rings</h2>
+<p>The ring of a scheme is the smallest set of numbers its coefficients come from. A lower rank sometimes needs fractions; a scheme with only −1, 0, +1 is simpler to run and to verify.</p>
+<dl class="gl-dl">
+<dt id="ring-zt"><span class="m">ℤ<sub>T</sub></span> · ternary</dt>
+<dd>Every coefficient is −1, 0 or +1. Shown in color in the Live catalog.</dd>
+<dt id="ring-z"><span class="m">ℤ</span> · integers</dt>
+<dd>Integer coefficients, some outside {−1, 0, +1}, such as 2 or −3.</dd>
+<dt id="ring-z12"><span class="m">ℤ[½]</span></dt>
+<dd>Fractions whose denominators are powers of 2, such as ½ or −¾. <span class="m">ℤ[⅓]</span> is the same with powers of 3.</dd>
+<dt id="ring-q"><span class="m">ℚ</span> · rationals</dt>
+<dd>Arbitrary fractions.</dd>
+<dt id="ring-r"><span class="m">ℝ</span> · reals</dt>
+<dd>Real, possibly irrational coefficients, as in the <a class="tm-link" href="octonions-24.html">rank-24 octonion scheme</a>, which is certified rather than written out exactly.</dd>
+<dt id="char0">Characteristic 0</dt>
+<dd>Valid over the rationals and the reals, not only modulo a prime. A scheme found modulo 2 or 3 (over <span class="m">𝔽<sub>2</sub></span> or <span class="m">𝔽<sub>3</sub></span>) may fail over ℚ; every scheme in the Live catalog is checked in exact rational arithmetic.</dd>
+</dl>
+</section>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+</body>
+</html>
