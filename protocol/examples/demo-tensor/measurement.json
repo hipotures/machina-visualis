@@ -1,0 +1,49 @@
+{
+  "protocol_version": 1,
+  "experiment_id": "demo-tensor",
+  "measurement_id": "sample-000001",
+  "definition_version": 1,
+  "observed_at": "2026-12-11T12:00:00.000Z",
+  "status": "running",
+  "datasets": {
+    "progress": [
+      {
+        "time": "2026-12-11T12:00:00.000Z",
+        "rank": 16,
+        "gpu": 70,
+        "residual": 1,
+        "iterations": 100000
+      }
+    ],
+    "distribution": [
+      {
+        "candidate_rank": 10,
+        "count": 0
+      },
+      {
+        "candidate_rank": 11,
+        "count": 5
+      },
+      {
+        "candidate_rank": 12,
+        "count": 26
+      },
+      {
+        "candidate_rank": 13,
+        "count": 72
+      },
+      {
+        "candidate_rank": 14,
+        "count": 100
+      },
+      {
+        "candidate_rank": 15,
+        "count": 72
+      },
+      {
+        "candidate_rank": 16,
+        "count": 26
+      }
+    ]
+  }
+}

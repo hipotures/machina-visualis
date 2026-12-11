@@ -23,7 +23,7 @@ jobs:
       - name: Assemble the static site
         run: |
           mkdir -p _site/vendor
-          cp -r index.html bilinear flip-graph erdos-gyarfas assets data figures _site/
+          cp -r index.html bilinear flip-graph erdos-gyarfas assets data figures dashboards renderer protocol _site/
           cp -r vendor/the-mechanics _site/vendor/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

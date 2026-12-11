@@ -1,0 +1,60 @@
+{
+  "protocol_version": 1,
+  "experiment_id": "demo-cwc",
+  "measurement_id": "sample-000001",
+  "definition_version": 1,
+  "observed_at": "2026-12-11T12:00:00.000Z",
+  "status": "running",
+  "datasets": {
+    "search": [
+      {
+        "time": "2026-12-11T12:00:00.000Z",
+        "best": 435,
+        "rate": 40000,
+        "acceptance": 30,
+        "energy": 50
+      }
+    ],
+    "spectrum": [
+      {
+        "distance": 10,
+        "pairs": 597
+      },
+      {
+        "distance": 12,
+        "pairs": 3163
+      },
+      {
+        "distance": 14,
+        "pairs": 8598
+      },
+      {
+        "distance": 16,
+        "pairs": 12000
+      },
+      {
+        "distance": 18,
+        "pairs": 8598
+      },
+      {
+        "distance": 20,
+        "pairs": 3163
+      },
+      {
+        "distance": 22,
+        "pairs": 597
+      },
+      {
+        "distance": 24,
+        "pairs": 58
+      }
+    ],
+    "events": [
+      {
+        "time": "2026-12-11T12:00:00.000Z",
+        "event": "NEW_BEST",
+        "detail": "Size 435"
+      }
+    ]
+  }
+}

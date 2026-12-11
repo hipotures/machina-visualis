@@ -1,0 +1,20 @@
+# Machina Visualis
+
+Use English for all repository content. Preserve existing scientific pages,
+data, figures and their publication paths unless the owner explicitly requests
+migration. Extend the declarative platform using protocol/README.md as the
+wire contract; use skills/experiment-telemetry/SKILL.md for producers. Reuse
+the existing The Mechanics distribution and shared ECharts renderer.
+No Python, Node build pipeline, per-experiment dashboard backend, JSONL append,
+or private deployment values in the repository.
+
+For the Rust runtime follow the component README files, the existing
+frontier-dash/cwc-dash patterns, and the HomeStack service authoring skill.
+Implement and verify before activating a manifest or releasing an OCI image;
+never invent measured resources. Ordinary commits do not publish an OCI image.
+GitHub Pages publishes only the static allowlist. Do not copy live archives
+or credentials into it automatically.
+
+Review changes, run focused schema/renderer/runtime checks as applicable,
+record unverified claims and commit and push completed work through the normal
+repository workflow. No force pushes or history rewrites.

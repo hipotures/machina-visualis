@@ -1,0 +1,1610 @@
+{
+  "protocol_version": 1,
+  "experiment_id": "demo-cwc",
+  "definitions": [
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "version": 1,
+      "title": "Constant weight code search",
+      "description": "Synthetic protocol fixture; not a scientific result.",
+      "datasets": [
+        {
+          "id": "search",
+          "mode": "append",
+          "dimensions": [
+            {
+              "id": "time",
+              "type": "time",
+              "domain": "temporal"
+            },
+            {
+              "id": "best",
+              "type": "integer",
+              "domain": "discrete",
+              "min": 0,
+              "max": null,
+              "quantization": 1
+            },
+            {
+              "id": "rate",
+              "type": "number",
+              "domain": "continuous",
+              "min": 0,
+              "max": null,
+              "unit": "moves/s"
+            },
+            {
+              "id": "acceptance",
+              "type": "number",
+              "domain": "continuous",
+              "min": 0,
+              "max": 100,
+              "unit": "%"
+            },
+            {
+              "id": "energy",
+              "type": "integer",
+              "domain": "discrete",
+              "min": 0,
+              "max": null,
+              "quantization": 1
+            }
+          ]
+        },
+        {
+          "id": "spectrum",
+          "mode": "snapshot",
+          "dimensions": [
+            {
+              "id": "distance",
+              "type": "integer",
+              "domain": "discrete",
+              "min": 0,
+              "max": null,
+              "quantization": 1
+            },
+            {
+              "id": "pairs",
+              "type": "integer",
+              "domain": "discrete",
+              "min": 0,
+              "max": null,
+              "quantization": 1
+            }
+          ]
+        },
+        {
+          "id": "events",
+          "mode": "append",
+          "dimensions": [
+            {
+              "id": "time",
+              "type": "time",
+              "domain": "temporal"
+            },
+            {
+              "id": "event",
+              "type": "string",
+              "domain": "categorical"
+            },
+            {
+              "id": "detail",
+              "type": "string",
+              "domain": "categorical"
+            }
+          ]
+        }
+      ],
+      "widgets": [
+        {
+          "id": "best",
+          "title": "Best code size",
+          "kind": "kpi",
+          "datasets": [
+            "search"
+          ],
+          "field": "best",
+          "reduce": "last"
+        },
+        {
+          "id": "best_plot",
+          "title": "Best feasible code",
+          "kind": "chart",
+          "datasets": [
+            "search"
+          ],
+          "option": {
+            "xAxis": {
+              "type": "time"
+            },
+            "yAxis": {
+              "type": "value",
+              "scale": true,
+              "minInterval": 1
+            },
+            "series": [
+              {
+                "name": "Best",
+                "type": "line",
+                "showSymbol": false,
+                "encode": {
+                  "x": "time",
+                  "y": "best"
+                },
+                "step": "end"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rates",
+          "title": "Move rate",
+          "kind": "chart",
+          "datasets": [
+            "search"
+          ],
+          "option": {
+            "xAxis": {
+              "type": "time"
+            },
+            "yAxis": {
+              "type": "value",
+              "min": 0,
+              "name": "moves/s"
+            },
+            "series": [
+              {
+                "name": "Rate",
+                "type": "line",
+                "showSymbol": false,
+                "encode": {
+                  "x": "time",
+                  "y": "rate"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "accept",
+          "title": "Acceptance",
+          "kind": "chart",
+          "datasets": [
+            "search"
+          ],
+          "option": {
+            "xAxis": {
+              "type": "time"
+            },
+            "yAxis": {
+              "type": "value",
+              "min": 0,
+              "max": 100,
+              "name": "%"
+            },
+            "series": [
+              {
+                "name": "Acceptance",
+                "type": "line",
+                "showSymbol": false,
+                "encode": {
+                  "x": "time",
+                  "y": "acceptance"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "spectrum_plot",
+          "title": "Distance spectrum",
+          "kind": "chart",
+          "datasets": [
+            "spectrum"
+          ],
+          "option": {
+            "xAxis": {
+              "type": "category",
+              "name": "Distance"
+            },
+            "yAxis": {
+              "type": "value",
+              "min": 0,
+              "minInterval": 1
+            },
+            "series": [
+              {
+                "type": "bar",
+                "encode": {
+                  "x": "distance",
+                  "y": "pairs"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "events",
+          "title": "Milestones",
+          "kind": "table",
+          "datasets": [
+            "events"
+          ]
+        }
+      ],
+      "layout": [
+        {
+          "title": "Search",
+          "panels": [
+            {
+              "title": "Record",
+              "columns": 1,
+              "widgets": [
+                "best"
+              ]
+            },
+            {
+              "title": "Feasible solution",
+              "columns": 1,
+              "widgets": [
+                "best_plot"
+              ]
+            },
+            {
+              "title": "Search dynamics",
+              "columns": 2,
+              "widgets": [
+                "rates",
+                "accept"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Diagnostics",
+          "panels": [
+            {
+              "title": "Spectrum and milestones",
+              "columns": 2,
+              "widgets": [
+                "spectrum_plot",
+                "events"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "measurements": [
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000001",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:00:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:00:00.000Z",
+            "best": 435,
+            "rate": 40000,
+            "acceptance": 30,
+            "energy": 50
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ],
+        "events": [
+          {
+            "time": "2026-12-11T12:00:00.000Z",
+            "event": "NEW_BEST",
+            "detail": "Size 435"
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000002",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:00:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:00:30.000Z",
+            "best": 435,
+            "rate": 47573,
+            "acceptance": 28.8,
+            "energy": 48
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000003",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:01:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:01:00.000Z",
+            "best": 435,
+            "rate": 48184,
+            "acceptance": 25.4,
+            "energy": 46
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000004",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:01:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:01:30.000Z",
+            "best": 436,
+            "rate": 41270,
+            "acceptance": 20.7,
+            "energy": 44
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ],
+        "events": [
+          {
+            "time": "2026-12-11T12:01:30.000Z",
+            "event": "NEW_BEST",
+            "detail": "Size 436"
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000005",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:02:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:02:00.000Z",
+            "best": 436,
+            "rate": 33189,
+            "acceptance": 15.8,
+            "energy": 42
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000006",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:02:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:02:30.000Z",
+            "best": 436,
+            "rate": 31370,
+            "acceptance": 12,
+            "energy": 40
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000007",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:03:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:03:00.000Z",
+            "best": 437,
+            "rate": 37485,
+            "acceptance": 10.1,
+            "energy": 38
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ],
+        "events": [
+          {
+            "time": "2026-12-11T12:03:00.000Z",
+            "event": "NEW_BEST",
+            "detail": "Size 437"
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000008",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:03:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:03:30.000Z",
+            "best": 437,
+            "rate": 45913,
+            "acceptance": 10.6,
+            "energy": 36
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000009",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:04:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:04:00.000Z",
+            "best": 437,
+            "rate": 48904,
+            "acceptance": 13.5,
+            "energy": 34
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000010",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:04:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:04:30.000Z",
+            "best": 438,
+            "rate": 43709,
+            "acceptance": 17.9,
+            "energy": 32
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ],
+        "events": [
+          {
+            "time": "2026-12-11T12:04:30.000Z",
+            "event": "NEW_BEST",
+            "detail": "Size 438"
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000011",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:05:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:05:00.000Z",
+            "best": 438,
+            "rate": 35104,
+            "acceptance": 22.8,
+            "energy": 30
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000012",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:05:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:05:30.000Z",
+            "best": 438,
+            "rate": 31000,
+            "acceptance": 27.1,
+            "energy": 28
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000013",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:06:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:06:00.000Z",
+            "best": 439,
+            "rate": 35171,
+            "acceptance": 29.6,
+            "energy": 26
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ],
+        "events": [
+          {
+            "time": "2026-12-11T12:06:00.000Z",
+            "event": "NEW_BEST",
+            "detail": "Size 439"
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000014",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:06:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:06:30.000Z",
+            "best": 439,
+            "rate": 43782,
+            "acceptance": 29.8,
+            "energy": 24
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000015",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:07:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:07:00.000Z",
+            "best": 439,
+            "rate": 48915,
+            "acceptance": 27.5,
+            "energy": 22
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000016",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:07:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:07:30.000Z",
+            "best": 440,
+            "rate": 45853,
+            "acceptance": 23.5,
+            "energy": 20
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ],
+        "events": [
+          {
+            "time": "2026-12-11T12:07:30.000Z",
+            "event": "NEW_BEST",
+            "detail": "Size 440"
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000017",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:08:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:08:00.000Z",
+            "best": 440,
+            "rate": 37409,
+            "acceptance": 18.5,
+            "energy": 18
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000018",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:08:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:08:30.000Z",
+            "best": 440,
+            "rate": 31347,
+            "acceptance": 14,
+            "energy": 16
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000019",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:09:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:09:00.000Z",
+            "best": 441,
+            "rate": 33241,
+            "acceptance": 10.9,
+            "energy": 14
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ],
+        "events": [
+          {
+            "time": "2026-12-11T12:09:00.000Z",
+            "event": "NEW_BEST",
+            "detail": "Size 441"
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000020",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:09:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:09:30.000Z",
+            "best": 441,
+            "rate": 41349,
+            "acceptance": 10,
+            "energy": 12
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000021",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:10:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:10:00.000Z",
+            "best": 441,
+            "rate": 48217,
+            "acceptance": 11.6,
+            "energy": 10
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000022",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:10:30.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:10:30.000Z",
+            "best": 442,
+            "rate": 47530,
+            "acceptance": 15.2,
+            "energy": 8
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ],
+        "events": [
+          {
+            "time": "2026-12-11T12:10:30.000Z",
+            "event": "NEW_BEST",
+            "detail": "Size 442"
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000023",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:11:00.000Z",
+      "status": "running",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:11:00.000Z",
+            "best": 442,
+            "rate": 39920,
+            "acceptance": 20,
+            "energy": 6
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    },
+    {
+      "protocol_version": 1,
+      "experiment_id": "demo-cwc",
+      "measurement_id": "sample-000024",
+      "definition_version": 1,
+      "observed_at": "2026-12-11T12:11:30.000Z",
+      "status": "completed",
+      "datasets": {
+        "search": [
+          {
+            "time": "2026-12-11T12:11:30.000Z",
+            "best": 442,
+            "rate": 32384,
+            "acceptance": 24.8,
+            "energy": 4
+          }
+        ],
+        "spectrum": [
+          {
+            "distance": 10,
+            "pairs": 597
+          },
+          {
+            "distance": 12,
+            "pairs": 3163
+          },
+          {
+            "distance": 14,
+            "pairs": 8598
+          },
+          {
+            "distance": 16,
+            "pairs": 12000
+          },
+          {
+            "distance": 18,
+            "pairs": 8598
+          },
+          {
+            "distance": 20,
+            "pairs": 3163
+          },
+          {
+            "distance": 22,
+            "pairs": 597
+          },
+          {
+            "distance": 24,
+            "pairs": 58
+          }
+        ]
+      }
+    }
+  ]
+}

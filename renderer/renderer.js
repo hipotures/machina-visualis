@@ -1,0 +1,130 @@
+// Shared renderer for protocol v1. All DOM text is inserted as textContent.
+const allowedCharts = new Set(['line','bar','scatter','heatmap','pie','boxplot','candlestick','graph','treemap','sunburst','radar','gauge','funnel','sankey','effectScatter']);
+const charts = new Set();
+const themes = () => {
+  const s = getComputedStyle(document.documentElement);
+  const dark = document.documentElement.dataset.tmTheme !== 'light';
+  return { text: s.getPropertyValue('--tm-ink').trim() || (dark ? '#e5e0d7' : '#262523'),
+    grid: dark ? '#504c47' : '#d8d4cb',
+    palette: dark ? ['#92b9d1','#e6b07a','#91b89a','#c5a6d9','#d9cd83'] : ['#386b93','#9b5729','#3a7752','#805899','#817022'] };
+};
+function el(tag, cls, text) {
+  const node=document.createElement(tag); if(cls)node.className=cls;
+  if(text!==undefined)node.textContent=String(text); return node;
+}
+function optionsSafe(value, depth=0) {
+  if(depth>32)throw Error('Option nesting too deep');
+  if(typeof value==='string' && /(?:<\/?[a-z][^>]*>|(?:https?:|data:|javascript:|image:)\/\/|(?:javascript:|data:|image:))/i.test(value))
+    throw Error('External or HTML content is not allowed');
+  if(!value || typeof value!=='object')return;
+  for(const [k,v] of Object.entries(value)){
+    if(['__proto__','prototype','constructor','renderItem','formatter','dataset','source','data','graphic','rich','link','url','image','backgroundColor','color','textStyle','toolbox','aria','tooltip','animation','universalTransition','optionToContent'].includes(k))
+      throw Error('Unsupported or platform-owned option: '+k);
+    optionsSafe(v,depth+1);
+  }
+}
+function checkRows(rows,dataset) {
+  if(!Array.isArray(rows))throw Error('Dataset rows must be an array');
+  for(const row of rows) {
+    if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==dataset.dimensions.length)throw Error('Invalid row');
+    for(const d of dataset.dimensions) {
+      if(!Object.hasOwn(row,d.id))throw Error('Missing dimension '+d.id);
+      const v=row[d.id];
+      if(v===null && d.nullable)continue;
+      const ok=d.type==='time'?typeof v==='string'&&v.endsWith('Z')&&Number.isFinite(Date.parse(v)):d.type==='integer'?Number.isSafeInteger(v):d.type==='number'?typeof v==='number'&&Number.isFinite(v):typeof v===d.type;
+      if(!ok||d.min!=null&&v<d.min||d.max!=null&&v>d.max)throw Error('Invalid dimension '+d.id);
+      if(d.quantization!=null){const q=(v-(d.origin??0))/d.quantization;if(!Number.isFinite(q)||Math.abs(q-Math.round(q))>Math.max(1e-8,Math.abs(q)*Number.EPSILON*4))throw Error('Invalid quantization '+d.id);}
+    }
+  }
+}
+function uniqueMap(items,key) {
+  const map=new Map();for(const x of items){if(map.has(x[key]))throw Error('Duplicate '+key);map.set(x[key],x);}return map;
+}
+export function archiveModel(archive) {
+  if(archive.protocol_version!==1)throw Error('Unsupported protocol version');
+  const definitions=uniqueMap(archive.definitions,'version');
+  const definition=[...definitions.values()].sort((a,b)=>b.version-a.version)[0];
+  if(!definition||definition.experiment_id!==archive.experiment_id)throw Error('Missing definition');
+  const datasets=uniqueMap(definition.datasets,'id'), rows=new Map([...datasets.keys()].map(k=>[k,[]]));
+  const measurements=[...archive.measurements].sort((a,b)=>a.observed_at.localeCompare(b.observed_at)||a.measurement_id.localeCompare(b.measurement_id));
+  uniqueMap(measurements,'measurement_id');
+  for(const m of measurements){
+    const d=definitions.get(m.definition_version);
+    if(!d||m.experiment_id!==archive.experiment_id||m.protocol_version!==1)throw Error('Measurement/definition mismatch');
+    for(const [id,values] of Object.entries(m.datasets)){
+      const old=d.datasets.find(x=>x.id===id);if(!old)throw Error('Unknown dataset '+id);checkRows(values,old);
+      const current=datasets.get(id);if(!current)continue;
+      if(JSON.stringify(old)!==JSON.stringify(current))throw Error('Incompatible dataset '+id);
+      if(current.mode==='snapshot')rows.set(id,[...values]);else rows.get(id).push(...values);
+    }
+  }
+  return {definition,datasets,rows,measurements};
+}
+function chartWidget(node,widget,model) {
+  const option=structuredClone(widget.option);optionsSafe(option);
+  if(!Array.isArray(option.series)||option.series.some(s=>!allowedCharts.has(s.type)))throw Error('Unsupported chart series');
+  const {text,grid,palette}=themes();
+  option.dataset=widget.datasets.map(id=>{
+    const d=model.datasets.get(id);if(!d)throw Error('Unknown chart dataset '+id);
+    return {dimensions:d.dimensions.map(x=>({name:x.id,type:x.type==='integer'?'int':x.type==='number'?'float':x.type==='time'?'time':'ordinal'})),source:model.rows.get(id)};
+  });
+  const series=option.series;
+  for(const s of series){
+    if(!Number.isInteger(s.datasetIndex??0)||!option.dataset[s.datasetIndex??0])throw Error('Invalid datasetIndex');
+  }
+  const axes=x=>Array.isArray(x)?x:x?[x]:[];
+  for(const axis of [...axes(option.xAxis),...axes(option.yAxis)]){
+    axis.axisLabel={...axis.axisLabel,color:text};
+    axis.nameTextStyle={...axis.nameTextStyle,color:text};
+    axis.splitLine={...axis.splitLine,lineStyle:{color:grid}};
+  }
+  option.color=palette;option.backgroundColor='transparent';option.textStyle={color:text,fontFamily:'IBM Plex Sans, sans-serif'};
+  option.legend={...option.legend,textStyle:{color:text}};
+  option.tooltip={trigger:'item',renderMode:'richText',confine:true};
+  if(axes(option.xAxis).length&&axes(option.yAxis).length){
+    option.grid={left:58,right:58,top:32,bottom:40,containLabel:false,...option.grid};
+    if(axes(option.xAxis).some(a=>a.type==='time'))option.dataZoom=[{type:'inside',filterMode:'none'}];
+  }
+  option.animation=false;
+  const chart=echarts.init(node,null,{renderer:'canvas'});
+  chart.setOption(option);charts.add(chart);
+  const observer=new ResizeObserver(()=>chart.resize());observer.observe(node);
+  return ()=>{observer.disconnect();chart.dispose();charts.delete(chart);};
+}
+const disposers=new WeakMap();
+export function renderArchive(root,archive) {
+  (disposers.get(root)||[]).forEach(f=>f());root.replaceChildren();
+  const model=archiveModel(archive),{definition}=model;
+  const widgets=uniqueMap(definition.widgets,'id'), used=new Set(), cleanup=[];
+  disposers.set(root,cleanup);
+  root.append(el('h1','mv-title',definition.title),el('p','mv-muted',definition.description||''));
+  const last=model.measurements.at(-1);
+  root.append(el('p','mv-muted',last?'Status: '+(last.status||'unknown')+' · '+last.observed_at:'No measurements'));
+  for(const sec of definition.layout){
+    const section=el('section','mv-section');section.append(el('h2','mv-section-title',sec.title));root.append(section);
+    for(const panel of sec.panels){
+      const p=el('article','mv-panel');p.append(el('h3','mv-panel-title',panel.title));
+      const grid=el('div','mv-grid');grid.style.setProperty('--mv-columns',String(Math.max(1,Math.min(4,panel.columns))));
+      p.append(grid);section.append(p);
+      for(const id of panel.widgets){
+        if(used.has(id)||!widgets.has(id))throw Error('Invalid widget placement '+id);used.add(id);
+        const w=widgets.get(id),item=el('div','mv-widget');item.append(el('h4','mv-widget-title',w.title));grid.append(item);
+        if(w.description)item.append(el('p','mv-muted',w.description));
+        const first=w.datasets[0],data=model.rows.get(first);
+        if(!data)throw Error('Unknown widget dataset');
+        if(w.kind==='chart'){const host=el('div','mv-chart');item.append(host);cleanup.push(chartWidget(host,w,model));}
+        else if(w.kind==='kpi'){
+          const values=data.map(r=>r[w.field]).filter(v=>v!==null&&v!==undefined);
+          let value=values.at(-1);if(values.length&&w.reduce==='min')value=values.reduce((a,b)=>Math.min(a,b));if(values.length&&w.reduce==='max')value=values.reduce((a,b)=>Math.max(a,b));if(values.length&&w.reduce==='sum')value=values.reduce((a,b)=>a+b,0);
+          const unit=model.datasets.get(first).dimensions.find(d=>d.id===w.field)?.unit;
+          item.append(el('div','mv-kpi',value==null?'—':String(value)+(unit?' '+unit:'')));
+        }else if(w.kind==='table'){
+          const cols=model.datasets.get(first).dimensions,wrap=el('div','mv-table-wrap'),t=el('table','mv-table'),h=el('thead'),hr=el('tr');
+          for(const d of cols)hr.append(el('th','',d.label||d.id));h.append(hr);t.append(h);
+          const body=el('tbody');for(const r of data.slice(-200)){const tr=el('tr');for(const d of cols)tr.append(el('td','',r[d.id]??'—'));body.append(tr);}t.append(body);wrap.append(t);item.append(wrap);
+        }else throw Error('Unsupported widget type');
+      }
+    }
+  }
+  if(used.size!==widgets.size)throw Error('Unplaced widgets');
+}

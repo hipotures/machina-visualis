@@ -1,0 +1,23 @@
+# Draft only: intentionally incomplete until resource/persistence preflight.
+schema: 3
+id: machina-visualis
+name: Machina Visualis
+image:
+  repository: ghcr.io/hipotures/machina-visualis
+runtime:
+  telemetry: homestack
+  ports:
+    - name: http
+      port: 8080
+      protocol: tcp
+  healthcheck:
+    type: http
+    port: http
+    path: /health/ready
+    expected_status: 200
+    heartbeat_seconds: 60
+persistence:
+  mount: /home/app
+  directories:
+    - data
+exposure: {}

@@ -1,0 +1,239 @@
+{
+  "protocol_version": 1,
+  "experiment_id": "demo-tensor",
+  "version": 1,
+  "title": "Tensor rank search",
+  "description": "Synthetic protocol fixture; not a scientific result.",
+  "datasets": [
+    {
+      "id": "progress",
+      "mode": "append",
+      "dimensions": [
+        {
+          "id": "time",
+          "type": "time",
+          "domain": "temporal"
+        },
+        {
+          "id": "rank",
+          "type": "integer",
+          "domain": "discrete",
+          "min": 1,
+          "max": null,
+          "quantization": 1
+        },
+        {
+          "id": "gpu",
+          "type": "number",
+          "domain": "continuous",
+          "min": 0,
+          "max": 100,
+          "unit": "%"
+        },
+        {
+          "id": "residual",
+          "type": "number",
+          "domain": "continuous",
+          "min": 0,
+          "max": null
+        },
+        {
+          "id": "iterations",
+          "type": "integer",
+          "domain": "discrete",
+          "min": 0,
+          "max": null,
+          "quantization": 1
+        }
+      ]
+    },
+    {
+      "id": "distribution",
+      "mode": "snapshot",
+      "dimensions": [
+        {
+          "id": "candidate_rank",
+          "type": "integer",
+          "domain": "discrete",
+          "min": 1,
+          "max": null,
+          "quantization": 1
+        },
+        {
+          "id": "count",
+          "type": "integer",
+          "domain": "discrete",
+          "min": 0,
+          "max": null,
+          "quantization": 1
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "rank",
+      "title": "Best rank",
+      "kind": "kpi",
+      "datasets": [
+        "progress"
+      ],
+      "field": "rank",
+      "reduce": "last"
+    },
+    {
+      "id": "iters",
+      "title": "Iterations",
+      "kind": "kpi",
+      "datasets": [
+        "progress"
+      ],
+      "field": "iterations",
+      "reduce": "last"
+    },
+    {
+      "id": "dual",
+      "title": "Best rank and GPU utilization",
+      "kind": "chart",
+      "datasets": [
+        "progress"
+      ],
+      "option": {
+        "xAxis": {
+          "type": "time"
+        },
+        "yAxis": [
+          {
+            "name": "Rank",
+            "type": "value",
+            "scale": true,
+            "minInterval": 1,
+            "position": "left"
+          },
+          {
+            "name": "GPU %",
+            "type": "value",
+            "min": 0,
+            "max": 100,
+            "position": "right"
+          }
+        ],
+        "series": [
+          {
+            "name": "Best rank",
+            "type": "line",
+            "showSymbol": false,
+            "encode": {
+              "x": "time",
+              "y": "rank"
+            },
+            "step": "end",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "GPU utilization",
+            "type": "line",
+            "showSymbol": false,
+            "encode": {
+              "x": "time",
+              "y": "gpu"
+            },
+            "yAxisIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "residual",
+      "title": "Residual error",
+      "kind": "chart",
+      "datasets": [
+        "progress"
+      ],
+      "option": {
+        "xAxis": {
+          "type": "time"
+        },
+        "yAxis": {
+          "type": "log",
+          "name": "Residual"
+        },
+        "series": [
+          {
+            "name": "Residual",
+            "type": "line",
+            "showSymbol": false,
+            "encode": {
+              "x": "time",
+              "y": "residual"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "dist",
+      "title": "Latest candidate distribution",
+      "kind": "chart",
+      "datasets": [
+        "distribution"
+      ],
+      "option": {
+        "xAxis": {
+          "type": "category",
+          "name": "Rank"
+        },
+        "yAxis": {
+          "type": "value",
+          "min": 0,
+          "minInterval": 1,
+          "name": "Count"
+        },
+        "series": [
+          {
+            "type": "bar",
+            "encode": {
+              "x": "candidate_rank",
+              "y": "count"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "layout": [
+    {
+      "title": "Overview",
+      "panels": [
+        {
+          "title": "Latest state",
+          "columns": 2,
+          "widgets": [
+            "rank",
+            "iters"
+          ]
+        },
+        {
+          "title": "Search progress",
+          "columns": 1,
+          "widgets": [
+            "dual"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Diagnostics",
+      "panels": [
+        {
+          "title": "Convergence and distribution",
+          "columns": 2,
+          "widgets": [
+            "residual",
+            "dist"
+          ]
+        }
+      ]
+    }
+  ]
+}

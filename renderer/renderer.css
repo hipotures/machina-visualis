@@ -1,0 +1,13 @@
+/* Visualization-specific layout layered on the existing The Mechanics system. */
+.mv-root{max-width:1800px;margin:auto;padding:1.5rem;color:inherit}
+.mv-toolbar{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;border-bottom:2px solid currentColor;padding-bottom:1rem;margin-bottom:1.5rem}
+.mv-toolbar label{font-weight:600}.mv-toolbar select{max-width:100%;font:inherit;padding:.45rem;background:transparent;color:inherit;border:1px solid currentColor}
+.mv-title{font-size:clamp(1.5rem,3vw,2.4rem);margin:.5rem 0}.mv-muted{font-size:.875rem;opacity:.72}
+.mv-section{margin:2rem 0}.mv-section-title{font-size:1.2rem;margin-bottom:.75rem}
+.mv-panel{border:2px solid currentColor;margin-bottom:1rem;padding:1rem;min-width:0}
+.mv-panel-title{font-size:1rem;margin:0 0 .75rem}.mv-grid{display:grid;grid-template-columns:repeat(var(--mv-columns,1),minmax(0,1fr));gap:1rem}
+.mv-widget{min-width:0;padding:.6rem;border-top:1px solid currentColor}.mv-widget-title{font-size:.9rem;margin:.25rem 0}
+.mv-chart{width:100%;height:clamp(260px,28vw,390px);min-width:0}.mv-kpi{font:600 clamp(1.5rem,3vw,2.5rem) 'IBM Plex Mono',monospace;padding:1rem 0}
+.mv-table-wrap{overflow:auto;max-height:360px}.mv-table{border-collapse:collapse;width:100%;font-size:.85rem}.mv-table th,.mv-table td{padding:.5rem;text-align:left;border-bottom:1px solid currentColor;white-space:nowrap}
+@media(max-width:1000px){.mv-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}}
+@media(max-width:600px){.mv-root{padding:.7rem}.mv-grid{grid-template-columns:1fr}.mv-panel{padding:.6rem}}

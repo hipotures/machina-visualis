@@ -1,0 +1,274 @@
+{
+  "protocol_version": 1,
+  "experiment_id": "demo-cwc",
+  "version": 1,
+  "title": "Constant weight code search",
+  "description": "Synthetic protocol fixture; not a scientific result.",
+  "datasets": [
+    {
+      "id": "search",
+      "mode": "append",
+      "dimensions": [
+        {
+          "id": "time",
+          "type": "time",
+          "domain": "temporal"
+        },
+        {
+          "id": "best",
+          "type": "integer",
+          "domain": "discrete",
+          "min": 0,
+          "max": null,
+          "quantization": 1
+        },
+        {
+          "id": "rate",
+          "type": "number",
+          "domain": "continuous",
+          "min": 0,
+          "max": null,
+          "unit": "moves/s"
+        },
+        {
+          "id": "acceptance",
+          "type": "number",
+          "domain": "continuous",
+          "min": 0,
+          "max": 100,
+          "unit": "%"
+        },
+        {
+          "id": "energy",
+          "type": "integer",
+          "domain": "discrete",
+          "min": 0,
+          "max": null,
+          "quantization": 1
+        }
+      ]
+    },
+    {
+      "id": "spectrum",
+      "mode": "snapshot",
+      "dimensions": [
+        {
+          "id": "distance",
+          "type": "integer",
+          "domain": "discrete",
+          "min": 0,
+          "max": null,
+          "quantization": 1
+        },
+        {
+          "id": "pairs",
+          "type": "integer",
+          "domain": "discrete",
+          "min": 0,
+          "max": null,
+          "quantization": 1
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "mode": "append",
+      "dimensions": [
+        {
+          "id": "time",
+          "type": "time",
+          "domain": "temporal"
+        },
+        {
+          "id": "event",
+          "type": "string",
+          "domain": "categorical"
+        },
+        {
+          "id": "detail",
+          "type": "string",
+          "domain": "categorical"
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "best",
+      "title": "Best code size",
+      "kind": "kpi",
+      "datasets": [
+        "search"
+      ],
+      "field": "best",
+      "reduce": "last"
+    },
+    {
+      "id": "best_plot",
+      "title": "Best feasible code",
+      "kind": "chart",
+      "datasets": [
+        "search"
+      ],
+      "option": {
+        "xAxis": {
+          "type": "time"
+        },
+        "yAxis": {
+          "type": "value",
+          "scale": true,
+          "minInterval": 1
+        },
+        "series": [
+          {
+            "name": "Best",
+            "type": "line",
+            "showSymbol": false,
+            "encode": {
+              "x": "time",
+              "y": "best"
+            },
+            "step": "end"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rates",
+      "title": "Move rate",
+      "kind": "chart",
+      "datasets": [
+        "search"
+      ],
+      "option": {
+        "xAxis": {
+          "type": "time"
+        },
+        "yAxis": {
+          "type": "value",
+          "min": 0,
+          "name": "moves/s"
+        },
+        "series": [
+          {
+            "name": "Rate",
+            "type": "line",
+            "showSymbol": false,
+            "encode": {
+              "x": "time",
+              "y": "rate"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "accept",
+      "title": "Acceptance",
+      "kind": "chart",
+      "datasets": [
+        "search"
+      ],
+      "option": {
+        "xAxis": {
+          "type": "time"
+        },
+        "yAxis": {
+          "type": "value",
+          "min": 0,
+          "max": 100,
+          "name": "%"
+        },
+        "series": [
+          {
+            "name": "Acceptance",
+            "type": "line",
+            "showSymbol": false,
+            "encode": {
+              "x": "time",
+              "y": "acceptance"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "spectrum_plot",
+      "title": "Distance spectrum",
+      "kind": "chart",
+      "datasets": [
+        "spectrum"
+      ],
+      "option": {
+        "xAxis": {
+          "type": "category",
+          "name": "Distance"
+        },
+        "yAxis": {
+          "type": "value",
+          "min": 0,
+          "minInterval": 1
+        },
+        "series": [
+          {
+            "type": "bar",
+            "encode": {
+              "x": "distance",
+              "y": "pairs"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "events",
+      "title": "Milestones",
+      "kind": "table",
+      "datasets": [
+        "events"
+      ]
+    }
+  ],
+  "layout": [
+    {
+      "title": "Search",
+      "panels": [
+        {
+          "title": "Record",
+          "columns": 1,
+          "widgets": [
+            "best"
+          ]
+        },
+        {
+          "title": "Feasible solution",
+          "columns": 1,
+          "widgets": [
+            "best_plot"
+          ]
+        },
+        {
+          "title": "Search dynamics",
+          "columns": 2,
+          "widgets": [
+            "rates",
+            "accept"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Diagnostics",
+      "panels": [
+        {
+          "title": "Spectrum and milestones",
+          "columns": 2,
+          "widgets": [
+            "spectrum_plot",
+            "events"
+          ]
+        }
+      ]
+    }
+  ]
+}
