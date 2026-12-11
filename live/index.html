@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-tm-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machina Visualis — Live</title>
+<link rel="stylesheet" href="./vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="./vendor/the-mechanics/the-mechanics.css">
+<link rel="stylesheet" href="./renderer/renderer.css">
+<script src="./renderer/vendor/echarts.min.js"></script>
+</head>
+<body><main class="mv-root">
+<nav class="mv-toolbar"><strong>Machina Visualis</strong><label for="theme">Theme</label><select id="theme"><option>light</option><option>dark</option><option>coffee</option></select><button id="refresh" type="button">Refresh</button><button id="signout" type="button">Sign out</button></nav>
+<form id="login"><label for="key">Access key</label> <input id="key" type="password" autocomplete="current-password" required><button>Connect</button></form>
+<p id="message" role="status"></p>
+<div id="session" hidden>
+<section class="mv-section"><h2>Sources</h2><form id="source-form" class="mv-toolbar"><label>Name <input name="name" required></label><label>Source URL <input name="url" type="url" placeholder="http://host:8790" required></label><label>Source token <input name="token" type="password" autocomplete="new-password" required minlength="32"></label><button>Add source</button></form><div id="sources"></div></section>
+<section class="mv-section"><h2>Experiments</h2><label for="experiments">Experiment</label> <select id="experiments"></select><button id="export" type="button" disabled>Download archive</button></section>
+<div id="dashboard"></div>
+</div></main><script type="module" src="./live/app.js"></script></body></html>

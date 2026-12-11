@@ -60,7 +60,7 @@ additional cross-reference and semantic constraints.
 * A chart widget has dataset IDs in its datasets array. The renderer injects
   ECharts dataset objects in this order; series.datasetIndex and encode refer
   to their dimensions. No source data or dataset property inside option.
-  ECharts 6.1.0 is the reference version. Native JSON options (multiple axes,
+  ECharts 6.1.0 is the reference version. Native JSON options for the supported dataset-driven series (line, bar, scatter, heatmap, pie, boxplot, candlestick, effectScatter; multiple axes,
   step, log, visualMap, markLine, etc.) are used; no function strings, custom
   renderItem, HTML tooltips, arbitrary URLs or code. The platform owns theme,
   sizing, tooltip safety, zoom controls and responsive layout. Definitions

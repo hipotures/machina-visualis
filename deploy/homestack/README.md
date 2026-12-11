@@ -1,6 +1,6 @@
 # Deployment handoff
 
-The two YAML files here express the planned invariant service and inputs.
+The draft Containerfile and two YAML files here express the planned image, invariant service and inputs. Generate and commit Cargo.lock after dependency resolution succeeds; the image build intentionally requires --locked.
 Do not activate these until a real OCI image passes the HomeStack preflight.
 Create defaults.yaml with measured cores, memory, rootfs and persistence sizing,
 swap 0M, hostname machina-visualis, instances 1, placement single and state_model

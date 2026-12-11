@@ -1,0 +1,25 @@
+name: Runtime checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'protocol/**'
+      - 'renderer/**'
+      - 'dashboards/**'
+      - 'live/**'
+      - '.github/workflows/runtime-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --workspace
+      - run: cargo build --release --workspace
+      - run: node --input-type=module --check < renderer/renderer.js && node --input-type=module --check < dashboards/gallery.js && node --input-type=module --check < live/app.js

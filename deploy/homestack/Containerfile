@@ -1,0 +1,13 @@
+# Draft: activate only after cargo lockfile, OCI preflight and measured resources.
+FROM docker.io/library/rust:1.99.0-alpine@sha256:0cce0a5e0e8ba67b455257a3a02a1d99005f382748789d6464460028810f1627 AS build
+RUN apk add --no-cache build-base binutils cmake perl
+WORKDIR /src
+COPY . .
+RUN RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target x86_64-unknown-linux-musl -p mv-server \
+    && ! readelf -l target/x86_64-unknown-linux-musl/release/mv-server | grep -q INTERP
+FROM docker.io/library/alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+RUN apk add --no-cache ca-certificates && mkdir -p /home/app
+COPY --from=build --chmod=0755 /src/target/x86_64-unknown-linux-musl/release/mv-server /usr/local/bin/mv-server
+ENV MV_BIND=0.0.0.0:8080 MV_DATA_DIR=/home/app/data MV_REQUIRE_PERSISTENCE=true
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/mv-server"]

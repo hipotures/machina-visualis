@@ -1,5 +1,5 @@
 // Shared renderer for protocol v1. All DOM text is inserted as textContent.
-const allowedCharts = new Set(['line','bar','scatter','heatmap','pie','boxplot','candlestick','graph','treemap','sunburst','radar','gauge','funnel','sankey','effectScatter']);
+const allowedCharts = new Set(['line','bar','scatter','heatmap','pie','boxplot','candlestick','effectScatter']);
 const charts = new Set();
 const themes = () => {
   const s = getComputedStyle(document.documentElement);
@@ -12,15 +12,16 @@ function el(tag, cls, text) {
   const node=document.createElement(tag); if(cls)node.className=cls;
   if(text!==undefined)node.textContent=String(text); return node;
 }
-function optionsSafe(value, depth=0) {
+function optionsSafe(value, depth=0, parent='') {
   if(depth>32)throw Error('Option nesting too deep');
-  if(typeof value==='string' && /(?:<\/?[a-z][^>]*>|(?:https?:|data:|javascript:|image:)\/\/|(?:javascript:|data:|image:))/i.test(value))
+  if(typeof value==='string' && (value.includes('<') || /javascript:|data:|image:|https?:\/\//i.test(value)))
     throw Error('External or HTML content is not allowed');
   if(!value || typeof value!=='object')return;
   for(const [k,v] of Object.entries(value)){
-    if(['__proto__','prototype','constructor','renderItem','formatter','dataset','source','data','graphic','rich','link','url','image','backgroundColor','color','textStyle','toolbox','aria','tooltip','animation','universalTransition','optionToContent'].includes(k))
+    if(['__proto__','prototype','constructor','renderItem','formatter','dataset','source','graphic','rich','link','url','image','backgroundColor','color','textStyle','toolbox','aria','tooltip','animation','universalTransition','optionToContent'].includes(k))
       throw Error('Unsupported or platform-owned option: '+k);
-    optionsSafe(v,depth+1);
+    if(k==='data'&&!['markLine','markPoint','markArea'].includes(parent))throw Error('Data must come from a dataset');
+    optionsSafe(v,depth+1,Array.isArray(value)?parent:k);
   }
 }
 function checkRows(rows,dataset) {
@@ -37,6 +38,7 @@ function checkRows(rows,dataset) {
     }
   }
 }
+function canonical(v){return JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);}
 function uniqueMap(items,key) {
   const map=new Map();for(const x of items){if(map.has(x[key]))throw Error('Duplicate '+key);map.set(x[key],x);}return map;
 }
@@ -46,7 +48,7 @@ export function archiveModel(archive) {
   const definition=[...definitions.values()].sort((a,b)=>b.version-a.version)[0];
   if(!definition||definition.experiment_id!==archive.experiment_id)throw Error('Missing definition');
   const datasets=uniqueMap(definition.datasets,'id'), rows=new Map([...datasets.keys()].map(k=>[k,[]]));
-  const measurements=[...archive.measurements].sort((a,b)=>a.observed_at.localeCompare(b.observed_at)||a.measurement_id.localeCompare(b.measurement_id));
+  const measurements=[...archive.measurements].sort((a,b)=>(Date.parse(a.observed_at)-Date.parse(b.observed_at))||a.measurement_id.localeCompare(b.measurement_id));
   uniqueMap(measurements,'measurement_id');
   for(const m of measurements){
     const d=definitions.get(m.definition_version);
@@ -54,7 +56,7 @@ export function archiveModel(archive) {
     for(const [id,values] of Object.entries(m.datasets)){
       const old=d.datasets.find(x=>x.id===id);if(!old)throw Error('Unknown dataset '+id);checkRows(values,old);
       const current=datasets.get(id);if(!current)continue;
-      if(JSON.stringify(old)!==JSON.stringify(current))throw Error('Incompatible dataset '+id);
+      if(canonical(old)!==canonical(current))throw Error('Incompatible dataset '+id);
       if(current.mode==='snapshot')rows.set(id,[...values]);else rows.get(id).push(...values);
     }
   }
@@ -66,7 +68,7 @@ function chartWidget(node,widget,model) {
   const {text,grid,palette}=themes();
   option.dataset=widget.datasets.map(id=>{
     const d=model.datasets.get(id);if(!d)throw Error('Unknown chart dataset '+id);
-    return {dimensions:d.dimensions.map(x=>({name:x.id,type:x.type==='integer'?'int':x.type==='number'?'float':x.type==='time'?'time':'ordinal'})),source:model.rows.get(id)};
+    return {dimensions:d.dimensions.map(x=>({name:x.id,type:['integer','number'].includes(x.type)?'float':x.type==='time'?'time':'ordinal'})),source:model.rows.get(id)};
   });
   const series=option.series;
   for(const s of series){
@@ -87,13 +89,14 @@ function chartWidget(node,widget,model) {
   }
   option.animation=false;
   const chart=echarts.init(node,null,{renderer:'canvas'});
-  chart.setOption(option);charts.add(chart);
+  try{chart.setOption(option);}catch(e){chart.dispose();throw e;}charts.add(chart);
   const observer=new ResizeObserver(()=>chart.resize());observer.observe(node);
   return ()=>{observer.disconnect();chart.dispose();charts.delete(chart);};
 }
 const disposers=new WeakMap();
+export function clearArchive(root){(disposers.get(root)||[]).forEach(f=>f());disposers.delete(root);root.replaceChildren();}
 export function renderArchive(root,archive) {
-  (disposers.get(root)||[]).forEach(f=>f());root.replaceChildren();
+  clearArchive(root);
   const model=archiveModel(archive),{definition}=model;
   const widgets=uniqueMap(definition.widgets,'id'), used=new Set(), cleanup=[];
   disposers.set(root,cleanup);
