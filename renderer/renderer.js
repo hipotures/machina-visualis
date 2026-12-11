@@ -62,6 +62,46 @@ export function archiveModel(archive,{sinceMs=null}={}) {
   }
   return {definition,datasets,rows,measurements};
 }
+// Platform-owned adaptive chart presentation. It never changes dataset values,
+ // declared axis bounds, units, series encodings or interpolation.
+export function chartPresentation(width, height, option, timeSpan=0) {
+  const narrow=width<480;
+  const axes=x=>Array.isArray(x)?x:x?[x]:[];
+  const xAxes=axes(option.xAxis),yAxes=axes(option.yAxis);
+  const xTime=xAxes.some(a=>a.type==='time');
+  const labelSize=narrow?10:12;
+  const formatTime=new Intl.DateTimeFormat('en-GB',{
+    timeZone:'UTC',
+    ...(timeSpan>=7*86400000?{day:'2-digit',month:'short'}:
+        timeSpan>=86400000?{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}:
+        {hour:'2-digit',minute:'2-digit',...(timeSpan<300000?{second:'2-digit'}:{}),hourCycle:'h23'})
+  });
+  const result={useUTC:true};
+  const adapt=(axis,horizontal)=>({
+    ...axis,
+    ...(axis.type==='time'?{splitNumber:Math.max(2,Math.min(8,Math.floor((horizontal?width:height)/(narrow?105:100))))}:{}),
+    ...(axis.type==='category'?{}:axis.type==='time'?{}:{splitNumber:axis.splitNumber??(horizontal?Math.max(2,Math.min(6,Math.floor(width/85))):Math.max(3,Math.min(6,Math.floor(height/45))))}),
+    axisLabel:{...axis.axisLabel,fontSize:Math.min(axis.axisLabel?.fontSize??labelSize,labelSize),
+      hideOverlap:true,margin:axis.axisLabel?.margin??6,
+      ...(axis.type==='time'?{formatter:value=>formatTime.format(new Date(value)),showMinLabel:false,showMaxLabel:false}:{}),
+      ...(axis.type==='category'?{interval:'auto'}:{})},
+    nameTextStyle:{...axis.nameTextStyle,fontSize:labelSize},
+    nameGap:axis.nameGap??10
+  });
+  if(xAxes.length)result.xAxis=xAxes.map(a=>adapt(a,true));
+  if(yAxes.length)result.yAxis=yAxes.map(a=>adapt(a,false));
+  if(xAxes.length&&yAxes.length){
+    const visualMaps=axes(option.visualMap);
+    const bottomLegend=visualMaps.some(v=>v.orient==='horizontal'&&(v.bottom!==undefined||v.top===undefined));
+    const gap=narrow?8:16;
+    result.grid={...option.grid,left:gap,right:gap,top:narrow?28:36,bottom:bottomLegend?64:(narrow?28:36),
+      outerBoundsMode:'auto',outerBoundsContain:'all'};
+    delete result.grid.containLabel;
+    if(xTime)result.dataZoom=[{type:'inside',filterMode:'none',disabled:narrow,
+      zoomOnMouseWheel:'ctrl',moveOnMouseWheel:false,moveOnMouseMove:false,preventDefaultMouseMove:false}];
+  }
+  return result;
+}
 function chartWidget(node,widget,model) {
   const option=structuredClone(widget.option);optionsSafe(option);
   if(!Array.isArray(option.series)||option.series.some(s=>!allowedCharts.has(s.type)))throw Error('Unsupported chart series');
@@ -83,14 +123,29 @@ function chartWidget(node,widget,model) {
   option.color=palette;option.backgroundColor='transparent';option.textStyle={color:text,fontFamily:'IBM Plex Sans, sans-serif'};
   option.legend={...option.legend,textStyle:{color:text}};
   option.tooltip={trigger:'item',renderMode:'richText',confine:true};
-  if(axes(option.xAxis).length&&axes(option.yAxis).length){
-    option.grid={left:58,right:58,top:32,bottom:40,containLabel:false,...option.grid};
-    if(axes(option.xAxis).some(a=>a.type==='time'))option.dataZoom=[{type:'inside',filterMode:'none'}];
+  let timeMin=Infinity,timeMax=-Infinity;
+  for(const id of widget.datasets){
+    const d=model.datasets.get(id);
+    for(const dim of d.dimensions.filter(x=>x.type==='time')){
+      for(const row of model.rows.get(id)){
+        if(row[dim.id]==null)continue;
+        const t=Date.parse(row[dim.id]);if(Number.isFinite(t)){timeMin=Math.min(timeMin,t);timeMax=Math.max(timeMax,t);}
+      }
+    }
   }
+  const span=Number.isFinite(timeMin)&&Number.isFinite(timeMax)?timeMax-timeMin:0;
   option.animation=false;
   const chart=echarts.init(node,null,{renderer:'canvas'});
-  try{chart.setOption(option);}catch(e){chart.dispose();throw e;}charts.add(chart);
-  const observer=new ResizeObserver(()=>chart.resize());observer.observe(node);
+  let width=node.clientWidth,height=node.clientHeight;
+  const presentation=()=>chartPresentation(width,height,option,span);
+  try{chart.setOption({...option,...presentation()});}catch(e){chart.dispose();throw e;}charts.add(chart);
+  const observer=new ResizeObserver(()=>{
+    const w=node.clientWidth,h=node.clientHeight;
+    if(w===width&&h===height)return;
+    width=w;height=h;
+    chart.resize();
+    chart.setOption(presentation());
+  });observer.observe(node);
   return ()=>{observer.disconnect();chart.dispose();charts.delete(chart);};
 }
 const disposers=new WeakMap();

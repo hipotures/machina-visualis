@@ -10,4 +10,4 @@
 .mv-chart{width:100%;height:clamp(260px,28vw,390px);min-width:0}.mv-kpi{font:600 clamp(1.5rem,3vw,2.5rem) 'IBM Plex Mono',monospace;padding:1rem 0}
 .mv-table-wrap{overflow:auto;max-height:360px}.mv-table{border-collapse:collapse;width:100%;font-size:.85rem}.mv-table th,.mv-table td{padding:.5rem;text-align:left;border-bottom:1px solid currentColor;white-space:nowrap}
 @media(max-width:1000px){.mv-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}}
-@media(max-width:600px){.mv-root{padding:.7rem}.mv-grid{grid-template-columns:1fr}.mv-panel{padding:.6rem}}
+@media(max-width:600px){.mv-root{padding:.55rem}.mv-grid{grid-template-columns:1fr;gap:.65rem}.mv-panel{padding:.55rem}.mv-widget{padding:.4rem 0}.mv-chart{height:250px;touch-action:pan-y}.mv-section{margin:1.4rem 0}}

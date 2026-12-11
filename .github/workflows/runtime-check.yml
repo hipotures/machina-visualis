@@ -11,6 +11,7 @@ on:
       - 'dashboards/**'
       - 'live/**'
       - 'scripts/smoke-telemetry.sh'
+      - 'scripts/check-renderer.mjs'
       - '.github/workflows/runtime-check.yml'
   workflow_dispatch:
 permissions:
@@ -24,4 +25,5 @@ jobs:
       - run: cargo test --workspace
       - run: cargo build --release --workspace
       - run: bash scripts/smoke-telemetry.sh
+      - run: node scripts/check-renderer.mjs
       - run: node --input-type=module --check < renderer/renderer.js && node --input-type=module --check < dashboards/gallery.js && node --input-type=module --check < live/app.js

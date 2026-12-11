@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+// Load the browser ES module without requiring a Node package or build step.
+const source=await readFile(new URL('../renderer/renderer.js',import.meta.url),'utf8');
+const {chartPresentation}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const option={xAxis:{type:'time'},yAxis:[{type:'value',min:0,max:100},{type:'value',position:'right',minInterval:1}],series:[{type:'line',step:'end'}]};
+const mobile=chartPresentation(310,250,option,690000);
+assert.equal(mobile.xAxis[0].axisLabel.hideOverlap,true);
+assert.equal(mobile.xAxis[0].splitNumber,2);
+assert.equal(mobile.xAxis[0].axisLabel.formatter(Date.UTC(2026,11,11,12,5)),'12:05');
+assert.equal(mobile.yAxis[0].min,0);
+assert.equal(mobile.yAxis[0].max,100);
+assert.equal(mobile.yAxis[1].position,'right');
+assert.equal(mobile.yAxis[1].minInterval,1);
+assert.equal(mobile.dataZoom[0].disabled,true);
+assert.equal(mobile.grid.left,8);
+const desktop=chartPresentation(1000,360,option,690000);
+assert.equal(desktop.xAxis[0].splitNumber,8);
+assert.equal(desktop.dataZoom[0].disabled,false);
+assert.equal(desktop.dataZoom[0].zoomOnMouseWheel,'ctrl');
+assert.equal(option.series[0].step,'end');
+assert.equal(option.xAxis.axisLabel,undefined);
+const heatmap=chartPresentation(310,250,{xAxis:{type:'category'},yAxis:{type:'category'},visualMap:{orient:'horizontal',bottom:0}});
+assert.equal(heatmap.grid.bottom,64);
+assert.equal(heatmap.xAxis[0].axisLabel.interval,'auto');
+console.log('PASS: responsive axis labels, UTC time formatting, preserved bounds, mobile scrolling and heatmap space');
