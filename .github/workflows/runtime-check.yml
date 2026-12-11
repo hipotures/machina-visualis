@@ -10,6 +10,7 @@ on:
       - 'renderer/**'
       - 'dashboards/**'
       - 'live/**'
+      - 'scripts/smoke-telemetry.sh'
       - '.github/workflows/runtime-check.yml'
   workflow_dispatch:
 permissions:
@@ -22,4 +23,5 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --workspace
       - run: cargo build --release --workspace
+      - run: bash scripts/smoke-telemetry.sh
       - run: node --input-type=module --check < renderer/renderer.js && node --input-type=module --check < dashboards/gallery.js && node --input-type=module --check < live/app.js

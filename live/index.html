@@ -13,6 +13,6 @@
 <p id="message" role="status"></p>
 <div id="session" hidden>
 <section class="mv-section"><h2>Sources</h2><form id="source-form" class="mv-toolbar"><label>Name <input name="name" required></label><label>Source URL <input name="url" type="url" placeholder="http://host:8790" required></label><label>Source token <input name="token" type="password" autocomplete="new-password" required minlength="32"></label><button>Add source</button></form><div id="sources"></div></section>
-<section class="mv-section"><h2>Experiments</h2><label for="experiments">Experiment</label> <select id="experiments"></select><button id="export" type="button" disabled>Download archive</button></section>
+<section class="mv-section"><h2>Experiments</h2><label for="experiments">Experiment</label> <select id="experiments"></select><label for="range">Time window</label> <select id="range"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="360" selected>6 hours</option><option value="1440">24 hours</option><option value="0">All</option></select> <button id="export" type="button" disabled>Download archive</button></section>
 <div id="dashboard"></div>
 </div></main><script type="module" src="./live/app.js"></script></body></html>

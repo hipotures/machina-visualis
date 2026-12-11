@@ -117,8 +117,11 @@ An offline source is not proof of experiment completion.
 
 Archive JSON contains protocol_version, experiment_id, definitions and measurements
 as defined by schemas/archive.schema.json. The same object is served by
-GET /api/v1/archives/{experiment_id} in a live deployment (with bounded time-window
-queries added before large histories are used). Browser renderer receives the
+GET /api/v1/archives/{experiment_id} in a live deployment (optional since_ms and before_ms inclusive UTC epoch-millisecond bounds,
+limit 1–10000). A window includes the original predecessor measurement for
+each snapshot dataset when available; the renderer omits predecessor append
+rows. An unwindowed request is the complete archive, subject to explicit
+response limits. Never silently truncate an export. Browser renderer receives the
 archive and chooses the latest definition; historic compatible datasets are
 collected across versions. Static archives can be exported explicitly, reviewed,
 redacted, and published on Pages. Never publish source URLs, tokens, private

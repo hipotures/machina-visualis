@@ -1,10 +1,8 @@
 # Deployment handoff
 
-The draft Containerfile and two YAML files here express the planned image, invariant service and inputs. Generate and commit Cargo.lock after dependency resolution succeeds; the image build intentionally requires --locked.
+The draft Containerfile and three YAML files here express the planned image, invariant service and inputs. Generate and commit Cargo.lock after dependency resolution succeeds; the image build intentionally requires --locked.
 Do not activate these until a real OCI image passes the HomeStack preflight.
-Create defaults.yaml with measured cores, memory, rootfs and persistence sizing,
-swap 0M, hostname machina-visualis, instances 1, placement single and state_model
-local. The persistent mount is /home/app; all SQLite DB/WAL/SHM and configuration
+Fill defaults.yaml with measured cores, memory and rootfs values. Its topology and swap defaults are already declared. The persistent mount is /home/app; all SQLite DB/WAL/SHM and configuration
 live under /home/app/data. Set persistence.size to the measured/planned retention
 budget (operator-overridable); the draft below deliberately omits it.
 Implement /health/live, /health/ready and /.well-known/homestack/status exactly

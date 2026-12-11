@@ -16,11 +16,13 @@ the URL, and kept in the browser's session storage. Use private HTTP or TLS.
 No source credentials are sent back to the browser. Downloading an archive
 is explicit; never publish without review.
 
-The initial live API returns a bounded archive (10,000 measurements or 64 MiB).
-It refuses oversized history rather than silently truncating. Add a proper
-time-window and snapshot baseline query before long-running production use.
-The current viewer reloads an archive on change; incremental chart updates
-and large-history optimization are follow-up work.
+The live viewer defaults to a six-hour window relative to the latest observation;
+other windows and All are selectable. The API returns at most 10,000 window
+measurements or 64 MiB, plus exact predecessor measurements needed for snapshots.
+The renderer filters predecessor append rows. Complete exports use an unwindowed
+request and fail explicitly if oversized. All history remains in SQLite.
+Incremental chart updates, downsampling and large streaming exports remain
+follow-up work.
 
 Build and runtime validation remain required. Do not treat this implementation
 as a tested deployment. Follow the HomeStack preflight and measure the built

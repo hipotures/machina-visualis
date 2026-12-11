@@ -42,7 +42,7 @@ function canonical(v){return JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!A
 function uniqueMap(items,key) {
   const map=new Map();for(const x of items){if(map.has(x[key]))throw Error('Duplicate '+key);map.set(x[key],x);}return map;
 }
-export function archiveModel(archive) {
+export function archiveModel(archive,{sinceMs=null}={}) {
   if(archive.protocol_version!==1)throw Error('Unsupported protocol version');
   const definitions=uniqueMap(archive.definitions,'version');
   const definition=[...definitions.values()].sort((a,b)=>b.version-a.version)[0];
@@ -57,7 +57,7 @@ export function archiveModel(archive) {
       const old=d.datasets.find(x=>x.id===id);if(!old)throw Error('Unknown dataset '+id);checkRows(values,old);
       const current=datasets.get(id);if(!current)continue;
       if(canonical(old)!==canonical(current))throw Error('Incompatible dataset '+id);
-      if(current.mode==='snapshot')rows.set(id,[...values]);else rows.get(id).push(...values);
+      if(current.mode==='snapshot')rows.set(id,[...values]);else if(sinceMs===null||Date.parse(m.observed_at)>=sinceMs)rows.get(id).push(...values);
     }
   }
   return {definition,datasets,rows,measurements};
@@ -95,9 +95,9 @@ function chartWidget(node,widget,model) {
 }
 const disposers=new WeakMap();
 export function clearArchive(root){(disposers.get(root)||[]).forEach(f=>f());disposers.delete(root);root.replaceChildren();}
-export function renderArchive(root,archive) {
+export function renderArchive(root,archive,options={}) {
   clearArchive(root);
-  const model=archiveModel(archive),{definition}=model;
+  const model=archiveModel(archive,options),{definition}=model;
   const widgets=uniqueMap(definition.widgets,'id'), used=new Set(), cleanup=[];
   disposers.set(root,cleanup);
   root.append(el('h1','mv-title',definition.title),el('p','mv-muted',definition.description||''));

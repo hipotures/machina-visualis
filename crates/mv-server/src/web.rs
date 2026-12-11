@@ -54,23 +54,40 @@ async fn experiments(State(a):State<App>,h:HeaderMap)->Api{
     Ok(Json(json!({"experiments":result})))
 }
 #[derive(Deserialize)]
-struct ArchiveQuery{limit:Option<i64>,before_ms:Option<i64>}
+struct ArchiveQuery{limit:Option<i64>,since_ms:Option<i64>,before_ms:Option<i64>}
 async fn archive(State(a):State<App>,Path(id):Path<String>,Query(q):Query<ArchiveQuery>,h:HeaderMap)->Api{
     auth(&a,&h)?;if !mv_protocol::valid_id(&id){return Err(bad("invalid experiment ID"));}
     let limit=q.limit.unwrap_or(10000);if !(1..=10000).contains(&limit){return Err(bad("limit must be 1..10000"));}
-    let defs=sqlx::query_scalar::<_,String>("SELECT payload FROM definitions WHERE experiment_id=? ORDER BY version").bind(&id).fetch_all(&a.db).await?;
+    let since=q.since_ms.unwrap_or(i64::MIN);let before=q.before_ms.unwrap_or(i64::MAX);
+    if since>before{return Err(bad("inverted time window"));}
+    let mut tx=a.db.begin().await?;
+    let defs=sqlx::query_scalar::<_,String>("SELECT payload FROM definitions WHERE experiment_id=? ORDER BY version").bind(&id).fetch_all(&mut *tx).await?;
     if defs.is_empty(){return Err(ApiError(StatusCode::NOT_FOUND,"experiment not found".into()));}
-    let (count,bytes):(i64,i64)=sqlx::query_as("SELECT COUNT(*),COALESCE(SUM(length(CAST(payload AS BLOB))),0) FROM measurements WHERE experiment_id=? AND observed_ms<=?").bind(&id).bind(q.before_ms.unwrap_or(i64::MAX)).fetch_one(&a.db).await?;
-    if count>limit||bytes>64*1024*1024{return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE,"archive exceeds response budget".into()));}
-    let mut rows=sqlx::query_scalar::<_,String>("SELECT payload FROM measurements WHERE experiment_id=? AND observed_ms<=? ORDER BY observed_ms DESC,id DESC LIMIT ?").bind(&id).bind(q.before_ms.unwrap_or(i64::MAX)).bind(limit+1).fetch_all(&a.db).await?;
-    if rows.len()>limit as usize{return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE,"archive exceeds requested limit; use a time-window export in a subsequent version".into()));}
-    rows.reverse();
+    let (count,bytes):(i64,i64)=sqlx::query_as("SELECT COUNT(*),COALESCE(SUM(length(CAST(payload AS BLOB))),0) FROM measurements WHERE experiment_id=? AND observed_ms>=? AND observed_ms<=?").bind(&id).bind(since).bind(before).fetch_one(&mut *tx).await?;
+    if count>limit||bytes>64*1024*1024{return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE,"archive exceeds response budget; choose a smaller time window".into()));}
+    let mut rows=sqlx::query_scalar::<_,String>("SELECT payload FROM measurements WHERE experiment_id=? AND observed_ms>=? AND observed_ms<=? ORDER BY observed_ms,id LIMIT ?").bind(&id).bind(since).bind(before).bind(limit).fetch_all(&mut *tx).await?;
+    if q.since_ms.is_some(){
+        // Return original predecessor measurements, not invented or altered
+        // samples. The renderer excludes their append rows from the window.
+        let latest:Value=serde_json::from_str(defs.last().expect("nonempty"))?;
+        let mut baseline=std::collections::BTreeSet::new();
+        if let Some(datasets)=latest["datasets"].as_array(){
+            for dataset in datasets.iter().filter(|d|d["mode"]=="snapshot"){
+                let Some(key)=dataset["id"].as_str() else{continue};
+                let prior=sqlx::query_scalar::<_,String>("SELECT m.payload FROM measurements m WHERE m.experiment_id=? AND m.observed_ms<? AND EXISTS (SELECT 1 FROM json_each(m.payload,'$.datasets') j WHERE j.key=?) ORDER BY m.observed_ms DESC,m.id DESC LIMIT 1").bind(&id).bind(since).bind(key).fetch_optional(&mut *tx).await?;
+                if let Some(prior)=prior{baseline.insert(prior);}
+            }
+        }
+        rows.extend(baseline);
+    }
+    tx.commit().await?;
     let mut size=0usize;
     let parse=|items:Vec<String>,size:&mut usize|->std::result::Result<Vec<Value>,ApiError>{
         let mut out=Vec::new();for raw in items{*size=size.saturating_add(raw.len());if *size>64*1024*1024{return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE,"archive exceeds response budget".into()));}out.push(serde_json::from_str(&raw)?);}Ok(out)
     };
     Ok(Json(json!({"protocol_version":1,"experiment_id":id,"definitions":parse(defs,&mut size)?,"measurements":parse(rows,&mut size)?})))
 }
+
 async fn probe(State(a):State<App>)->StatusCode{
     match sqlx::query_scalar::<_,i64>("SELECT 1").fetch_one(&a.db).await{Ok(1)=>StatusCode::OK,_=>StatusCode::SERVICE_UNAVAILABLE}
 }
