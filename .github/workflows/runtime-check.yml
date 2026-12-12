@@ -11,6 +11,9 @@ on:
       - 'renderer/**'
       - 'dashboards/**'
       - 'live/**'
+      - 'assets/shell.js'
+      - 'assets/shell.css'
+      - 'scripts/check-shell.mjs'
       - 'scripts/check-recovery.sh'
       - 'scripts/check-history.sh'
       - 'scripts/catalog.sh'
@@ -33,4 +36,5 @@ jobs:
       - run: bash scripts/check-history.sh
       - run: bash scripts/catalog.sh
       - run: node scripts/check-renderer.mjs
+      - run: node scripts/check-shell.mjs
       - run: node --input-type=module --check < renderer/renderer.js && node --input-type=module --check < dashboards/gallery.js && node --input-type=module --check < live/app.js

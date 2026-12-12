@@ -463,6 +463,18 @@ async fn live_js() -> Response {
         "text/javascript; charset=utf-8",
     )
 }
+async fn shell_js() -> Response {
+    asset(
+        include_bytes!("../../../assets/shell.js"),
+        "text/javascript; charset=utf-8",
+    )
+}
+async fn shell_css() -> Response {
+    asset(
+        include_bytes!("../../../assets/shell.css"),
+        "text/css; charset=utf-8",
+    )
+}
 async fn renderer_js() -> Response {
     asset(
         include_bytes!("../../../renderer/renderer.js"),
@@ -613,6 +625,8 @@ pub async fn router(a: App) -> Result<Router> {
     let api = Router::new()
         .route("/", get(home))
         .route("/live/app.js", get(live_js))
+        .route("/assets/shell.js", get(shell_js))
+        .route("/assets/shell.css", get(shell_css))
         .route("/renderer/renderer.js", get(renderer_js))
         .route("/renderer/renderer.css", get(renderer_css))
         .route("/renderer/vendor/echarts.min.js", get(echarts))

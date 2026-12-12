@@ -55,6 +55,8 @@ stop() {
 start
 curl -fsS "$base/" >/dev/null
 curl -fsS "$base/renderer/vendor/echarts.min.js" >/dev/null
+curl -fsS "$base/assets/shell.js" >/dev/null
+curl -fsS "$base/assets/shell.css" >/dev/null
 [[ $(api sources | jq '.sources | length') == 0 ]]
 
 # Six hours at a 30 s cadence, already published when the source starts.

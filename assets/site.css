@@ -3,13 +3,10 @@
    design system does not cover: mathematics in STIX Two Text, the dark figure "stage", and the
    colours of +1 / -1 coefficients, which are drawn on that stage and need more saturation than the
    chart palette. Unlayered, so it wins over the library layers. */
+@import url('./shell.css');
 :root{--pos:#5252e8;--neg:#e2403a;--gold:var(--tm-chart-5);--stage:var(--tm-surface);--stage-grid:var(--tm-chart-grid)}
 [data-tm-theme=dark]{--pos:#8a8aff;--neg:#ff6b66;--stage:#111315;--stage-grid:#3a3e43}
 [data-tm-theme=coffee]{--pos:#8a8aff;--neg:#ff7262;--stage:#160f0b;--stage-grid:#45362d}
-html,body{margin:0}
-body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
-.topnav{flex-direction:row;gap:var(--tm-space-1)}
-.topbar-link{color:var(--tm-text-2);font-size:var(--tm-text-sm)}
 .math,.m{font-family:"STIX Two Text",Georgia,serif}
 .math{font-size:var(--tm-text-xl);line-height:1.5}
 .m{font-size:1.1em}
@@ -136,13 +133,9 @@ details.more summary{cursor:pointer;font-weight:var(--tm-weight-medium);margin-b
 
 @media(max-width:1100px){.fig4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fig4>:first-child{grid-column:1/-1}}
 @media(max-width:900px){.treegrid,.dwrap{grid-template-columns:minmax(0,1fr)}.bigc{position:static}.figgrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:760px){.hide-sm{display:none}}
 @media(max-width:700px){.dsum{flex-wrap:wrap}.cube{flex:none;width:84px}.cube.big{flex:none;width:128px}.box{height:320px}.cubefig{height:320px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:560px){.fig4,.fig4.wide{grid-template-columns:minmax(0,1fr)}.brand-text{display:none}}
+@media(max-width:560px){.fig4,.fig4.wide{grid-template-columns:minmax(0,1fr)}}
 
-/* Width: every page uses the same cap, so switching pages keeps the left edge; wide screens get
-   wide figures. Running text keeps its reading width inside (.lead, .tm-prose). */
-:root:root{--tm-content-narrow:2240px}
 /* Formula boxes wrap long lines with a hanging indent instead of scrolling sideways. */
 .box{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--stage-grid) transparent}
 .box .eq{white-space:normal;width:auto;padding-left:calc(var(--tm-space-1-5) + 2.2em);text-indent:-2.2em}

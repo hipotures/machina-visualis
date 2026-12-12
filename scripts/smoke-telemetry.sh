@@ -43,6 +43,12 @@ source_get "experiments/$exp/measurements" | jq -e '.measurements|length==1'
 source_get "experiments/$exp/measurements" | jq -e '.measurements|length==1'
 test -f "$spool/pending/$id.json"
 start_server
+curl -fsS "$server_url/" > "$work/home.html"
+grep -q 'data-shell="live"' "$work/home.html"
+curl -fsS "$server_url/assets/shell.js" > "$work/shell.js"
+grep -q 'tm-brand__mark' "$work/shell.js"
+curl -fsS "$server_url/assets/shell.css" > "$work/shell.css"
+grep -q 'tm-content-narrow' "$work/shell.css"
 created="$(server_json POST sources "$(jq -nc --arg url "$source_url" --arg token "$source_token" '{name:"CI fixture",url:$url,token:$token}')")"
 source_id="$(jq -er .id <<< "$created")"
 gone(){ test ! -f "$spool/pending/$id.json"; }

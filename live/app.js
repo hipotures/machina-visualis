@@ -7,11 +7,6 @@ const sizes = new WeakMap();
 let view, refreshRequest, currentPage, experimentItems = [], sourceItems = [], selectedId = '', pendingSelection = '', sourceSignature = '', loaded = false;
 const number = new Intl.NumberFormat();
 const pages = ['dashboard','experiments','sources'];
-try {
-  const theme = localStorage.getItem('tm-theme');
-  if (['light','dark','coffee'].includes(theme)) $('theme').value = theme;
-} catch {}
-document.documentElement.dataset.tmTheme = $('theme').value;
 
 function message(text, error = false) {
   $('message').textContent = text;
@@ -242,11 +237,9 @@ window.addEventListener('hashchange',showPage);
 $('refresh').onclick = () => refresh(true);
 select.onchange = () => { selectedId = select.value; resetView(); refresh(true); };
 $('range').onchange = () => { resetView(); refresh(true); };
-$('theme').onchange = () => {
-  document.documentElement.dataset.tmTheme = $('theme').value;
-  try { localStorage.setItem('tm-theme',$('theme').value); } catch {}
+document.addEventListener('mv:themechange', () => {
   if (view && currentPage === 'dashboard') renderArchive(dashboard,view.archive,{sinceMs:view.since});
-};
+});
 form.onsubmit = async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(form));

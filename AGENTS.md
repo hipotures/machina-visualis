@@ -29,3 +29,7 @@ manifests, documentation, tests, tooling or CI do not require a release.
 The central server is for a trusted private network with authenticated Pangolin
 exposure. Do not introduce a second application login, admin token, or API key.
 Keep the source transport authentication separate from the central user interface.
+
+Use assets/shell.js and assets/shell.css for the shared application shell on
+published pages, the archive gallery and the live server. Keep branding, theme
+controls and navigation markup in that shared code; do not fork their styles.

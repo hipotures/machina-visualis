@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-tm-theme="light">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,29 +7,10 @@
 <link rel="stylesheet" href="./vendor/the-mechanics/fonts.css">
 <link rel="stylesheet" href="./vendor/the-mechanics/the-mechanics.css">
 <link rel="stylesheet" href="./renderer/renderer.css">
+<link rel="stylesheet" href="./assets/shell.css">
 <style>
 [hidden] {display:none!important}
-.mv-shell {min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
-.mv-top {background:var(--tm-chrome);border-bottom:1px solid var(--tm-line-2);display:flex;align-items:center;justify-content:space-between;gap:var(--tm-space-4);padding:var(--tm-space-3) var(--tm-space-5)}
-.mv-brand {display:flex;align-items:center;gap:var(--tm-space-3);min-width:0}
-.mv-brandmark {display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--tm-ink);font:600 var(--tm-text-lg)/1 var(--tm-font-mono);flex:none}
-.mv-brand strong {font-size:var(--tm-text-lg);display:block}
-.mv-brand small {display:block;color:var(--tm-text-2);font-size:var(--tm-text-xs)}
-.mv-top-actions {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap}
-.mv-top-actions .tm-select {width:auto}
-.mv-workspace {display:grid;grid-template-columns:13rem minmax(0,1fr);min-width:0}
-.mv-sidebar {background:var(--tm-chrome);border-right:1px solid var(--tm-line-2);padding:var(--tm-space-5) var(--tm-space-3);display:flex;flex-direction:column;gap:var(--tm-space-4)}
-.mv-nav {display:grid;gap:var(--tm-space-1)}
-.mv-nav a {display:flex;align-items:center;gap:var(--tm-space-2);padding:var(--tm-space-3);text-decoration:none;color:var(--tm-text);border:1px solid transparent;font-size:var(--tm-text-md);font-weight:500;min-width:0}
-.mv-nav a:hover {background:var(--tm-hover)}
-.mv-nav a[aria-current=page] {background:var(--tm-select-bg);border-color:var(--tm-select-line)}
-.mv-nav svg {width:18px;height:18px;flex:none}
-.mv-nav-count {margin-left:auto;font:var(--tm-text-xs)/1 var(--tm-font-mono);color:var(--tm-text-2)}
-.mv-side-note {margin-top:auto;color:var(--tm-text-3);font-size:var(--tm-text-xs);border-top:1px solid var(--tm-line-3);padding:var(--tm-space-3);line-height:1.6}
-.mv-main {width:100%;max-width:112rem;margin-inline:auto;min-width:0;padding:clamp(1rem,2vw,2rem)}
-.mv-page-head {display:flex;align-items:flex-start;justify-content:space-between;gap:var(--tm-space-4);flex-wrap:wrap;margin-bottom:var(--tm-space-5)}
-.mv-page-head h1 {margin:0 0 var(--tm-space-1);font-size:var(--tm-text-3xl);font-weight:600;letter-spacing:var(--tm-tracking-tight)}
-.mv-page-head p {margin:0;color:var(--tm-text-2);font-size:var(--tm-text-md);max-width:65ch}
+.mv-page-head p {margin:0;max-width:65ch}
 .mv-kpis {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tm-space-3);margin-bottom:var(--tm-space-5)}
 .mv-kpis .tm-panel {padding:var(--tm-space-4)}
 .mv-kpi-value {display:block;font:600 var(--tm-text-3xl)/1.25 var(--tm-font-numeric);margin-block:var(--tm-space-2) var(--tm-space-1);overflow-wrap:anywhere}
@@ -68,52 +49,27 @@
 #message[data-error] {color:var(--tm-danger);font-size:var(--tm-text-sm);padding:var(--tm-space-3);background:var(--tm-danger-soft);border:1px solid var(--tm-danger-line);margin-bottom:var(--tm-space-4)}
 .mv-sync {white-space:nowrap}
 @media(max-width:900px) {
-  .mv-workspace {grid-template-columns:minmax(0,1fr)}
-  .mv-sidebar {padding:var(--tm-space-2) var(--tm-space-3);border-right:0;border-bottom:1px solid var(--tm-line-2)}
-  .mv-nav {display:flex;flex-wrap:wrap}
-  .mv-nav a {flex:1 1 auto;justify-content:center;padding:var(--tm-space-2)}
-  .mv-nav-count {margin-left:0}
-  .mv-side-note,.mv-sidebar > .tm-label {display:none}
   .mv-source-layout:has(#source-editor:not([hidden])) {grid-template-columns:minmax(0,1fr)}
   #source-editor {grid-row:1}
 }
 @media(max-width:520px) {
-  .mv-top {padding:var(--tm-space-3);gap:var(--tm-space-2)}
-  .mv-brand small,.mv-top-actions label {display:none}
-  .mv-brand strong {font-size:var(--tm-text-md)}
-  .mv-brandmark {width:28px;height:28px;font-size:var(--tm-text-sm)}
   .mv-kpis {gap:var(--tm-space-2)}
   .mv-kpis .tm-panel {padding:var(--tm-space-2)}
   .mv-kpi-value {font-size:var(--tm-text-xl)}
   .mv-kpis small {display:none}
-  .mv-nav a {font-size:var(--tm-text-sm)}
-  .mv-nav svg {display:none}
-  .mv-page-head h1 {font-size:var(--tm-text-2xl)}
   .mv-selection {flex-basis:100%}
 }
 </style>
 <script src="./renderer/vendor/echarts.min.js"></script>
 </head>
-<body class="tm-root">
-<div class="mv-shell">
-<header class="mv-top">
-  <div class="mv-brand"><span class="mv-brandmark" aria-hidden="true">MV</span><div><strong>Machina Visualis</strong><small>Research telemetry</small></div></div>
-  <div class="mv-top-actions"><label for="theme" class="tm-label">Theme</label><select id="theme" class="tm-select" aria-label="Theme"><option value="light">Light</option><option value="dark">Dark</option><option value="coffee">Coffee</option></select></div>
-</header>
-<div class="mv-workspace">
-  <aside class="mv-sidebar">
-    <span class="tm-label">Workspace</span>
-    <nav class="mv-nav" aria-label="Workspace">
-      <a href="#dashboard" data-view="dashboard" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a>
-      <a href="#experiments" data-view="experiments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3h6M10 3v7L4 20h16l-6-10V3M7 15h10"/></svg>Experiments<span class="mv-nav-count" id="nav-experiments">—</span></a>
-      <a href="#sources" data-view="sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="7"/><rect x="3" y="14" width="18" height="7"/><path d="M6 6.5h2M6 17.5h2M12 6.5h6M12 17.5h6"/></svg>Sources<span class="mv-nav-count" id="nav-sources">—</span></a>
-    </nav>
-    <div class="mv-side-note">Private research workspace<br>Live data · local archive</div>
-  </aside>
-  <main class="mv-main" id="main">
+<body class="tm-root" data-shell="live" data-root=".">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Workspace"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
     <p id="message" role="status" aria-live="polite"></p>
     <section id="page-dashboard" aria-labelledby="dashboard-title">
-      <header class="mv-page-head"><div><h1 id="dashboard-title">Dashboard</h1><p>Monitor experiments and inspect their recorded measurements.</p></div><button id="refresh" class="tm-btn" type="button">Refresh</button></header>
+      <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="dashboard-title">Dashboard</h1><p class="tm-subtitle">Monitor experiments and inspect their recorded measurements.</p></div><button id="refresh" class="tm-btn" type="button">Refresh</button></header>
       <div class="mv-kpis" aria-label="Workspace statistics">
         <article class="tm-panel"><span class="tm-label">Experiments</span><strong class="mv-kpi-value" id="kpi-experiments">—</strong><small>Registered experiments</small></article>
         <article class="tm-panel"><span class="tm-label">Measurements</span><strong class="mv-kpi-value" id="kpi-measurements">—</strong><small>Stored in the archive</small></article>
@@ -133,14 +89,14 @@
       </section>
     </section>
     <section id="page-experiments" aria-labelledby="experiments-title" hidden>
-      <header class="mv-page-head"><div><h1 id="experiments-title">Experiments</h1><p>Browse collected experiments and open their dashboards. Archived results remain available when a source is removed.</p></div></header>
+      <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="experiments-title">Experiments</h1><p class="tm-subtitle">Browse collected experiments and open their dashboards. Archived results remain available when a source is removed.</p></div></header>
       <section class="tm-panel"><div class="tm-panel__head mv-section-head"><h2>Experiment archive <span id="experiment-count" class="tm-meta"></span></h2><input id="experiment-search" type="search" class="tm-input mv-search" placeholder="Search experiments" aria-label="Search experiments"></div>
       <div id="experiment-table-wrap" class="mv-table" hidden><table class="tm-table"><thead><tr><th>Experiment</th><th class="tm-col-num">Measurements</th><th>Last observation</th><th>Definition</th><th><span class="tm-meta">Action</span></th></tr></thead><tbody id="experiment-list"></tbody></table></div>
       <div id="experiment-empty" class="mv-empty" hidden><h2 id="experiment-empty-title">No experiments yet</h2><p id="experiment-empty-note">Collected definitions and measurements will appear here.</p><a class="tm-btn" href="#sources">View sources</a></div>
       </section>
     </section>
     <section id="page-sources" aria-labelledby="sources-title" hidden>
-      <header class="mv-page-head"><div><h1 id="sources-title">Sources</h1><p>Manage collection endpoints on your compute hosts. Source credentials are never returned by the server.</p></div><button id="new-source" class="tm-btn tm-btn--primary" type="button">Add source</button></header>
+      <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="sources-title">Sources</h1><p class="tm-subtitle">Manage collection endpoints on your compute hosts. Source credentials are never returned by the server.</p></div><button id="new-source" class="tm-btn tm-btn--primary" type="button">Add source</button></header>
       <div class="mv-source-layout">
         <div><div id="sources" class="mv-source-list"></div><section id="sources-empty" class="tm-panel mv-empty" hidden><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="8" width="36" height="13"/><rect x="6" y="27" width="36" height="13"/><path d="M11 14h4M11 33h4M21 14h14M21 33h14"/></svg><h2>No sources registered</h2><p>Run mv-source on a compute host, then register its reachable URL and transport token here.</p><button id="empty-add-source" type="button" class="tm-btn">Add your first source</button></section></div>
         <section id="source-editor" class="tm-panel" hidden><div class="tm-panel__head"><h2 id="source-editor-title" class="tm-panel__title">Add source</h2></div><div class="tm-panel__body">
@@ -155,6 +111,6 @@
     </section>
   </main>
 </div>
-</div>
+<script src="./assets/shell.js"></script>
 <script type="module" src="./live/app.js"></script>
 </body></html>

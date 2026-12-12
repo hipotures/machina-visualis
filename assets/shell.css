@@ -1,0 +1,10 @@
+/* Shared layout adjustments. The Mechanics owns branding and controls. */
+:root:root{--tm-content-narrow:2240px}
+html,body{margin:0}
+body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
+.topnav{flex-direction:row;gap:var(--tm-space-1)}
+.topbar-link{color:var(--tm-text-2);font-size:var(--tm-text-sm)}
+.mv-shell-spacer{flex:1}
+.mv-nav-count{margin-left:auto;font:var(--tm-text-xs)/1 var(--tm-font-mono);color:var(--tm-text-2)}
+@media(max-width:760px){.hide-sm{display:none}}
+@media(max-width:560px){.brand-text{display:none}}

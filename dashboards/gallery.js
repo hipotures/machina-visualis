@@ -1,7 +1,5 @@
 import {renderArchive} from '../renderer/renderer.js';
-const root=document.querySelector('#dashboard'),demo=document.querySelector('#demo'),theme=document.querySelector('#theme');
-try{const saved=localStorage.getItem('tm-theme');if(['light','dark','coffee'].includes(saved))theme.value=saved;}catch{}
-document.documentElement.dataset.tmTheme=theme.value;
+const root=document.querySelector('#dashboard'),demo=document.querySelector('#demo');
 let archive=null,request=0;
 async function load(){
   const rev=++request;
@@ -9,7 +7,7 @@ async function load(){
   catch(e){if(rev===request)root.textContent='Cannot render dashboard: '+e.message;}
 }
 demo.addEventListener('change',load);
-theme.addEventListener('change',()=>{document.documentElement.dataset.tmTheme=theme.value;try{localStorage.setItem('tm-theme',theme.value)}catch{}if(archive)try{renderArchive(root,archive)}catch(e){root.textContent=e.message;}});
+document.addEventListener('mv:themechange',()=>{if(archive)try{renderArchive(root,archive)}catch(e){root.textContent=e.message;}});
 try {
   const response = await fetch("./catalog.json");
   if (!response.ok) throw Error("Run scripts/catalog.sh before serving the site");
