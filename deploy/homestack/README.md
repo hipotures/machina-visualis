@@ -20,7 +20,7 @@ source outage, load, shutdown and volume reuse. CI uses OCI=docker.
 After checks on clean, pushed main, preview with `scripts/tag-image.sh --dry-run`.
 Run `scripts/tag-image.sh` to push the next annotated machina-visualis-X.Y.Z
 tag. The first release starts at 0.1.0. Manual HomeStack image workflow runs
-publish dev-<commit> only. Branch pushes never publish an image.
+publish dev-<commit> only. Ordinary branch pushes never publish an image.
 Runtime checks and image verification precede publication, and CI refuses to
 overwrite tags. On first publication check package visibility in GHCR.
 If anonymous pull fails because the package is private, make it public and
@@ -31,4 +31,4 @@ See [the runtime and resource record](../../.homestack/README.md).
 For an explicitly requested remote release, update `release-version.txt` on
 main to a new numeric version. The image workflow runs the runtime checks and
 isolated OCI preflight before publishing an immutable image, verifies anonymous
-pull, and records the matching Git tag. Ordinary commits do not release images.
+pull, and records the matching annotated Git tag. Ordinary commits do not release images.
