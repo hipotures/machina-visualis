@@ -1,9 +1,16 @@
-# Examples
+# Synthetic protocol fixtures
 
-Three synthetic experiments cover dual axes, integer step lines, bounded gauges,
-logarithmic scales, snapshot distributions, categorical heatmaps, KPI, tables,
-grouped panels and standalone charts. Each directory contains one valid
-definition and one representative measurement. Full archives are under
-[../../dashboards/](../../dashboards/) and use the same schema.
-Open the [static gallery](https://hipotures.github.io/machina-visualis/dashboards/)
-after Pages deployment. These are demonstration data, not experimental claims.
+Each definition and measurement pair matches the definition and first
+measurement of its corresponding [static archive](../../dashboards/).
+The archives contain 24 observations each and use no experiment-specific UI.
+
+- Tensor search illustrates three axes, step lines, missing samples, a
+  threshold, logarithmic residuals, stacked bars and exact integer strings.
+- Constant weight codes illustrate a selection funnel, multiple scatter
+  datasets with tooltip metadata, grouped distance bins and milestones.
+- Inference illustrates dual rates, memory limits, log-context latency
+  and a categorical throughput matrix.
+
+See the [producer skill](../../skills/experiment-telemetry/SKILL.md) and
+[reference mappings](../../skills/experiment-telemetry/references.md).
+These are demonstrations with synthetic values, not research results.

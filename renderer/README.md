@@ -1,9 +1,25 @@
 # Shared browser renderer
 
-The static gallery uses native browser modules, The Mechanics and the exact
-ECharts release vendored from frontier-dash. No Node build step. The renderer
-takes a protocol archive object; the same interface will be used by the live
-server. Source files are data, not HTML or JS. Static and live adapters should
-call renderArchive(root, archive). The initial renderer supports the examples;
-server-side semantic validation and large-history windowing are required for
-production. The existing mathematical gallery is not migrated.
+The static gallery and live server load the same native browser module,
+The Mechanics distribution and vendored Apache ECharts. No build step is
+needed. Load fonts, The Mechanics CSS and behavior module, renderer.css
+and renderer/vendor/echarts.min.js as in dashboards/index.html.
+
+Call `renderArchive(root, archive, {sinceMs})` with a complete view of the
+current window. The optional lower bound drops predecessor append rows
+while preserving snapshot state. The live adapter merges network updates
+before rendering. The renderer reuses charts for the same definition and
+theme. Switching experiment, definition or theme rebuilds the view. Use
+`clearArchive(root)` on sign-out or removal to dispose observers and charts.
+
+The renderer applies chart colors and typography from the installed CSS
+tokens, uses SVG and confines rich-text tooltips. Focus a chart and use
+arrow keys or Home and End to inspect its first series. Expand opens a larger
+view. Time charts support a draggable slider and desktop Ctrl-wheel zoom.
+Tables show the latest 200 rows with a truncation notice. Numeric formatting
+never changes archived values. Last-value KPIs preserve missing values, while
+min, max and sum ignore nulls. Empty reductions display a dash.
+
+Check with `node scripts/check-renderer.mjs`, the protocol validator and
+browser screenshots of the three examples. The module checks bindings
+and data defensively. Use the complete Rust validator before publishing.
