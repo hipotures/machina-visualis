@@ -4,6 +4,8 @@ import {confirmDialog,validateInline,toast,setFieldError} from '../vendor/the-me
 const $ = id => document.getElementById(id);
 const form = $('source-form'), select = $('experiments'), dashboard = $('dashboard');
 const sizes = new WeakMap();
+const archiveCache = new Map();
+let prefetch;
 let view, refreshRequest, currentPage, experimentItems = [], sourceItems = [], selectedId = '', pendingSelection = '', sourceSignature = '', loaded = false;
 const number = new Intl.NumberFormat();
 const pages = ['dashboard','experiments','sources'];
@@ -88,6 +90,42 @@ async function request(path, method = 'GET', body, signal) {
 function resetView() {
   view = null;
   clearArchive(dashboard);
+}
+const archiveKey = (id,span) => JSON.stringify([id,span]);
+function keepArchive(next) {
+  const key=archiveKey(next.id,next.span);
+  archiveCache.delete(key);
+  archiveCache.set(key,next);
+  if(archiveCache.size>2) archiveCache.delete(archiveCache.keys().next().value);
+}
+function sameArchive(saved,selection,span) {
+  return saved?.id===selection.id && saved.span===span && saved.version===selection.version && saved.count<=selection.count;
+}
+async function loadArchive(selection,span,saved,signal) {
+  const {id,latest,version,count}=selection;
+  const since=span && latest!==null ? latest-span*60000 : null;
+  const params=new URLSearchParams();
+  if(since!==null)params.set('since_ms',since);
+  if(saved?.cursor)params.set('after_seq',saved.cursor);
+  const response=await request('archives/'+encodeURIComponent(id)+'?'+params,'GET',undefined,signal);
+  const data=await response.json();
+  signal.throwIfAborted();
+  const archive=params.has('after_seq')?mergeWindow(saved.archive,data,since):data;
+  return {archive,since,id,version,count,span,cursor:response.headers.get('x-mv-cursor')};
+}
+function preloadOther(selected,span) {
+  if(document.hidden||experimentItems.length!==2||prefetch)return;
+  const other=experimentItems.find(e=>e.id!==selected);
+  if(!other)return;
+  const key=archiveKey(other.id,span);
+  if(sameArchive(archiveCache.get(key),other,span))return;
+  const controller=new AbortController();
+  const job={key,controller};
+  prefetch=job;
+  job.promise=loadArchive(other,span,undefined,controller.signal).then(result=>{
+    keepArchive(result);
+    return result;
+  }).catch(()=>null).finally(()=>{if(prefetch===job)prefetch=null;});
 }
 function edit(source, open = true) {
   form.reset();
@@ -208,23 +246,30 @@ async function refresh(force = false, selectionOnly = false) {
       message('Last checked ' + new Date().toLocaleTimeString());
       return;
     }
-    const {id,latest,version,count} = selected, span = Number($('range').value);
-    const since = span && latest !== null ? latest - span * 60000 : null;
-    const same = view?.id === id && view.span === span && view.version === version && view.count <= count;
-    if (!same) resetView();
-    if (!same || force || count !== view.count) {
-      if (!same) message('Loading experiment…');
-      const params = new URLSearchParams();
-      if (since !== null) params.set('since_ms',since);
-      if (same && view.cursor) params.set('after_seq',view.cursor);
-      const response = await get('archives/' + encodeURIComponent(id) + '?' + params);
-      const data = await response.json();
+    const {id,count}=selected, span=Number($('range').value), key=archiveKey(id,span);
+    if (!sameArchive(view,selected,span)) {
+      resetView();
+      const cached=archiveCache.get(key);
+      if(sameArchive(cached,selected,span)){
+        renderArchive(dashboard,cached.archive,{sinceMs:cached.since});
+        view=cached;
+        keepArchive(cached);
+      }
+    }
+    if(!view||force||count!==view.count){
+      message(view?'Updating experiment…':'Loading experiment…');
+      let prepared;
+      if(!view&&prefetch?.key===key)prepared=await prefetch.promise;
       signal.throwIfAborted();
-      const archive = params.has('after_seq') ? mergeWindow(view.archive,data,since) : data;
-      renderArchive(dashboard,archive,{sinceMs:since});
-      view = {archive,since,id,version,count,span,cursor:response.headers.get('x-mv-cursor')};
+      const next=sameArchive(prepared,selected,span)&&prepared.count===count
+        ? prepared : await loadArchive(selected,span,view,signal);
+      signal.throwIfAborted();
+      renderArchive(dashboard,next.archive,{sinceMs:next.since});
+      view=next;
+      keepArchive(next);
     }
     message('Last checked ' + new Date().toLocaleTimeString());
+    preloadOther(id,span);
   } catch (error) { report(error); }
   finally { if (refreshRequest === active) refreshRequest = null; }
 }
@@ -241,7 +286,7 @@ $('experiment-search').oninput = renderExperiments;
 window.addEventListener('hashchange',showPage);
 $('refresh').onclick = () => refresh(true);
 select.onchange = () => { selectedId = select.value; resetView(); refresh(true,loaded); };
-$('range').onchange = () => { resetView(); refresh(true,loaded); };
+$('range').onchange = () => { prefetch?.controller.abort(); prefetch=null; resetView(); refresh(true,loaded); };
 document.addEventListener('mv:themechange', () => {
   if (view && currentPage === 'dashboard') renderArchive(dashboard,view.archive,{sinceMs:view.since});
 });
