@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Seed an isolated pre-migration database and exercise the real HTTP API.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+cleanup() {
+  if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'cat "$work/server.log" >&2' ERR
+db=$work/visualis.sqlite3
+sqlite3 -bail "$db" <<'SQL'
+CREATE TABLE definitions(experiment_id TEXT,version INTEGER,payload TEXT,source_id TEXT,PRIMARY KEY(experiment_id,version));
+INSERT INTO definitions VALUES('demo-tensor',1,CAST(readfile('protocol/examples/demo-tensor/definition.json') AS TEXT),'private');
+CREATE TABLE measurements(experiment_id TEXT,id TEXT,version INTEGER,observed_ms INTEGER,payload TEXT,source_id TEXT,PRIMARY KEY(experiment_id,id));
+CREATE INDEX measurements_time ON measurements(experiment_id,observed_ms,id);
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<10001)
+INSERT INTO measurements
+ SELECT 'demo-tensor',printf('m%05d',i),1,1000*i,
+ json_set(CAST(readfile('protocol/examples/demo-tensor/measurement.json') AS TEXT),
+ '$.measurement_id',printf('m%05d',i),'$.observed_at',strftime('%Y-%m-%dT%H:%M:%SZ',i,'unixepoch')),'private' FROM n;
+SQL
+export MV_ADMIN_TOKEN
+MV_ADMIN_TOKEN=$(openssl rand -hex 32)
+MV_BIND=127.0.0.1:0 MV_DATA_DIR="$work" "target/${MV_PROFILE:-release}/mv-server" >"$work/server.log" 2>&1 &
+pid=$!
+for _ in {1..300}; do grep -q 'listening on' "$work/server.log" && break; sleep .1; done
+base=http://$(awk '/listening on/{print $NF;exit}' "$work/server.log")/api/v1
+api() { curl -fsS --max-time 30 -H "Authorization: Bearer $MV_ADMIN_TOKEN" "$base/$1" "${@:2}"; }
+api experiments | jq -e '.experiments[0] | .count==10001 and .latest==10001000'
+path=archives/demo-tensor
+[[ $(api "$path" -s -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 413 ]]
+api "$path?since_ms=10001000" -D "$work/headers" |
+  jq -e '[.measurements[].measurement_id] == ["m10000","m10001"]'
+cursor=$(awk 'tolower($1)=="x-mv-cursor:"{print $2}' "$work/headers" | tr -d '\r')
+[[ $cursor == 10001 ]]
+# A late snapshot wins the predecessor tie by ID, without advancing latest.
+sqlite3 -bail "$db" "INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)
+  SELECT experiment_id,'z',version,observed_ms,json_set(payload,'$.measurement_id','z'),source_id FROM measurements WHERE id='m10000'"
+api "$path?since_ms=10001000&after_seq=$cursor" | jq -e '[.measurements[].measurement_id]==["z"]'
+api exports/demo-tensor -o "$work/all.json"
+jq -e '(.measurements|length)==10002 and .measurements[-2].measurement_id=="z" and (.definitions|length)==1' "$work/all.json"
+! grep -q '"source_id"' "$work/all.json"
+api sources --json "$(jq -nc '{name:"First",url:"http://127.0.0.1:1",token:env.MV_ADMIN_TOKEN}')" >"$work/added"
+id=$(jq -er .id "$work/added")
+api "sources/$id" -X PATCH --json '{"enabled":false}' | jq -e .ok
+api "sources/$id" -X PUT --json '{"name":"Edited","url":"http://127.0.0.1:1"}' | jq -e .ok
+[[ $(api "sources/$id" -X PUT --json '{"name":"Moved","url":"http://127.0.0.1:2"}' -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 409 ]]
+api sources | jq -e '.sources[0] | .name=="Edited" and (.enabled|not) and (has("token")|not)'
+echo 'PASS migration, late snapshots, bounded windows, streaming export and private source edits'

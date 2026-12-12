@@ -1,5 +1,6 @@
 name: Runtime checks
 on:
+  workflow_call:
   push:
     branches: [main]
     paths:
@@ -10,6 +11,9 @@ on:
       - 'renderer/**'
       - 'dashboards/**'
       - 'live/**'
+      - 'scripts/check-recovery.sh'
+      - 'scripts/check-history.sh'
+      - 'scripts/catalog.sh'
       - 'scripts/smoke-telemetry.sh'
       - 'scripts/check-renderer.mjs'
       - '.github/workflows/runtime-check.yml'
@@ -22,8 +26,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --workspace
-      - run: cargo build --release --workspace
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --release --workspace
       - run: bash scripts/smoke-telemetry.sh
+      - run: bash scripts/check-recovery.sh
+      - run: bash scripts/check-history.sh
+      - run: bash scripts/catalog.sh
       - run: node scripts/check-renderer.mjs
       - run: node --input-type=module --check < renderer/renderer.js && node --input-type=module --check < dashboards/gallery.js && node --input-type=module --check < live/app.js
