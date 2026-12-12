@@ -27,3 +27,8 @@ If anonymous pull fails because the package is private, make it public and
 verify the existing tag using a clean Docker configuration. Never move a tag.
 
 See [the runtime and resource record](../../.homestack/README.md).
+
+For an explicitly requested remote release, update `release-version.txt` on
+main to a new numeric version. The image workflow runs the runtime checks and
+isolated OCI preflight before publishing an immutable image, verifies anonymous
+pull, and records the matching Git tag. Ordinary commits do not release images.

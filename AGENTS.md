@@ -22,7 +22,8 @@ repository workflow. No force pushes or history rewrites.
 After image-changing work (server, its dependencies, embedded UI or runtime
 image files), run the isolated HomeStack image preflight and verify the
 checks. Release from clean, pushed main with scripts/tag-image.sh after
-previewing --dry-run. Never overwrite an existing version. Changes only to
+previewing --dry-run, or explicitly update deploy/homestack/release-version.txt
+for a remote release gated by the same runtime checks and OCI preflight. Never overwrite an existing version. Changes only to
 manifests, documentation, tests, tooling or CI do not require a release.
 
 The central server is for a trusted private network with authenticated Pangolin

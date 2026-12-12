@@ -2,13 +2,15 @@ name: HomeStack image
 on:
   push:
     tags: ['machina-visualis-*']
+    branches: [main]
+    paths: ['deploy/homestack/release-version.txt']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: image-${{ github.event_name == 'workflow_dispatch' && github.sha || github.ref_name }}
+  group: image-release
   cancel-in-progress: false
 
 jobs:
@@ -18,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
+      version: ${{ steps.tag.outputs.version }}
       image: ${{ steps.tag.outputs.image }}
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +29,11 @@ jobs:
         run: |
           if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
             version=dev-$GITHUB_SHA
+          elif [[ $GITHUB_REF == refs/heads/main ]]; then
+            version=$(cat deploy/homestack/release-version.txt)
+            [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            git ls-remote --exit-code --tags origin "refs/tags/machina-visualis-$version" && { echo "Release tag already exists" >&2; exit 1; }
+            [[ $? == 2 ]]
           else
             [[ $GITHUB_REF_NAME =~ ^machina-visualis-((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]
             version=${BASH_REMATCH[1]}
@@ -56,7 +64,7 @@ jobs:
     needs: [checks, image]
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     env:
       IMAGE: ${{ needs.image.outputs.image }}
@@ -84,3 +92,10 @@ jobs:
           DOCKER_CONFIG=$(mktemp -d)
           docker manifest inspect "$IMAGE" | jq -e '.schemaVersion==2 and .config and .layers and (has("manifests")|not)'
           docker pull --platform linux/amd64 "$IMAGE"
+      - name: Record the verified release tag
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.image.outputs.version }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/machina-visualis-$VERSION" -f sha="$GITHUB_SHA"

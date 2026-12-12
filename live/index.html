@@ -1,58 +1,160 @@
 <!doctype html>
 <html lang="en" data-tm-theme="light">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machina Visualis — Live</title>
 <link rel="stylesheet" href="./vendor/the-mechanics/fonts.css">
 <link rel="stylesheet" href="./vendor/the-mechanics/the-mechanics.css">
 <link rel="stylesheet" href="./renderer/renderer.css">
 <style>
-.controls {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-block:var(--tm-space-3)}
-.controls > * {min-width:0;max-width:100%}
-.controls > select.tm-select {width:auto}
-#experiments {flex:1 1 16rem}
-@media (max-width:36rem) {#theme {max-width:6rem} .controls {gap:var(--tm-space-2)} .controls label[for=theme] {position:absolute;clip-path:inset(100%)}}
-.controls strong,.grow {flex:1 1 auto; overflow-wrap:anywhere}
-.controls .tm-field {min-width:min(100%,14rem)}
-#sources {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:var(--tm-space-3)}
-#sources article {overflow-wrap:anywhere;min-width:0}
-#sources article[data-disabled] {color:var(--tm-text-2)}
-#message {min-height:1.6em}
-summary {cursor:pointer}
 [hidden] {display:none!important}
+.mv-shell {min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
+.mv-top {background:var(--tm-chrome);border-bottom:1px solid var(--tm-line-2);display:flex;align-items:center;justify-content:space-between;gap:var(--tm-space-4);padding:var(--tm-space-3) var(--tm-space-5)}
+.mv-brand {display:flex;align-items:center;gap:var(--tm-space-3);min-width:0}
+.mv-brandmark {display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--tm-ink);font:600 var(--tm-text-lg)/1 var(--tm-font-mono);flex:none}
+.mv-brand strong {font-size:var(--tm-text-lg);display:block}
+.mv-brand small {display:block;color:var(--tm-text-2);font-size:var(--tm-text-xs)}
+.mv-top-actions {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap}
+.mv-top-actions .tm-select {width:auto}
+.mv-workspace {display:grid;grid-template-columns:13rem minmax(0,1fr);min-width:0}
+.mv-sidebar {background:var(--tm-chrome);border-right:1px solid var(--tm-line-2);padding:var(--tm-space-5) var(--tm-space-3);display:flex;flex-direction:column;gap:var(--tm-space-4)}
+.mv-nav {display:grid;gap:var(--tm-space-1)}
+.mv-nav a {display:flex;align-items:center;gap:var(--tm-space-2);padding:var(--tm-space-3);text-decoration:none;color:var(--tm-text);border:1px solid transparent;font-size:var(--tm-text-md);font-weight:500;min-width:0}
+.mv-nav a:hover {background:var(--tm-hover)}
+.mv-nav a[aria-current=page] {background:var(--tm-select-bg);border-color:var(--tm-select-line)}
+.mv-nav svg {width:18px;height:18px;flex:none}
+.mv-nav-count {margin-left:auto;font:var(--tm-text-xs)/1 var(--tm-font-mono);color:var(--tm-text-2)}
+.mv-side-note {margin-top:auto;color:var(--tm-text-3);font-size:var(--tm-text-xs);border-top:1px solid var(--tm-line-3);padding:var(--tm-space-3);line-height:1.6}
+.mv-main {width:100%;max-width:112rem;margin-inline:auto;min-width:0;padding:clamp(1rem,2vw,2rem)}
+.mv-page-head {display:flex;align-items:flex-start;justify-content:space-between;gap:var(--tm-space-4);flex-wrap:wrap;margin-bottom:var(--tm-space-5)}
+.mv-page-head h1 {margin:0 0 var(--tm-space-1);font-size:var(--tm-text-3xl);font-weight:600;letter-spacing:var(--tm-tracking-tight)}
+.mv-page-head p {margin:0;color:var(--tm-text-2);font-size:var(--tm-text-md);max-width:65ch}
+.mv-kpis {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tm-space-3);margin-bottom:var(--tm-space-5)}
+.mv-kpis .tm-panel {padding:var(--tm-space-4)}
+.mv-kpi-value {display:block;font:600 var(--tm-text-3xl)/1.25 var(--tm-font-numeric);margin-block:var(--tm-space-2) var(--tm-space-1);overflow-wrap:anywhere}
+.mv-kpis small {color:var(--tm-text-2)}
+.mv-controls {display:flex;align-items:end;gap:var(--tm-space-3);flex-wrap:wrap}
+.mv-controls > * {min-width:0;max-width:100%}
+.mv-controls .tm-select {width:auto}
+.mv-controls .tm-field {min-width:0}
+.mv-selection {flex:1 1 16rem;max-width:36rem}
+.mv-selection .tm-select {width:100%}
+.mv-empty {padding:clamp(2rem,6vw,5rem) var(--tm-space-4);text-align:center;display:grid;justify-items:center;gap:var(--tm-space-3)}
+.mv-empty svg {width:48px;height:48px;color:var(--tm-text-3)}
+.mv-empty h2 {margin:0;font-size:var(--tm-text-xl)}
+.mv-empty p {max-width:48ch;color:var(--tm-text-2);margin:0;line-height:1.6}
+.mv-section-head {display:flex;align-items:center;justify-content:space-between;gap:var(--tm-space-3);flex-wrap:wrap}
+.mv-section-head h2 {margin:0;font-size:var(--tm-text-lg)}
+.mv-search {width:min(100%,22rem)}
+.mv-source-layout {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--tm-space-4);align-items:start}
+.mv-source-layout:has(#source-editor:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(17rem,25rem)}
+#source-form {display:grid;gap:var(--tm-space-4)}
+#source-form .tm-input {width:100%}
+#source-form .tm-field__hint {display:block}
+.mv-source-list {display:grid;gap:var(--tm-space-3)}
+.mv-source-list article {min-width:0;overflow-wrap:anywhere}
+.mv-source-list article[data-disabled] {color:var(--tm-text-2)}
+.mv-source-list .tm-panel__head {display:flex;align-items:center;justify-content:space-between;gap:var(--tm-space-3);flex-wrap:wrap}
+.mv-source-url {font-family:var(--tm-font-mono);font-size:var(--tm-text-xs);margin-bottom:var(--tm-space-2)}
+.mv-source-status {color:var(--tm-text-2);margin-bottom:var(--tm-space-3)}
+.mv-source-status[data-error] {color:var(--tm-danger)}
+.mv-table {overflow:auto}
+.mv-table td:first-child {min-width:12rem}
+.mv-table td {vertical-align:middle}
+.mv-table td:last-child {text-align:right}
+.mv-experiment-id {display:block;font:var(--tm-text-xs)/1.5 var(--tm-font-mono);color:var(--tm-text-2)}
+#message {min-width:0;overflow-wrap:anywhere;color:var(--tm-text-2);font-size:var(--tm-text-xs);margin:0}
+#message[data-error] {color:var(--tm-danger);font-size:var(--tm-text-sm);padding:var(--tm-space-3);background:var(--tm-danger-soft);border:1px solid var(--tm-danger-line);margin-bottom:var(--tm-space-4)}
+.mv-sync {white-space:nowrap}
+@media(max-width:900px) {
+  .mv-workspace {grid-template-columns:minmax(0,1fr)}
+  .mv-sidebar {padding:var(--tm-space-2) var(--tm-space-3);border-right:0;border-bottom:1px solid var(--tm-line-2)}
+  .mv-nav {display:flex;flex-wrap:wrap}
+  .mv-nav a {flex:1 1 auto;justify-content:center;padding:var(--tm-space-2)}
+  .mv-nav-count {margin-left:0}
+  .mv-side-note,.mv-sidebar > .tm-label {display:none}
+  .mv-source-layout:has(#source-editor:not([hidden])) {grid-template-columns:minmax(0,1fr)}
+  #source-editor {grid-row:1}
+}
+@media(max-width:520px) {
+  .mv-top {padding:var(--tm-space-3);gap:var(--tm-space-2)}
+  .mv-brand small,.mv-top-actions label {display:none}
+  .mv-brand strong {font-size:var(--tm-text-md)}
+  .mv-brandmark {width:28px;height:28px;font-size:var(--tm-text-sm)}
+  .mv-kpis {gap:var(--tm-space-2)}
+  .mv-kpis .tm-panel {padding:var(--tm-space-2)}
+  .mv-kpi-value {font-size:var(--tm-text-xl)}
+  .mv-kpis small {display:none}
+  .mv-nav a {font-size:var(--tm-text-sm)}
+  .mv-nav svg {display:none}
+  .mv-page-head h1 {font-size:var(--tm-text-2xl)}
+  .mv-selection {flex-basis:100%}
+}
 </style>
 <script src="./renderer/vendor/echarts.min.js"></script>
 </head>
-<body class="tm-root"><main class="mv-root">
-<nav class="controls" aria-label="Dashboard controls">
-  <strong>Machina Visualis</strong>
-  <label for="theme" class="tm-label">Theme</label>
-  <select id="theme" class="tm-select"><option value="light">Light</option><option value="dark">Dark</option><option value="coffee">Coffee</option></select>
-</nav>
-<p id="message" class="tm-meta" role="status"></p>
-<div id="session">
-  <details id="settings">
-    <summary class="tm-label" id="source-summary">Sources</summary>
-    <form id="source-form" class="controls" novalidate>
-      <label class="tm-field"><span class="tm-label">Name</span><input class="tm-input" name="name" required maxlength="128"></label>
-      <label class="tm-field grow"><span class="tm-label">Source URL</span><input class="tm-input" name="url" type="url" placeholder="http://host:8790" required></label>
-      <label class="tm-field grow"><span class="tm-label">Source token</span><input class="tm-input" name="token" type="password" autocomplete="new-password" required minlength="32" maxlength="256"></label>
-      <button id="submit" class="tm-btn">Add source</button>
-      <button id="cancel" class="tm-btn tm-btn--ghost" type="button" hidden>Cancel</button>
-    </form>
-    <div id="sources"></div>
-  </details>
-  <div class="controls">
-    <label class="tm-label" for="experiments">Experiment</label>
-    <select class="tm-select grow" id="experiments"></select>
-    <label class="tm-label" for="range">Window</label>
-    <select class="tm-select" id="range">
-      <option value="15">15 minutes</option><option value="60">1 hour</option>
-      <option value="360" selected>6 hours</option><option value="1440">24 hours</option><option value="0">All</option>
-    </select>
-    <button class="tm-btn" id="refresh" type="button">Refresh</button>
-    <button class="tm-btn tm-btn--ghost" id="export" type="button" disabled>Download archive</button>
-  </div>
-  <div id="dashboard"></div>
+<body class="tm-root">
+<div class="mv-shell">
+<header class="mv-top">
+  <div class="mv-brand"><span class="mv-brandmark" aria-hidden="true">MV</span><div><strong>Machina Visualis</strong><small>Research telemetry</small></div></div>
+  <div class="mv-top-actions"><label for="theme" class="tm-label">Theme</label><select id="theme" class="tm-select" aria-label="Theme"><option value="light">Light</option><option value="dark">Dark</option><option value="coffee">Coffee</option></select></div>
+</header>
+<div class="mv-workspace">
+  <aside class="mv-sidebar">
+    <span class="tm-label">Workspace</span>
+    <nav class="mv-nav" aria-label="Workspace">
+      <a href="#dashboard" data-view="dashboard" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a>
+      <a href="#experiments" data-view="experiments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3h6M10 3v7L4 20h16l-6-10V3M7 15h10"/></svg>Experiments<span class="mv-nav-count" id="nav-experiments">—</span></a>
+      <a href="#sources" data-view="sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="7"/><rect x="3" y="14" width="18" height="7"/><path d="M6 6.5h2M6 17.5h2M12 6.5h6M12 17.5h6"/></svg>Sources<span class="mv-nav-count" id="nav-sources">—</span></a>
+    </nav>
+    <div class="mv-side-note">Private research workspace<br>Live data · local archive</div>
+  </aside>
+  <main class="mv-main" id="main">
+    <p id="message" role="status" aria-live="polite"></p>
+    <section id="page-dashboard" aria-labelledby="dashboard-title">
+      <header class="mv-page-head"><div><h1 id="dashboard-title">Dashboard</h1><p>Monitor experiments and inspect their recorded measurements.</p></div><button id="refresh" class="tm-btn" type="button">Refresh</button></header>
+      <div class="mv-kpis" aria-label="Workspace statistics">
+        <article class="tm-panel"><span class="tm-label">Experiments</span><strong class="mv-kpi-value" id="kpi-experiments">—</strong><small>Registered experiments</small></article>
+        <article class="tm-panel"><span class="tm-label">Measurements</span><strong class="mv-kpi-value" id="kpi-measurements">—</strong><small>Stored in the archive</small></article>
+        <article class="tm-panel"><span class="tm-label">Sources</span><strong class="mv-kpi-value" id="kpi-sources">—</strong><small id="kpi-source-note">Synchronization status</small></article>
+      </div>
+      <section id="dashboard-empty" class="tm-panel mv-empty" hidden>
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5v38h38M10 32l10-11 8 5 13-16" stroke-dasharray="4 3"/><circle cx="20" cy="21" r="2"/><circle cx="28" cy="26" r="2"/><circle cx="41" cy="10" r="2"/></svg>
+        <h2 id="dashboard-empty-title">No experiments yet</h2><p id="dashboard-empty-note"></p><button class="tm-btn tm-btn--primary" id="empty-source" type="button">Connect a source</button>
+      </section>
+      <section id="dashboard-data" hidden>
+        <div class="tm-panel"><div class="tm-panel__body mv-controls">
+          <label class="tm-field mv-selection"><span class="tm-label">Experiment</span><select id="experiments" class="tm-select"></select></label>
+          <label class="tm-field"><span class="tm-label">Window</span><select id="range" class="tm-select"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="360" selected>6 hours</option><option value="1440">24 hours</option><option value="0">All</option></select></label>
+          <button id="export" class="tm-btn" type="button" disabled>Download archive</button>
+        </div></div>
+        <div id="dashboard"></div>
+      </section>
+    </section>
+    <section id="page-experiments" aria-labelledby="experiments-title" hidden>
+      <header class="mv-page-head"><div><h1 id="experiments-title">Experiments</h1><p>Browse collected experiments and open their dashboards. Archived results remain available when a source is removed.</p></div></header>
+      <section class="tm-panel"><div class="tm-panel__head mv-section-head"><h2>Experiment archive <span id="experiment-count" class="tm-meta"></span></h2><input id="experiment-search" type="search" class="tm-input mv-search" placeholder="Search experiments" aria-label="Search experiments"></div>
+      <div id="experiment-table-wrap" class="mv-table" hidden><table class="tm-table"><thead><tr><th>Experiment</th><th class="tm-col-num">Measurements</th><th>Last observation</th><th>Definition</th><th><span class="tm-meta">Action</span></th></tr></thead><tbody id="experiment-list"></tbody></table></div>
+      <div id="experiment-empty" class="mv-empty" hidden><h2 id="experiment-empty-title">No experiments yet</h2><p id="experiment-empty-note">Collected definitions and measurements will appear here.</p><a class="tm-btn" href="#sources">View sources</a></div>
+      </section>
+    </section>
+    <section id="page-sources" aria-labelledby="sources-title" hidden>
+      <header class="mv-page-head"><div><h1 id="sources-title">Sources</h1><p>Manage collection endpoints on your compute hosts. Source credentials are never returned by the server.</p></div><button id="new-source" class="tm-btn tm-btn--primary" type="button">Add source</button></header>
+      <div class="mv-source-layout">
+        <div><div id="sources" class="mv-source-list"></div><section id="sources-empty" class="tm-panel mv-empty" hidden><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="8" width="36" height="13"/><rect x="6" y="27" width="36" height="13"/><path d="M11 14h4M11 33h4M21 14h14M21 33h14"/></svg><h2>No sources registered</h2><p>Run mv-source on a compute host, then register its reachable URL and transport token here.</p><button id="empty-add-source" type="button" class="tm-btn">Add your first source</button></section></div>
+        <section id="source-editor" class="tm-panel" hidden><div class="tm-panel__head"><h2 id="source-editor-title" class="tm-panel__title">Add source</h2></div><div class="tm-panel__body">
+          <form id="source-form">
+            <label class="tm-field"><span class="tm-label">Name</span><input class="tm-input" name="name" required maxlength="128" placeholder="Compute host"></label>
+            <label class="tm-field"><span class="tm-label">Source URL</span><input class="tm-input" name="url" type="url" placeholder="http://host:8790" required><small class="tm-field__hint">HTTP(S) origin of the mv-source daemon.</small></label>
+            <label class="tm-field"><span class="tm-label">Source token</span><input class="tm-input" name="token" type="password" autocomplete="new-password" required minlength="32" maxlength="256"><small class="tm-field__hint">Transport credential of the source daemon, not a user login.</small></label>
+            <div class="mv-controls"><button id="submit" class="tm-btn tm-btn--primary">Add source</button><button id="cancel" class="tm-btn tm-btn--ghost" type="button">Cancel</button></div>
+          </form>
+        </div></section>
+      </div>
+    </section>
+  </main>
 </div>
-</main><script type="module" src="./live/app.js"></script></body></html>
+</div>
+<script type="module" src="./live/app.js"></script>
+</body></html>

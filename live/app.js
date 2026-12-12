@@ -4,15 +4,72 @@ import {confirmDialog,validateInline,toast,setFieldError} from '../vendor/the-me
 const $ = id => document.getElementById(id);
 const form = $('source-form'), select = $('experiments'), dashboard = $('dashboard');
 const sizes = new WeakMap();
-let view, refreshRequest;
+let view, refreshRequest, currentPage, experimentItems = [], sourceItems = [], selectedId = '', pendingSelection = '', sourceSignature = '', loaded = false;
+const number = new Intl.NumberFormat();
+const pages = ['dashboard','experiments','sources'];
 try {
   const theme = localStorage.getItem('tm-theme');
   if (['light','dark','coffee'].includes(theme)) $('theme').value = theme;
 } catch {}
 document.documentElement.dataset.tmTheme = $('theme').value;
 
-function message(text) { $('message').textContent = text; }
-function report(error) { if (error.name !== 'AbortError') message(error.message); }
+function message(text, error = false) {
+  $('message').textContent = text;
+  $('message').toggleAttribute('data-error',error);
+}
+function report(error) { if (error.name !== 'AbortError') message(error.message,true); }
+function showPage() {
+  const page = location.hash.slice(1);
+  const next = pages.includes(page) ? page : 'dashboard';
+  if (currentPage === next) return;
+  currentPage = next;
+  for (const name of pages) $('page-' + name).hidden = name !== next;
+  for (const link of document.querySelectorAll('[data-view]')) {
+    if (link.dataset.view === next) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  document.title = next[0].toUpperCase() + next.slice(1) + ' — Machina Visualis';
+  if (next === 'dashboard') { resetView(); refresh(true); }
+}
+function openExperiment(id) {
+  pendingSelection = id;
+  if (currentPage === 'dashboard') refresh(true);
+  else location.hash = 'dashboard';
+}
+function updateOverview() {
+  const enabled = sourceItems.filter(s => s.enabled);
+  const errors = enabled.filter(s => s.last_error).length;
+  $('nav-experiments').textContent = $('kpi-experiments').textContent = number.format(experimentItems.length);
+  $('kpi-measurements').textContent = number.format(experimentItems.reduce((sum,e) => sum + e.count,0));
+  $('nav-sources').textContent = $('kpi-sources').textContent = number.format(sourceItems.length);
+  $('kpi-source-note').textContent = errors ? errors + ' sync errors' : enabled.length + ' enabled';
+  $('dashboard-empty').hidden = experimentItems.length > 0;
+  $('dashboard-data').hidden = experimentItems.length === 0;
+  $('dashboard-empty-title').textContent = sourceItems.length ? 'Waiting for experiment data' : 'Connect your first source';
+  $('dashboard-empty-note').textContent = sourceItems.length ? 'Measurements will appear after a source publishes its first experiment definition and the collector synchronizes.' : 'Register a source on a compute host to collect experiment definitions and measurements automatically.';
+  $('empty-source').textContent = sourceItems.length ? 'View sources' : 'Connect a source';
+}
+function renderExperiments() {
+  const query = $('experiment-search').value.trim().toLowerCase();
+  const items = experimentItems.filter(e => (e.title + ' ' + e.id).toLowerCase().includes(query));
+  $('experiment-count').textContent = number.format(items.length) + ' / ' + number.format(experimentItems.length);
+  $('experiment-table-wrap').hidden = !items.length;
+  $('experiment-empty').hidden = !!items.length;
+  $('experiment-empty-title').textContent = query ? 'No matching experiments' : 'No experiments yet';
+  $('experiment-empty-note').textContent = query ? 'Try another experiment title or identifier.' : 'Collected definitions and measurements will appear here.';
+  $('experiment-list').replaceChildren(...items.map(e => {
+    const row = document.createElement('tr');
+    const title = document.createElement('td');
+    title.append(el('strong',e.title),el('span',e.id,'mv-experiment-id'));
+    const count = el('td',number.format(e.count),'tm-num');
+    const latest = el('td',e.latest === null ? '—' : new Date(e.latest).toLocaleString());
+    const version = el('td','v' + e.version);
+    const controls = document.createElement('td');
+    controls.append(action('Open dashboard',() => openExperiment(e.id)));
+    row.append(title,count,latest,version,controls);
+    return row;
+  }));
+}
 function el(tag, text, cls = '') {
   const node = document.createElement(tag);
   node.className = cls;
@@ -36,8 +93,10 @@ function resetView() {
   view = null;
   clearArchive(dashboard);
 }
-function edit(source) {
+function edit(source, open = true) {
   form.reset();
+  $('source-editor').hidden = !open;
+  $('source-editor-title').textContent = source ? 'Edit source' : 'Add source';
   for (const field of form.querySelectorAll('input')) setFieldError(field,'');
   form.dataset.id = source?.id || '';
   form.elements.name.value = source?.name || '';
@@ -45,8 +104,7 @@ function edit(source) {
   form.elements.token.required = !source;
   form.elements.token.placeholder = source ? 'Required for a new URL' : '';
   $('submit').textContent = source ? 'Save changes' : 'Add source';
-  $('cancel').hidden = !source;
-  if (source) form.elements.name.focus();
+  if (open) form.elements.name.focus();
 }
 function action(label, fn) {
   const button = el('button',label,'tm-btn tm-btn--ghost tm-btn--sm');
@@ -58,24 +116,28 @@ function action(label, fn) {
 }
 async function mutate(id, method, data) {
   await request('sources' + (id ? '/' + id : ''),method,data);
-  if (form.dataset.id === id) edit();
+  if (method === 'POST' || (form.dataset.id === id && (method === 'PUT' || method === 'DELETE'))) edit(undefined,false);
   toast({title: method === 'DELETE' ? 'Source removed' : 'Source saved',timeout:4000});
   await refresh();
 }
 function sources(items) {
-  const errors = items.filter(s => s.enabled && s.last_error).length;
-  $('source-summary').textContent = 'Sources (' + items.length + ')' + (errors ? ' · ' + errors + ' sync errors' : '');
-  if (!items.length && !select.value) $('settings').open = true;
+  $('sources-empty').hidden = !!items.length;
+  const signature = JSON.stringify(items);
+  if (signature === sourceSignature) return;
+  sourceSignature = signature;
   $('sources').replaceChildren(...items.map(source => {
     const {id,name,url,enabled,last_error,last_success} = source;
     const panel = el('article','','tm-panel');
     panel.toggleAttribute('data-disabled',!enabled);
     const head = el('header','','tm-panel__head');
-    head.append(el('strong',name,'tm-panel__title'));
+    const state = !enabled ? ['Disabled','disabled'] : last_error ? ['Sync error','danger'] : last_success ? ['Synced','success'] : ['Waiting','pending'];
+    head.append(el('strong',name,'tm-panel__title'),el('span',state[0],'tm-badge tm-badge--' + state[1]));
     const body = el('div','','tm-panel__body');
     const status = last_success ? 'Last sync ' + new Date(last_success).toLocaleString() : 'Waiting for first sync';
-    body.append(el('div',url),el('div',enabled ? last_error || status : 'Disabled','tm-meta'));
-    const actions = el('div','','controls');
+    const detail = el('div',enabled ? last_error || status : 'Collection paused','mv-source-status');
+    detail.toggleAttribute('data-error',!!(enabled && last_error));
+    body.append(el('div',url,'mv-source-url'),detail);
+    const actions = el('div','','mv-controls');
     actions.append(action('Edit',() => edit(source)),
       action(enabled ? 'Disable' : 'Enable',() => mutate(id,'PATCH',{enabled:!enabled})),
       action('Remove',async () => {
@@ -123,15 +185,28 @@ async function refresh(force = false) {
   try {
     const [s,e] = await Promise.all(['sources','experiments'].map(async path => (await get(path)).json()));
     signal.throwIfAborted();
-    sources(s.sources);
-    const previous = select.value;
-    select.replaceChildren(...e.experiments.map(x => new Option(x.title + ' · ' + x.count + ' samples',x.id)));
+    sourceItems = s.sources;
+    const nextExperiments = e.experiments;
+    const changed = !loaded || JSON.stringify(experimentItems) !== JSON.stringify(nextExperiments);
+    experimentItems = nextExperiments;
+    loaded = true;
+    sources(sourceItems);
+    updateOverview();
+    if (changed) renderExperiments();
+    const previous = pendingSelection || selectedId || select.value;
+    pendingSelection = '';
+    if (changed) select.replaceChildren(...e.experiments.map(x => new Option(x.title + ' · ' + number.format(x.count) + ' samples',x.id)));
     if (e.experiments.some(x => x.id === previous)) select.value = previous;
     const selected = e.experiments.find(x => x.id === select.value);
+    selectedId = selected?.id || '';
     $('export').disabled = !selected;
+    if (currentPage !== 'dashboard') {
+      message('Last checked ' + new Date().toLocaleTimeString());
+      return;
+    }
     if (!selected) {
       resetView();
-      message('No experiments yet. Register a source or wait for synchronization.');
+      message('Last checked ' + new Date().toLocaleTimeString());
       return;
     }
     const {id,latest,version,count} = selected, span = Number($('range').value);
@@ -155,20 +230,31 @@ async function refresh(force = false) {
 }
 
 validateInline(form);
-$('cancel').onclick = () => edit();
+$('cancel').onclick = () => { edit(undefined,false); $('new-source').focus(); };
+$('new-source').onclick = $('empty-add-source').onclick = () => edit();
+$('empty-source').onclick = () => {
+  location.hash = 'sources';
+  showPage();
+  if (!sourceItems.length) edit();
+};
+$('experiment-search').oninput = renderExperiments;
+window.addEventListener('hashchange',showPage);
 $('refresh').onclick = () => refresh(true);
-select.onchange = $('range').onchange = () => { resetView(); refresh(true); };
+select.onchange = () => { selectedId = select.value; resetView(); refresh(true); };
+$('range').onchange = () => { resetView(); refresh(true); };
 $('theme').onchange = () => {
   document.documentElement.dataset.tmTheme = $('theme').value;
   try { localStorage.setItem('tm-theme',$('theme').value); } catch {}
-  if (view) renderArchive(dashboard,view.archive,{sinceMs:view.since});
+  if (view && currentPage === 'dashboard') renderArchive(dashboard,view.archive,{sinceMs:view.since});
 };
 form.onsubmit = async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(form));
   if (!data.token) delete data.token;
+  $('submit').disabled = true;
   try { await mutate(form.dataset.id || '',form.dataset.id ? 'PUT' : 'POST',data); }
   catch (error) { report(error); }
+  finally { $('submit').disabled = false; }
 };
 $('export').onclick = async () => {
   const id = select.value;
@@ -183,5 +269,6 @@ $('export').onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(url),60000);
   } catch (error) { report(error); }
 };
-refresh();
+showPage();
+if (currentPage !== 'dashboard') refresh();
 setInterval(() => { if (!document.hidden && !refreshRequest) refresh(); },30000);
