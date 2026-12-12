@@ -15,6 +15,9 @@ uses the same definitions, measurements and browser renderer.
   pending/<measurement_id>.json
 ```
 
+Use UTF-8 JSON with unique object keys. Each definition or measurement is at
+most 1 MiB, both on disk and when serialized for transport. Give temporary files
+a suffix other than .json so the daemon cannot discover them prematurely.
 Identifiers match ASCII letters, digits, hyphens and underscores (1–80 chars).
 Experiment IDs and measurement IDs must be globally unique in their respective
 scopes (UUIDs recommended). Never reuse an ID on restart. The directory ID must
@@ -38,7 +41,8 @@ additional cross-reference and semantic constraints.
 * Versions are positive, monotonically increasing integers. A measurement points
   to its exact definition version. Never replace a definition under the same
   version. A version change may alter layout without changing data.
-* Dataset and dimension IDs are unique in their scope. Dataset IDs and dimension
+* Dataset and dimension IDs are unique in their scope. The names
+  `__proto__`, `prototype`, and `constructor` are reserved for these IDs. Dataset IDs and dimension
   semantics are immutable across versions; add new IDs if units, meaning, type,
   or history mode change. New dimensions require a new dataset ID in v1.
   Earlier compatible data remains available to a new layout.
@@ -52,11 +56,15 @@ additional cross-reference and semantic constraints.
   Discrete vs continuous describes the mathematical domain, not an automatic
   interpolation rule. Exact large integers/decimals must use strings; publish
   a separate explicitly approximate numeric dimension for plotting if needed.
+  Numeric dimensions accept display-only `precision` (0–15 digits after the
+  decimal point) and `notation` (standard or scientific). Neither changes
+  validation, stored data or scientific calculations.
 * History mode append accumulates rows in timestamp/measurement order; snapshot
   replaces the dataset as a whole when present in a newer measurement, including
   an empty array. Omission is not deletion. Thus distributions, graphs and
   matrices need not accumulate obsolete states. The renderer uses the newest
-  snapshot at the selected time cutoff.
+  snapshot at the selected time cutoff. Order by UTC epoch millisecond,
+  then by ASCII measurement ID for ties.
 * A chart widget has dataset IDs in its datasets array. The renderer injects
   ECharts dataset objects in this order; series.datasetIndex and encode refer
   to their dimensions. No source data or dataset property inside option.
@@ -64,7 +72,10 @@ additional cross-reference and semantic constraints.
   step, log, visualMap, markLine, etc.) are used; no function strings, custom
   renderItem, HTML tooltips, arbitrary URLs or code. The platform owns theme,
   sizing, tooltip safety, zoom controls and responsive layout. Definitions
-  are data, never executable code.
+  are data, never executable code. Bind extra tooltip dimensions using
+  series.encode.tooltip. Do not supply tooltip components, dataZoom, media,
+  baseOption or options. Use field and reduce only on KPI widgets and option
+  only on charts.
 * KPI widgets select a dimension of a dataset and a reduction (last/min/max/sum).
   Table widgets display their dataset. Section and panel arrays define order;
   panel columns is the preferred desktop count, reduced responsively.
@@ -72,6 +83,15 @@ additional cross-reference and semantic constraints.
 * The platform validates cross-references, type/range/quantization constraints,
   compatibility, chart dataset bindings and supported ECharts options in addition
   to JSON Schema. Do not infer arbitrary units or clamp invalid data.
+
+Check files offline from the workspace before enabling the source. These
+commands reject ambiguous JSON, check references and semantics, and report
+failure with nonzero exit status. Check filename/ID correspondence separately.
+
+```sh
+cargo run --locked -p mv-protocol -- protocol/examples/demo-tensor/{definition,measurement}.json
+cargo run --locked -p mv-protocol -- dashboards/demo-tensor/archive.json
+```
 
 ## Source API (v1)
 
@@ -83,16 +103,22 @@ the spool path and listener; it is not embedded in experiment files.
 | Method and path | Response |
 | --- | --- |
 | GET /health | 200 when source can access its spool |
-| GET /api/v1/experiments | {experiments:[{id,versions:[1,2]}]} |
+| GET /api/v1/experiments | {experiments:[{id,versions:[1,2]}],rejected:0} |
 | GET /api/v1/experiments/{id}/definitions/{version} | exact definition |
-| GET /api/v1/experiments/{id}/measurements?limit=100 | {measurements:[...]} |
+| GET /api/v1/experiments/{id}/measurements?limit=100 | {measurements:[...],rejected:0,next_after:null} |
 | POST /api/v1/experiments/{id}/ack | request {ids:[...]}; response {acknowledged:[...]} |
 
-Limit is 1–1000; bound response bytes and reject oversized individual files with
-an explicit error. The source lists only published regular JSON files; reject
-symlinks, invalid identifiers and path traversal. Invalid/unreadable files are
-reported, never silently deleted. No inotify, offsets, append or database are
-required at the source. Reading does not change anything.
+Limit is 1–1000 candidate names per page, default 100. The response is at
+most 16 MiB. Continue with `?limit=100&after=<next_after>` whenever next_after
+is non-null, **even on an empty page**. This is the last examined measurement
+ID, exclusive, in ASCII order. It lives only for this sweep. Each subsequent
+poll starts from the beginning, including any late publications. No file
+index, persistent cursor or spool metadata is stored.
+
+The source counts invalid names and unreadable, malformed, oversized or
+identity-mismatched files in rejected, logs diagnostic details and leaves them
+in place. It rejects symlinks, invalid identifiers and path traversal. A GET
+never mutates the spool. Inventory reports rejected entries separately.
 ACK is idempotent: already absent IDs are acknowledged as absent/removed.
 Only exact requested IDs in that experiment's pending directory may be deleted.
 A partial failure must not report failed deletions as successful. Return errors
@@ -102,6 +128,9 @@ and retry; unknown IDs are harmless because producers never reuse them.
 
 Poll registered source URLs independently. Discover definitions first; validate
 and persist them. Download bounded batches; validate against the exact definition.
+Recheck every version even for a known source. If a version conflicts or is
+unavailable, retain its measurements while importing other verified versions.
+Validate each measurement independently. Never acknowledge a rejected item.
 Commit definitions and measurements to SQLite with UNIQUE(experiment_id,
 measurement_id). Retried identical payloads are successful; a reused ID with
 different content is an error, never ACK it. Only after durable SQLite commit
@@ -121,7 +150,13 @@ GET /api/v1/archives/{experiment_id} in a live deployment (optional since_ms and
 limit 1–10000). A window includes the original predecessor measurement for
 each snapshot dataset when available; the renderer omits predecessor append
 rows. An unwindowed request is the complete archive, subject to explicit
-response limits. Never silently truncate an export. Browser renderer receives the
+response limits. The X-MV-Cursor header identifies the latest SQLite arrival in
+the read snapshot. Supply its value as after_seq on the next request for new
+arrivals, including late observations. Merge by ID and re-sort by observation
+time. Reset the cursor and request a full window when broadening the interval.
+Definitions are always returned. GET /api/v1/exports/{experiment_id} streams
+the entire archive from a consistent read transaction. Discard interrupted or
+invalid JSON downloads. Never silently truncate an export. Browser renderer receives the
 archive and chooses the latest definition; historic compatible datasets are
 collected across versions. Static archives can be exported explicitly, reviewed,
 redacted, and published on Pages. Never publish source URLs, tokens, private
