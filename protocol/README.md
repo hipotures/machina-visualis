@@ -109,7 +109,7 @@ the spool path and listener; it is not embedded in experiment files.
 | POST /api/v1/experiments/{id}/ack | request {ids:[...]}; response {acknowledged:[...]} |
 
 Limit is 1–1000 candidate names per page, default 100. The response is at
-most 16 MiB. Continue with `?limit=100&after=<next_after>` whenever next_after
+most 16 MiB. The bundled daemon pages at 2 MiB. Continue with `?limit=100&after=<next_after>` whenever next_after
 is non-null, **even on an empty page**. This is the last examined measurement
 ID, exclusive, in ASCII order. It lives only for this sweep. Each subsequent
 poll starts from the beginning, including any late publications. No file
