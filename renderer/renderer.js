@@ -137,7 +137,7 @@ export function chartPresentation(width,height,option,timeSpan=0,magnitudes={}) 
     delete result.grid.containLabel;
     if(xTime)result.dataZoom=[
       {type:'inside',filterMode:'none',disabled:narrow,zoomOnMouseWheel:'ctrl',moveOnMouseWheel:false,moveOnMouseMove:false,preventDefaultMouseMove:false},
-      {type:'slider',filterMode:'none',bottom:6,height:18,showDetail:false,brushSelect:false,showDataShadow:false}
+      {type:'slider',filterMode:'none',bottom:6,height:18,showDetail:false,brushSelect:true,showDataShadow:false}
     ];
   }
   return result;
@@ -233,9 +233,11 @@ function chartWidget(host,widget,model,theme) {
     textStyle:theme.text,backgroundColor:theme.css('surface'),borderColor:theme.css('ink'),borderWidth:2,
     axisPointer:{type:'line',lineStyle:{color:theme.css('chart-axis')}}};
 
-  const chart=echarts.init(host,null,{renderer:'svg'});
+  const points=datasets.reduce((total,d)=>total+model.rows.get(d.id).length,0);
+  const chart=echarts.init(host,null,{renderer:points>3000?'canvas':'svg'});
   let span=0, cursor=-1, data=[], width=host.clientWidth, height=host.clientHeight;
   let magnitudes={};
+  let lastRows=[];
   const presentation=()=>{
     const result=chartPresentation(width,height,option,span,magnitudes);
     if(result.dataZoom)Object.assign(result.dataZoom[1],{
@@ -245,9 +247,11 @@ function chartWidget(host,widget,model,theme) {
     return result;
   };
   const update=next=>{
+    const rows=datasets.map(d=>next.rows.get(d.id));
+    if(lastRows.length&&rows.every((r,i)=>r.length===lastRows[i].length&&r.every((row,j)=>row===lastRows[i][j])))return;
     let min=Infinity,max=-Infinity;
     const dataset=datasets.map(({id,dimensions},i)=>{
-      const source=next.rows.get(id).map(row=>dimensions.map(d=>{
+      const source=rows[i].map(row=>dimensions.map(d=>{
         const v=row[d.id];
         if(v==null)return null;
         if(d.type==='time'){
@@ -280,6 +284,7 @@ function chartWidget(host,widget,model,theme) {
     // Merge data only on refresh. ECharts keeps legend selection, zoom and visualMap range.
     chart.setOption({...(!data.length?option:{}),dataset,...presentation()});
     data=dataset;
+    lastRows=rows;
   };
   const observer=new ResizeObserver(()=>{
     if(width===host.clientWidth&&height===host.clientHeight)return;
@@ -300,6 +305,31 @@ function chartWidget(host,widget,model,theme) {
   observer.observe(host);
   window.addEventListener('scroll',hide,{passive:true});
   return {update,dispose(){window.removeEventListener('scroll',hide);observer.disconnect();chart.dispose();}};
+}
+
+function deferredChart(host,widget,theme) {
+  let chart, model, failed=false;
+  const placeholder=el('div','mv-chart-wait tm-meta','Chart renders when visible');
+  host.append(placeholder);
+  const mount=()=>{
+    if(chart||!model||failed)return;
+    observer.disconnect();
+    placeholder.remove();
+    try {
+      chart=chartWidget(host,widget,model,theme);
+      chart.update(model);
+    }catch(error){
+      chart?.dispose();
+      chart=null;
+      failed=true;
+      host.replaceChildren(el('div','mv-chart-wait tm-meta','Unable to render chart: '+error.message));
+    }
+  };
+  const observer=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting))mount();
+  },{rootMargin:'120px'});
+  observer.observe(host);
+  return {mount,update(next){model=next;chart?.update(next);},dispose(){observer.disconnect();chart?.dispose();}};
 }
 
 function kpi(item,w,cols) {
@@ -325,7 +355,7 @@ function table(item,w,cols) {
   for(const d of cols)head.append(el('th','',(d.label||d.id)+(d.unit?' ('+d.unit+')':'')));
   const note=el('div','tm-meta');
   wrap.append(table);item.append(wrap,note);
-  return {update(model){
+  const render=model=>{
     const rows=model.rows.get(w.datasets[0]);
     note.textContent=rows.length>200?'Latest 200 of '+rows.length+' rows':rows.length?'':'No rows';
     const fragment=document.createDocumentFragment();
@@ -335,7 +365,10 @@ function table(item,w,cols) {
       fragment.append(tr);
     }
     body.replaceChildren(fragment);
-  }};
+  };
+  let model;
+  item.addEventListener('toggle',()=>{if(item.open&&model)render(model);});
+  return {update(next){model=next;if(item.open)render(next);}};
 }
 
 function build(root,model,views) {
@@ -352,24 +385,48 @@ function build(root,model,views) {
   for(const sec of definition.layout){
     const section=el('section','mv-section');
     section.append(el('h2','tm-region__title',sec.title));root.append(section);
+    let strip;
     for(const panel of sec.panels){
-      const region=el('article','tm-region'),head=el('header','tm-region__head');
-      head.append(el('h3','tm-region__title',panel.title));
       const tiles=panel.widgets.every(id=>widgets.get(id)?.kind==='kpi');
-      const grid=el('div',tiles?'tm-cells mv-grid mv-tiles':'tm-panel-grid mv-grid');
-      grid.dataset.columns=String(Math.min(panel.columns,panel.widgets.length));
-      region.append(head,grid);section.append(region);
+      let grid;
+      if(tiles){
+        if(!strip){
+          const region=el('div','tm-region');
+          strip=el('div','tm-cells mv-kpi-strip');
+          region.append(strip);section.append(region);
+        }
+        grid=strip;
+      }else{
+        strip=null;
+        const onlyTables=panel.widgets.every(id=>widgets.get(id)?.kind==='table');
+        const region=el('article','tm-region');
+        if(!onlyTables){
+          const head=el('header','tm-region__head');
+          head.append(el('h3','tm-region__title',panel.title));
+          region.append(head);
+        }
+        grid=el('div','tm-panel-grid mv-grid');
+        grid.dataset.columns=String(Math.min(panel.columns,panel.widgets.length));
+        region.append(grid);section.append(region);
+      }
       for(const id of panel.widgets){
         if(used.has(id)||!widgets.has(id))throw Error('Invalid widget placement '+id);
         used.add(id);
         const w=widgets.get(id),item=el('div',w.kind==='kpi'?'tm-kpi':'tm-panel');
         const heading=el('header',w.kind==='kpi'?'':'tm-panel__head');
+        if(w.kind==='table'){
+          const details=el('details','mv-table-details');
+          details.append(el('summary','tm-panel__head',w.title));
+          if(w.description)details.append(el('p','tm-panel__subtitle',w.description));
+          item.append(details);grid.append(item);
+          views.push(table(details,w,model.datasets.get(w.datasets[0]).dimensions));
+          continue;
+        }
         heading.append(el('h4',w.kind==='kpi'?'tm-kpi__label':'tm-panel__title',w.title));
         item.append(heading);grid.append(item);
         if(w.description)item.append(el('p','tm-panel__subtitle',w.description));
         const cols=model.datasets.get(w.datasets[0]).dimensions;
         if(w.kind==='kpi')views.push(kpi(item,w,cols));
-        else if(w.kind==='table')views.push(table(item,w,cols));
         else if(w.kind==='chart'){
           const host=el('div','mv-chart');
           const expand=el('button','tm-btn tm-btn--ghost tm-btn--sm','Expand');
@@ -381,10 +438,11 @@ function build(root,model,views) {
           dialog.append(header);dialog.setAttribute('aria-label',w.title);
           heading.append(expand);
           item.append(host,dialog);
-          expand.onclick=()=>{dialog.append(host);dialog.showModal();};
+          const chart=deferredChart(host,w,theme);
+          expand.onclick=()=>{dialog.append(host);dialog.showModal();chart.mount();};
           close.onclick=()=>dialog.close();
           dialog.onclose=()=>item.insertBefore(host,dialog);
-          views.push(chartWidget(host,w,model,theme));
+          views.push(chart);
         }else throw Error('Unsupported widget type');
       }
     }

@@ -24,11 +24,11 @@ function showPage() {
     else link.removeAttribute('aria-current');
   }
   document.title = next[0].toUpperCase() + next.slice(1) + ' — Machina Visualis';
-  if (next === 'dashboard') { resetView(); refresh(true); }
+  if (next === 'dashboard') { resetView(); refresh(true,loaded); }
 }
 function openExperiment(id) {
   pendingSelection = id;
-  if (currentPage === 'dashboard') refresh(true);
+  if (currentPage === 'dashboard') refresh(true,loaded);
   else location.hash = 'dashboard';
 }
 function updateOverview() {
@@ -57,11 +57,12 @@ function renderExperiments() {
     const title = document.createElement('td');
     title.append(el('strong',e.title),el('span',e.id,'mv-experiment-id'));
     const count = el('td',number.format(e.count),'tm-num');
+    const status = el('td',{running:'Running',completed:'Completed',failed:'Failed',interrupted:'Interrupted'}[e.status] || '—');
     const latest = el('td',e.latest === null ? '—' : new Date(e.latest).toLocaleString());
     const version = el('td','v' + e.version);
     const controls = document.createElement('td');
     controls.append(action('Open dashboard',() => openExperiment(e.id)));
-    row.append(title,count,latest,version,controls);
+    row.append(title,status,count,latest,version,controls);
     return row;
   }));
 }
@@ -171,28 +172,31 @@ function mergeWindow(old, delta, since) {
   if (current.length > 10000 || bytes > 16*1024*1024) throw Error("Choose a smaller window or download the complete archive");
   return delta;
 }
-async function refresh(force = false) {
+async function refresh(force = false, selectionOnly = false) {
   refreshRequest?.abort();
   refreshRequest = new AbortController();
   const {signal} = refreshRequest;
   const active = refreshRequest;
   const get = path => request(path,'GET',undefined,signal);
   try {
-    const [s,e] = await Promise.all(['sources','experiments'].map(async path => (await get(path)).json()));
-    signal.throwIfAborted();
-    sourceItems = s.sources;
-    const nextExperiments = e.experiments;
-    const changed = !loaded || JSON.stringify(experimentItems) !== JSON.stringify(nextExperiments);
-    experimentItems = nextExperiments;
-    loaded = true;
-    sources(sourceItems);
-    updateOverview();
-    if (changed) renderExperiments();
+    if (!selectionOnly) {
+      const [s,e] = await Promise.all(['sources','experiments'].map(async path => (await get(path)).json()));
+      signal.throwIfAborted();
+      sourceItems = s.sources;
+      const changed = !loaded || JSON.stringify(experimentItems) !== JSON.stringify(e.experiments);
+      experimentItems = e.experiments;
+      loaded = true;
+      sources(sourceItems);
+      updateOverview();
+      if (changed) {
+        select.replaceChildren(...experimentItems.map(x => new Option(x.title + ' · ' + number.format(x.count) + ' samples',x.id)));
+        renderExperiments();
+      }
+    }
     const previous = pendingSelection || selectedId || select.value;
     pendingSelection = '';
-    if (changed) select.replaceChildren(...e.experiments.map(x => new Option(x.title + ' · ' + number.format(x.count) + ' samples',x.id)));
-    if (e.experiments.some(x => x.id === previous)) select.value = previous;
-    const selected = e.experiments.find(x => x.id === select.value);
+    if (experimentItems.some(x => x.id === previous)) select.value = previous;
+    const selected = experimentItems.find(x => x.id === select.value);
     selectedId = selected?.id || '';
     $('export').disabled = !selected;
     if (currentPage !== 'dashboard') {
@@ -209,6 +213,7 @@ async function refresh(force = false) {
     const same = view?.id === id && view.span === span && view.version === version && view.count <= count;
     if (!same) resetView();
     if (!same || force || count !== view.count) {
+      if (!same) message('Loading experiment…');
       const params = new URLSearchParams();
       if (since !== null) params.set('since_ms',since);
       if (same && view.cursor) params.set('after_seq',view.cursor);
@@ -235,8 +240,8 @@ $('empty-source').onclick = () => {
 $('experiment-search').oninput = renderExperiments;
 window.addEventListener('hashchange',showPage);
 $('refresh').onclick = () => refresh(true);
-select.onchange = () => { selectedId = select.value; resetView(); refresh(true); };
-$('range').onchange = () => { resetView(); refresh(true); };
+select.onchange = () => { selectedId = select.value; resetView(); refresh(true,loaded); };
+$('range').onchange = () => { resetView(); refresh(true,loaded); };
 document.addEventListener('mv:themechange', () => {
   if (view && currentPage === 'dashboard') renderArchive(dashboard,view.archive,{sinceMs:view.since});
 });

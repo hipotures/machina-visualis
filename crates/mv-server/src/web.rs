@@ -119,11 +119,7 @@ async fn edit_source(
 struct Enable {
     enabled: bool,
 }
-async fn set_enabled(
-    State(a): State<App>,
-    Path(id): Path<String>,
-    Json(s): Json<Enable>,
-) -> Api {
+async fn set_enabled(State(a): State<App>, Path(id): Path<String>, Json(s): Json<Enable>) -> Api {
     let result = sqlx::query("UPDATE sources SET enabled=? WHERE id=?")
         .bind(if s.enabled { 1i64 } else { 0 })
         .bind(id)
@@ -142,10 +138,25 @@ async fn remove_source(State(a): State<App>, Path(id): Path<String>) -> Api {
     Ok(Json(json!({"ok":true})))
 }
 async fn experiments(State(a): State<App>) -> Api {
-    let rows=sqlx::query("SELECT d.experiment_id,d.version,d.payload->>'title' AS title,coalesce(h.samples,0) AS count,h.latest FROM definitions d LEFT JOIN history h USING(experiment_id) WHERE d.version=(SELECT MAX(x.version) FROM definitions x WHERE x.experiment_id=d.experiment_id) ORDER BY latest DESC,d.experiment_id").fetch_all(&a.db).await?;
+    let rows = sqlx::query(
+        "SELECT d.experiment_id, d.version, d.payload->>'title' AS title,
+                coalesce(h.samples,0) AS count, h.latest,
+                (SELECT m.payload->>'status' FROM measurements m
+                 WHERE m.experiment_id=d.experiment_id AND m.observed_ms=h.latest
+                 ORDER BY m.id DESC LIMIT 1) AS status
+         FROM definitions d LEFT JOIN history h USING(experiment_id)
+         WHERE d.version=(SELECT MAX(x.version) FROM definitions x WHERE x.experiment_id=d.experiment_id)
+         ORDER BY latest DESC,d.experiment_id",
+    )
+    .fetch_all(&a.db)
+    .await?;
     let mut result = Vec::new();
     for r in rows {
-        result.push(json!({"id":r.get::<String,_>("experiment_id"),"version":r.get::<i64,_>("version"),"title":r.get::<String,_>("title"),"count":r.get::<i64,_>("count"),"latest":r.get::<Option<i64>,_>("latest")}));
+        result.push(json!({
+            "id":r.get::<String,_>("experiment_id"),"version":r.get::<i64,_>("version"),
+            "title":r.get::<String,_>("title"),"count":r.get::<i64,_>("count"),
+            "latest":r.get::<Option<i64>,_>("latest"),"status":r.get::<Option<String>,_>("status")
+        }));
     }
     Ok(Json(json!({"experiments":result})))
 }
@@ -306,10 +317,7 @@ async fn archive(
 
 // A single, consistent SQLite read snapshot, with backpressure. Abort the
 // body on failure so a partial response cannot look like a complete archive.
-async fn export(
-    State(a): State<App>,
-    Path(id): Path<String>,
-) -> Result<Response, ApiError> {
+async fn export(State(a): State<App>, Path(id): Path<String>) -> Result<Response, ApiError> {
     use axum::body::{Body, Bytes};
     use tokio_stream::{StreamExt, wrappers::ReceiverStream};
     static SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);

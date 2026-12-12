@@ -28,7 +28,7 @@ pid=$!
 for _ in {1..300}; do grep -q 'listening on' "$work/server.log" && break; sleep .1; done
 base=http://$(awk '/listening on/{print $NF;exit}' "$work/server.log")/api/v1
 api() { curl -fsS --max-time 30 "$base/$1" "${@:2}"; }
-api experiments | jq -e '.experiments[0] | .count==10001 and .latest==10001000'
+api experiments | jq -e '.experiments[0] | .count==10001 and .latest==10001000 and .status=="running"'
 path=archives/demo-tensor
 [[ $(api "$path" -s -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 413 ]]
 api "$path?since_ms=10001000" -D "$work/headers" |
