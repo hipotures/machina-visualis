@@ -12,14 +12,13 @@
 <style>
 [hidden] {display:none!important}
 .mv-page-head p {margin:0;max-width:65ch}
-.mv-kpis {display:flex;flex-wrap:wrap;gap:var(--tm-space-1) var(--tm-space-4);margin:0 0 var(--tm-space-3);padding:0;list-style:none;color:var(--tm-text-2)}
-.mv-kpi-value {font:600 var(--tm-text-sm)/1.25 var(--tm-font-numeric);color:var(--tm-text)}
 .mv-controls {display:flex;align-items:end;gap:var(--tm-space-3);flex-wrap:wrap}
 .mv-controls > * {min-width:0;max-width:100%}
 .mv-controls .tm-select {width:auto}
 .mv-controls .tm-field {min-width:0}
-.mv-selection {flex:1 1 16rem;max-width:36rem}
-.mv-selection .tm-select {width:100%}
+.mv-dashboard-controls {align-items:center;margin-bottom:var(--tm-space-3);gap:var(--tm-space-2)}
+.mv-dashboard-controls .mv-selection {flex:1 1 16rem;max-width:36rem}
+.mv-dashboard-controls .tm-select.mv-selection {width:100%}
 .mv-empty {padding:clamp(2rem,6vw,5rem) var(--tm-space-4);text-align:center;display:grid;justify-items:center;gap:var(--tm-space-3)}
 .mv-empty svg {width:48px;height:48px;color:var(--tm-text-3)}
 .mv-empty h2 {margin:0;font-size:var(--tm-text-xl)}
@@ -46,7 +45,7 @@
 .mv-experiment-id {display:block;font:var(--tm-text-xs)/1.5 var(--tm-font-mono);color:var(--tm-text-2)}
 #message {min-width:0;overflow-wrap:anywhere;color:var(--tm-text-2);font-size:var(--tm-text-xs);margin:0}
 #message[data-error] {color:var(--tm-danger);font-size:var(--tm-text-sm);padding:var(--tm-space-3);background:var(--tm-danger-soft);border:1px solid var(--tm-danger-line);margin-bottom:var(--tm-space-4)}
-.mv-sync {white-space:nowrap}
+#message:empty {display:none}
 @media(max-width:900px) {
   .mv-source-layout:has(#source-editor:not([hidden])) {grid-template-columns:minmax(0,1fr)}
   #source-editor {grid-row:1}
@@ -64,22 +63,21 @@
 <main class="tm-main tm-main--narrow" id="main">
     <p id="message" role="status" aria-live="polite"></p>
     <section id="page-dashboard" aria-labelledby="dashboard-title">
-      <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="dashboard-title">Dashboard</h1><p class="tm-subtitle">Monitor experiments and inspect their recorded measurements.</p></div><button id="refresh" class="tm-btn" type="button">Refresh</button></header>
-      <ul class="mv-kpis tm-meta" aria-label="Workspace statistics">
-        <li>Experiments <strong class="mv-kpi-value" id="kpi-experiments">—</strong></li>
-        <li>Measurements <strong class="mv-kpi-value" id="kpi-measurements">—</strong></li>
-        <li>Sources <strong class="mv-kpi-value" id="kpi-sources">—</strong> <span id="kpi-source-note"></span></li>
-      </ul>
+      <h2 class="tm-sr-only" id="dashboard-title">Dashboard</h2>
       <section id="dashboard-empty" class="tm-panel mv-empty" hidden>
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5v38h38M10 32l10-11 8 5 13-16" stroke-dasharray="4 3"/><circle cx="20" cy="21" r="2"/><circle cx="28" cy="26" r="2"/><circle cx="41" cy="10" r="2"/></svg>
         <h2 id="dashboard-empty-title">No experiments yet</h2><p id="dashboard-empty-note"></p><button class="tm-btn tm-btn--primary" id="empty-source" type="button">Connect a source</button>
       </section>
       <section id="dashboard-data" hidden>
-        <div class="tm-panel"><div class="tm-panel__body mv-controls">
-          <label class="tm-field mv-selection"><span class="tm-label">Experiment</span><select id="experiments" class="tm-select"></select></label>
-          <label class="tm-field"><span class="tm-label">Window</span><select id="range" class="tm-select"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="360" selected>6 hours</option><option value="1440">24 hours</option><option value="0">All</option></select></label>
+        <div class="mv-controls mv-dashboard-controls" aria-label="Experiment controls">
+          <label class="tm-sr-only" for="experiments">Experiment</label>
+          <select id="experiments" class="tm-select mv-selection"></select>
+          <label class="tm-label" for="range">Window</label>
+          <select id="range" class="tm-select"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="360" selected>6 hours</option><option value="1440">24 hours</option><option value="0">All</option></select>
+          <button id="refresh" class="tm-btn" type="button">Refresh</button>
+          <button id="reset-zoom" class="tm-btn tm-btn--ghost" type="button" data-tm-tip="Ctrl + scroll on a time chart to zoom all time charts">Reset zoom</button>
           <button id="export" class="tm-btn" type="button" disabled>Download archive</button>
-        </div></div>
+        </div>
         <div id="dashboard"></div>
       </section>
     </section>

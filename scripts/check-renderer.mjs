@@ -18,6 +18,12 @@ assert.equal(mobile.yAxis[0].max,100);
 assert.equal(mobile.yAxis[1].position,'right');
 assert.equal(mobile.yAxis[1].minInterval,1);
 assert.equal(mobile.dataZoom[0].disabled,true);
+const shared=chartPresentation(1000,360,option,690000,{}, {
+  bounds:{startValue:1000,endValue:2000}
+});
+assert.equal(shared.dataZoom.length,1);
+assert.equal(shared.xAxis[0].min,1000);
+assert.equal(shared.xAxis[0].max,2000);
 assert.equal(mobile.grid.left,8);
 const desktop=chartPresentation(1000,360,option,690000);
 assert.equal(desktop.xAxis[0].splitNumber,8);

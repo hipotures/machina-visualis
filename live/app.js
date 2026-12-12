@@ -1,4 +1,4 @@
-import {renderArchive,clearArchive} from '../renderer/renderer.js';
+import {renderArchive,clearArchive,resetChartZoom} from '../renderer/renderer.js';
 import {confirmDialog,validateInline,toast,setFieldError} from '../vendor/the-mechanics/the-mechanics.js';
 
 const $ = id => document.getElementById(id);
@@ -43,12 +43,8 @@ function openExperiment(id) {
   else location.hash = 'dashboard';
 }
 function updateOverview() {
-  const enabled = sourceItems.filter(s => s.enabled);
-  const errors = enabled.filter(s => s.last_error).length;
-  $('nav-experiments').textContent = $('kpi-experiments').textContent = number.format(experimentItems.length);
-  $('kpi-measurements').textContent = number.format(experimentItems.reduce((sum,e) => sum + e.count,0));
-  $('nav-sources').textContent = $('kpi-sources').textContent = number.format(sourceItems.length);
-  $('kpi-source-note').textContent = errors ? '· ' + errors + ' sync errors' : '';
+  $('nav-experiments').textContent = number.format(experimentItems.length);
+  $('nav-sources').textContent = number.format(sourceItems.length);
   $('dashboard-empty').hidden = experimentItems.length > 0;
   $('dashboard-data').hidden = experimentItems.length === 0;
   $('dashboard-empty-title').textContent = sourceItems.length ? 'Waiting for experiment data' : 'Connect your first source';
@@ -257,12 +253,12 @@ async function refresh(force = false, selectionOnly = false) {
     selectedId = selected?.id || '';
     $('export').disabled = !selected;
     if (currentPage !== 'dashboard') {
-      message('Last checked ' + new Date().toLocaleTimeString());
+      message('');
       return;
     }
     if (!selected) {
       resetView();
-      message('Last checked ' + new Date().toLocaleTimeString());
+      message('');
       return;
     }
     const {id,count}=selected, span=Number($('range').value), key=archiveKey(id,span);
@@ -270,7 +266,7 @@ async function refresh(force = false, selectionOnly = false) {
       resetView();
       const cached=archiveCache.get(key);
       if(sameArchive(cached,selected,span)){
-        renderArchive(dashboard,cached.archive,{sinceMs:cached.since});
+        renderArchive(dashboard,cached.archive,{sinceMs:cached.since,sharedTime:true});
         view=cached;
         keepArchive(cached);
       }
@@ -283,11 +279,11 @@ async function refresh(force = false, selectionOnly = false) {
       const next=sameArchive(prepared,selected,span)&&prepared.count===count
         ? prepared : await loadArchive(selected,span,view,signal);
       signal.throwIfAborted();
-      renderArchive(dashboard,next.archive,{sinceMs:next.since});
+      renderArchive(dashboard,next.archive,{sinceMs:next.since,sharedTime:true});
       view=next;
       keepArchive(next);
     }
-    message('Last checked ' + new Date().toLocaleTimeString());
+    message('');
     preloadOther(id,span);
   } catch (error) { report(error); }
   finally { if (refreshRequest === active) refreshRequest = null; }
@@ -304,10 +300,11 @@ $('empty-source').onclick = () => {
 $('experiment-search').oninput = renderExperiments;
 window.addEventListener('hashchange',showPage);
 $('refresh').onclick = () => refresh(true);
+$('reset-zoom').onclick = () => resetChartZoom(dashboard);
 select.onchange = () => { selectedId = select.value; resetView(); refresh(true,loaded); };
 $('range').onchange = () => { prefetch?.controller.abort(); prefetch=null; resetView(); refresh(true,loaded); };
 document.addEventListener('mv:themechange', () => {
-  if (view && currentPage === 'dashboard') renderArchive(dashboard,view.archive,{sinceMs:view.since});
+  if (view && currentPage === 'dashboard') renderArchive(dashboard,view.archive,{sinceMs:view.since,sharedTime:true});
 });
 form.onsubmit = async event => {
   event.preventDefault();

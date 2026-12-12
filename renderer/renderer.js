@@ -93,7 +93,7 @@ export function tick(value, precision=6) {
   return String(Number(value.toPrecision(precision)));
 }
 
-export function chartPresentation(width,height,option,timeSpan=0,magnitudes={}) {
+export function chartPresentation(width,height,option,timeSpan=0,magnitudes={},timeline) {
   const narrow=width<480, gap=narrow?8:16;
   const xAxes=list(option.xAxis), yAxes=list(option.yAxis);
   const xTime=xAxes.some(a=>a.type==='time');
@@ -119,6 +119,8 @@ export function chartPresentation(width,height,option,timeSpan=0,magnitudes={}) 
     else axisLabel.formatter=value=>tick(value,axis.interval||axis.min!=null||axis.max!=null?12:6);
     return {
       ...axis, axisLabel,
+      ...(timeline?.bounds&&horizontal&&time&&axis.min==null&&axis.max==null
+        ?{min:timeline.bounds.startValue,max:timeline.bounds.endValue}:{}),
       ...(minStep?{minInterval:Math.max(axis.minInterval||0,minStep)}:{}),
       ...(category?{}:{splitNumber:axis.splitNumber??Math.max(2,Math.min(time?8:6,count))}),
       nameLocation:axis.nameLocation??(horizontal?'middle':'end'),
@@ -132,13 +134,15 @@ export function chartPresentation(width,height,option,timeSpan=0,magnitudes={}) 
     const map=list(option.visualMap).some(v=>v.orient==='horizontal'&&(v.bottom!==undefined||v.top===undefined));
     const legend=option.legend?.show!==false;
     const names=yAxes.some(a=>a.name);
-    result.grid={...option.grid,left:gap,right:gap,top:(legend?36:12)+(names?20:0),bottom:(map?82:20)+(xTime?34:0),
+    result.grid={...option.grid,left:gap,right:gap,top:(legend?36:12)+(names?20:0),bottom:(map?82:20)+(xTime?(timeline?8:34):0),
       outerBoundsMode:'auto',outerBoundsContain:'all'};
     delete result.grid.containLabel;
-    if(xTime)result.dataZoom=[
-      {type:'inside',filterMode:'none',disabled:narrow,zoomOnMouseWheel:'ctrl',moveOnMouseWheel:false,moveOnMouseMove:false,preventDefaultMouseMove:false},
-      {type:'slider',filterMode:'none',bottom:6,height:18,showDetail:false,brushSelect:true,showDataShadow:false}
-    ];
+    if(xTime){
+      result.dataZoom=[{type:'inside',filterMode:'none',disabled:narrow,zoomOnMouseWheel:'ctrl',
+        moveOnMouseWheel:false,moveOnMouseMove:false,preventDefaultMouseMove:false}];
+      if(!timeline)result.dataZoom.push({type:'slider',filterMode:'none',bottom:6,height:18,
+        showDetail:false,brushSelect:true,showDataShadow:false});
+    }
   }
   return result;
 }
@@ -191,7 +195,7 @@ function resolve(dims,key) {
   return found;
 }
 
-function chartWidget(host,widget,model,theme) {
+function chartWidget(host,widget,model,theme,timeline) {
   const option=structuredClone(widget.option);
   optionsSafe(option);
   if(!option.series?.length||option.series.some(s=>!allowedCharts.has(s.type)))throw Error('Unsupported chart series');
@@ -235,12 +239,21 @@ function chartWidget(host,widget,model,theme) {
 
   const points=datasets.reduce((total,d)=>total+model.rows.get(d.id).length,0);
   const chart=echarts.init(host,null,{renderer:points>3000?'canvas':'svg'});
+  const linked=timeline&&list(option.xAxis).some(a=>a.type==='time');
+  const applyZoom=range=>chart.dispatchAction({type:'dataZoom',dataZoomIndex:0,...range},{silent:true});
+  if(linked)chart.on('datazoom',()=>{
+    const zoom=chart.getOption().dataZoom[0];
+    if(!Number.isFinite(zoom.startValue)||!Number.isFinite(zoom.endValue))return;
+    timeline.range={startValue:zoom.startValue,endValue:zoom.endValue};
+    for(const peer of timeline.peers)if(peer!==applyZoom)peer(timeline.range);
+  });
   let span=0, cursor=-1, data=[], width=host.clientWidth, height=host.clientHeight;
   let magnitudes={};
   let lastRows=[];
+  let lastBounds;
   const presentation=()=>{
-    const result=chartPresentation(width,height,option,span,magnitudes);
-    if(result.dataZoom)Object.assign(result.dataZoom[1],{
+    const result=chartPresentation(width,height,option,span,magnitudes,linked?timeline:undefined);
+    if(result.dataZoom?.[1])Object.assign(result.dataZoom[1],{
       borderColor:theme.css('chart-grid'),backgroundColor:theme.css('surface-alt'),
       fillerColor:theme.colors[0]+'33',handleStyle:{color:theme.css('ink'),borderColor:theme.css('ink')}
     });
@@ -248,7 +261,16 @@ function chartWidget(host,widget,model,theme) {
   };
   const update=next=>{
     const rows=datasets.map(d=>next.rows.get(d.id));
-    if(lastRows.length&&rows.every((r,i)=>r.length===lastRows[i].length&&r.every((row,j)=>row===lastRows[i][j])))return;
+    const bounds=linked?timeline.bounds:null;
+    const boundsChanged=bounds?.startValue!==lastBounds?.startValue||bounds?.endValue!==lastBounds?.endValue;
+    lastBounds=bounds;
+    if(lastRows.length&&rows.every((r,i)=>r.length===lastRows[i].length&&r.every((row,j)=>row===lastRows[i][j]))){
+      if(boundsChanged){
+        chart.setOption(presentation());
+        if(timeline.range)applyZoom(timeline.range);
+      }
+      return;
+    }
     let min=Infinity,max=-Infinity;
     const dataset=datasets.map(({id,dimensions},i)=>{
       const source=rows[i].map(row=>dimensions.map(d=>{
@@ -283,6 +305,10 @@ function chartWidget(host,widget,model,theme) {
     });
     // Merge data only on refresh. ECharts keeps legend selection, zoom and visualMap range.
     chart.setOption({...(!data.length?option:{}),dataset,...presentation()});
+    if(linked){
+      timeline.peers.add(applyZoom);
+      if(timeline.range)applyZoom(timeline.range);
+    }
     data=dataset;
     lastRows=rows;
   };
@@ -304,10 +330,13 @@ function chartWidget(host,widget,model,theme) {
   host.addEventListener('blur',hide);
   observer.observe(host);
   window.addEventListener('scroll',hide,{passive:true});
-  return {update,dispose(){window.removeEventListener('scroll',hide);observer.disconnect();chart.dispose();}};
+  return {update,dispose(){
+    if(linked)timeline.peers.delete(applyZoom);
+    window.removeEventListener('scroll',hide);observer.disconnect();chart.dispose();
+  }};
 }
 
-function deferredChart(host,widget,theme) {
+function deferredChart(host,widget,theme,timeline) {
   let chart, model, failed=false;
   const placeholder=el('div','mv-chart-wait tm-meta','Chart renders when visible');
   host.append(placeholder);
@@ -316,7 +345,7 @@ function deferredChart(host,widget,theme) {
     observer.disconnect();
     placeholder.remove();
     try {
-      chart=chartWidget(host,widget,model,theme);
+      chart=chartWidget(host,widget,model,theme,timeline);
       chart.update(model);
     }catch(error){
       chart?.dispose();
@@ -371,7 +400,7 @@ function table(item,w,cols) {
   return {update(next){model=next;if(item.open)render(next);}};
 }
 
-function build(root,model,views) {
+function build(root,model,views,timeline) {
   const {definition}=model,theme=tokens();
   const widgets=uniqueMap(definition.widgets,'id'),used=new Set();
   const title=el('header','tm-page-head__text'),status=el('p','tm-meta tm-mono');
@@ -438,7 +467,7 @@ function build(root,model,views) {
           dialog.append(header);dialog.setAttribute('aria-label',w.title);
           heading.append(expand);
           item.append(host,dialog);
-          const chart=deferredChart(host,w,theme);
+          const chart=deferredChart(host,w,theme,timeline);
           expand.onclick=()=>{dialog.append(host);dialog.showModal();chart.mount();};
           close.onclick=()=>dialog.close();
           dialog.onclose=()=>item.insertBefore(host,dialog);
@@ -450,19 +479,31 @@ function build(root,model,views) {
   if(used.size!==widgets.size)throw Error('Unplaced widgets');
 }
 const sessions=new WeakMap();
+export function resetChartZoom(root) {
+  const timeline=sessions.get(root)?.timeline;
+  if(!timeline)return;
+  timeline.range=null;
+  for(const peer of timeline.peers)peer({start:0,end:100});
+}
 export function clearArchive(root){
   for(const view of sessions.get(root)?.views||[])view.dispose?.();
   sessions.delete(root);root.replaceChildren();
 }
 export function renderArchive(root,archive,options={}) {
   const model=archiveModel(archive,options);
-  const key=canonical([model.definition,document.documentElement.dataset.tmTheme]);
+  const key=canonical([model.definition,document.documentElement.dataset.tmTheme,!!options.sharedTime]);
   let session=sessions.get(root);
   try{
     if(session?.key!==key||!root.querySelector('.tm-page-title')){
       clearArchive(root);
-      session={key,views:[]};sessions.set(root,session);
-      build(root,model,session.views);
+      session={key,views:[],timeline:options.sharedTime?{range:null,peers:new Set()}:null};
+      sessions.set(root,session);
+      build(root,model,session.views,session.timeline);
+    }
+    if(session.timeline){
+      const last=Date.parse(model.measurements.at(-1)?.observed_at);
+      session.timeline.bounds=Number.isFinite(options.sinceMs)&&last>options.sinceMs
+        ?{startValue:options.sinceMs,endValue:last}:null;
     }
     for(const view of session.views)view.update(model);
   }catch(error){clearArchive(root);throw error;}

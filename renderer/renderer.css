@@ -8,7 +8,7 @@ body.tm-root {margin:0}
 .mv-section {margin-block:var(--tm-space-5);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--tm-space-3)}
 .mv-section > .tm-region__title {font-size:var(--tm-text-xl)}
 .mv-root .tm-kpi__value {white-space:normal}
-.mv-kpi-strip.tm-cells {grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))}
+.mv-kpi-strip.tm-cells {grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
 .mv-kpi-strip .tm-kpi {padding:var(--tm-space-1-5) var(--tm-space-2)}
 .mv-kpi-strip .tm-kpi__value {font-size:var(--tm-text-lg);white-space:normal;overflow-wrap:anywhere}
 .mv-grid .tm-panel__subtitle {padding-inline:var(--tm-panel-pad)}
