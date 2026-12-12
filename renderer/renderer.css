@@ -25,6 +25,7 @@ body.tm-root {margin:0}
 .mv-grid[data-columns="4"] > :last-child:nth-child(4n+3) {grid-column:span 2}
 .mv-chart {position:relative;margin:0 var(--tm-space-1-5) var(--tm-space-1-5);height:clamp(17rem,24vw,22rem);min-width:0}
 .mv-chart-empty {position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;background:var(--tm-surface);padding:var(--tm-space-2)}
+.mv-chart-summary {margin:0;padding:var(--tm-space-2) var(--tm-panel-pad);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mv-chart :is(svg,canvas) {touch-action:pan-y}
 .mv-chart-wait {display:grid;place-items:center;min-height:100%}
 .mv-table-details summary {display:list-item;cursor:pointer;font-weight:var(--tm-weight-semibold)}

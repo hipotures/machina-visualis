@@ -195,6 +195,27 @@ function resolve(dims,key) {
   return found;
 }
 
+function timeWindow(widget,model,bounds) {
+  if(!bounds)return;
+  const {series,xAxis}=widget.option;
+  let latest=-Infinity;
+  for(const s of series){
+    if(list(xAxis)[s.xAxisIndex??0]?.type!=='time')return;
+    const id=widget.datasets[s.datasetIndex??0];
+    const dims=model.datasets.get(id).dimensions;
+    const time=resolve(dims,list(s.encode.x)[0]);
+    if(time.type!=='time')return;
+    const values=list(s.encode.y).map(key=>resolve(dims,key));
+    for(const row of model.rows.get(id)){
+      if(values.some(d=>row[d.id]==null))continue;
+      const stamp=Date.parse(row[time.id]);
+      if(stamp>=bounds.startValue&&stamp<=bounds.endValue)return {empty:false};
+      if(stamp<bounds.startValue)latest=Math.max(latest,stamp);
+    }
+  }
+  return {empty:true,latest};
+}
+
 function chartWidget(host,widget,model,theme,timeline) {
   const option=structuredClone(widget.option);
   optionsSafe(option);
@@ -243,11 +264,6 @@ function chartWidget(host,widget,model,theme,timeline) {
   const noData=el('span','mv-chart-empty tm-meta','No data in this window');
   noData.hidden=true;
   if(linked)host.append(noData);
-  const timeBindings=bindings.flatMap(({i,channels},si)=>{
-    const axis=list(option.xAxis)[option.series[si].xAxisIndex??0];
-    if(axis?.type!=='time')return [];
-    return (channels.x||[]).filter(dim=>dim.type==='time').map(dim=>({i,dim}));
-  });
   const applyZoom=range=>chart.dispatchAction({type:'dataZoom',dataZoomIndex:0,...range},{silent:true});
   if(linked)chart.on('datazoom',()=>{
     const zoom=chart.getOption().dataZoom[0];
@@ -267,18 +283,13 @@ function chartWidget(host,widget,model,theme,timeline) {
     });
     return result;
   };
-  const update=next=>{
+  const update=(next,window)=>{
     const rows=datasets.map(d=>next.rows.get(d.id));
     const bounds=linked?timeline.bounds:null;
     const boundsChanged=bounds?.startValue!==lastBounds?.startValue||bounds?.endValue!==lastBounds?.endValue;
     lastBounds=bounds;
     const sameRows=lastRows.length&&rows.every((r,i)=>r.length===lastRows[i].length&&r.every((row,j)=>row===lastRows[i][j]));
-    if(timeBindings.length&&(boundsChanged||!sameRows)){
-      noData.hidden=!bounds||timeBindings.some(({i,dim})=>rows[i].some(row=>{
-        const time=Date.parse(row[dim.id]);
-        return time>=bounds.startValue&&time<=bounds.endValue;
-      }));
-    }
+    noData.hidden=!window?.empty;
     if(sameRows){
       if(boundsChanged){
         chart.setOption(presentation());
@@ -352,17 +363,17 @@ function chartWidget(host,widget,model,theme,timeline) {
   }};
 }
 
-function deferredChart(host,widget,theme,timeline) {
-  let chart, model, failed=false;
+function deferredChart(host,summary,widget,theme,timeline) {
+  let chart, model, window, compact, failed=false;
   const placeholder=el('div','mv-chart-wait tm-meta','Chart renders when visible');
   host.append(placeholder);
   const mount=()=>{
-    if(chart||!model||failed)return;
+    if(chart||!model||failed||host.hidden)return;
     observer.disconnect();
     placeholder.remove();
     try {
       chart=chartWidget(host,widget,model,theme,timeline);
-      chart.update(model);
+      chart.update(model,window);
     }catch(error){
       chart?.dispose();
       chart=null;
@@ -374,7 +385,28 @@ function deferredChart(host,widget,theme,timeline) {
     if(entries.some(entry=>entry.isIntersecting))mount();
   },{rootMargin:'120px'});
   observer.observe(host);
-  return {mount,update(next){model=next;chart?.update(next);},dispose(){observer.disconnect();chart?.dispose();}};
+  return {
+    expand(){host.hidden=false;mount();},
+    close(){host.hidden=compact;},
+    update(next){
+      model=next;
+      window=timeWindow(widget,next,timeline?.bounds);
+      // Keep the initial height until the experiment or window changes.
+      if(compact===undefined){
+        compact=!!window?.empty;
+        host.hidden=compact;
+        summary.hidden=!compact;
+      }
+      if(compact){
+        const last=window?.latest;
+        const when=Number.isFinite(last)?' · Last point '+new Date(last).toISOString().slice(0,16).replace('T',' ')+' UTC':'';
+        summary.textContent=window?.empty?'No data in this window'+when:'Data available · Expand to view';
+        summary.title=summary.textContent;
+      }
+      chart?.update(next,window);
+    },
+    dispose(){observer.disconnect();chart?.dispose();}
+  };
 }
 
 function kpi(item,w,cols) {
@@ -478,6 +510,8 @@ function build(root,model,views,timeline,showOverview) {
         if(w.kind==='kpi')views.push(kpi(item,w,cols));
         else if(w.kind==='chart'){
           const host=el('div','mv-chart');
+          const summary=el('p','tm-meta mv-chart-summary');
+          summary.hidden=true;
           const expand=el('button','tm-btn tm-btn--ghost tm-btn--sm','Expand');
           expand.type='button';
           const dialog=el('dialog','tm-dialog mv-dialog');
@@ -486,11 +520,11 @@ function build(root,model,views,timeline,showOverview) {
           header.append(el('h4','tm-panel__title',w.title),close);
           dialog.append(header);dialog.setAttribute('aria-label',w.title);
           heading.append(expand);
-          item.append(host,dialog);
-          const chart=deferredChart(host,w,theme,timeline);
-          expand.onclick=()=>{dialog.append(host);dialog.showModal();chart.mount();};
+          item.append(summary,host,dialog);
+          const chart=deferredChart(host,summary,w,theme,timeline);
+          expand.onclick=()=>{dialog.append(host);dialog.showModal();chart.expand();};
           close.onclick=()=>dialog.close();
-          dialog.onclose=()=>item.insertBefore(host,dialog);
+          dialog.onclose=()=>{item.insertBefore(host,dialog);chart.close();};
           views.push(chart);
         }else throw Error('Unsupported widget type');
       }
