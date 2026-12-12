@@ -17,8 +17,10 @@
 .mv-controls .tm-select {width:auto}
 .mv-controls .tm-field {min-width:0}
 .mv-dashboard-controls {align-items:center;margin-bottom:var(--tm-space-3);gap:var(--tm-space-2)}
-.mv-dashboard-controls .mv-selection {flex:1 1 16rem;max-width:36rem}
+.mv-dashboard-controls .mv-selection {flex:1 1 14rem;max-width:26rem}
 .mv-dashboard-controls .tm-select.mv-selection {width:100%}
+.mv-dashboard-state {flex:0 0 11rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dashboard > .mv-section:first-of-type {margin-block-start:0}
 .mv-empty {padding:clamp(2rem,6vw,5rem) var(--tm-space-4);text-align:center;display:grid;justify-items:center;gap:var(--tm-space-3)}
 .mv-empty svg {width:48px;height:48px;color:var(--tm-text-3)}
 .mv-empty h2 {margin:0;font-size:var(--tm-text-xl)}
@@ -77,6 +79,7 @@
           <button id="refresh" class="tm-btn" type="button">Refresh</button>
           <button id="reset-zoom" class="tm-btn tm-btn--ghost" type="button" data-tm-tip="Ctrl + scroll on a time chart to zoom all time charts">Reset zoom</button>
           <button id="export" class="tm-btn" type="button" disabled>Download archive</button>
+          <span id="dashboard-state" class="tm-meta mv-dashboard-state" role="status"></span>
         </div>
         <div id="dashboard"></div>
       </section>

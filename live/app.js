@@ -8,6 +8,8 @@ const archiveCache = new Map();
 let prefetch;
 let view, refreshRequest, currentPage, experimentItems = [], sourceItems = [], selectedId = '', pendingSelection = '', sourceSignature = '', loaded = false;
 const number = new Intl.NumberFormat();
+const observationTime = new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'});
+const statuses = {running:'Running',completed:'Completed',failed:'Failed',interrupted:'Interrupted'};
 const pages = ['dashboard','experiments','sources'];
 const uiRevision = document.querySelector('meta[name="mv-ui-revision"]')?.content;
 const restoreKey = 'mv-restore-workspace';
@@ -23,7 +25,23 @@ function message(text, error = false) {
   $('message').textContent = text;
   $('message').toggleAttribute('data-error',error);
 }
-function report(error) { if (error.name !== 'AbortError') message(error.message,true); }
+function report(error) {
+  if (error.name === 'AbortError') return;
+  if (currentPage === 'dashboard') toast({title:error.message,timeout:6000});
+  else message(error.message,true);
+}
+function showObservation(experiment, loading = false) {
+  const state = $('dashboard-state');
+  const latest = experiment?.latest;
+  const time = latest == null ? null : new Date(latest);
+  const status = statuses[experiment?.status] || 'Unknown status';
+  state.textContent = loading ? 'Loading experiment…' : time
+    ? status + ' · ' + observationTime.format(time) : 'No measurements';
+  state.title = !loading && time ? status + ' · ' + time.toLocaleString() : state.textContent;
+}
+function renderLive(archive) {
+  renderArchive(dashboard,archive.archive,{sinceMs:archive.since,sharedTime:true,showOverview:false});
+}
 function showPage() {
   const page = location.hash.slice(1);
   const next = pages.includes(page) ? page : 'dashboard';
@@ -64,7 +82,7 @@ function renderExperiments() {
     const title = document.createElement('td');
     title.append(el('strong',e.title),el('span',e.id,'mv-experiment-id'));
     const count = el('td',number.format(e.count),'tm-num');
-    const status = el('td',{running:'Running',completed:'Completed',failed:'Failed',interrupted:'Interrupted'}[e.status] || '—');
+    const status = el('td',statuses[e.status] || '—');
     const latest = el('td',e.latest === null ? '—' : new Date(e.latest).toLocaleString());
     const version = el('td','v' + e.version);
     const controls = document.createElement('td');
@@ -95,7 +113,6 @@ async function request(path, method = 'GET', body, signal) {
     if (!reloading) {
       reloading = true;
       try { sessionStorage.setItem(restoreKey, JSON.stringify({id:selectedId,range:$('range').value})); } catch {}
-      message('Updating Machina Visualis…');
       location.reload();
     }
     throw new DOMException('Updating Machina Visualis', 'AbortError');
@@ -266,26 +283,33 @@ async function refresh(force = false, selectionOnly = false) {
       resetView();
       const cached=archiveCache.get(key);
       if(sameArchive(cached,selected,span)){
-        renderArchive(dashboard,cached.archive,{sinceMs:cached.since,sharedTime:true});
+        renderLive(cached);
         view=cached;
         keepArchive(cached);
       }
     }
+    showObservation(selected,!view);
     if(!view||force||count!==view.count){
-      message(view?'Updating experiment…':'Loading experiment…');
       let prepared;
       if(!view&&prefetch?.key===key)prepared=await prefetch.promise;
       signal.throwIfAborted();
       const next=sameArchive(prepared,selected,span)&&prepared.count===count
         ? prepared : await loadArchive(selected,span,view,signal);
       signal.throwIfAborted();
-      renderArchive(dashboard,next.archive,{sinceMs:next.since,sharedTime:true});
+      renderLive(next);
       view=next;
       keepArchive(next);
     }
+    showObservation(selected);
     message('');
     preloadOther(id,span);
-  } catch (error) { report(error); }
+  } catch (error) {
+    if (error.name !== 'AbortError' && currentPage === 'dashboard' && !view) {
+      $('dashboard-state').textContent = 'Could not load data';
+      $('dashboard-state').title = error.message;
+    }
+    report(error);
+  }
   finally { if (refreshRequest === active) refreshRequest = null; }
 }
 
@@ -304,7 +328,7 @@ $('reset-zoom').onclick = () => resetChartZoom(dashboard);
 select.onchange = () => { selectedId = select.value; resetView(); refresh(true,loaded); };
 $('range').onchange = () => { prefetch?.controller.abort(); prefetch=null; resetView(); refresh(true,loaded); };
 document.addEventListener('mv:themechange', () => {
-  if (view && currentPage === 'dashboard') renderArchive(dashboard,view.archive,{sinceMs:view.since,sharedTime:true});
+  if (view && currentPage === 'dashboard') renderLive(view);
 });
 form.onsubmit = async event => {
   event.preventDefault();

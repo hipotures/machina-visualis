@@ -240,6 +240,14 @@ function chartWidget(host,widget,model,theme,timeline) {
   const points=datasets.reduce((total,d)=>total+model.rows.get(d.id).length,0);
   const chart=echarts.init(host,null,{renderer:points>3000?'canvas':'svg'});
   const linked=timeline&&list(option.xAxis).some(a=>a.type==='time');
+  const noData=el('span','mv-chart-empty tm-meta','No data in this window');
+  noData.hidden=true;
+  if(linked)host.append(noData);
+  const timeBindings=bindings.flatMap(({i,channels},si)=>{
+    const axis=list(option.xAxis)[option.series[si].xAxisIndex??0];
+    if(axis?.type!=='time')return [];
+    return (channels.x||[]).filter(dim=>dim.type==='time').map(dim=>({i,dim}));
+  });
   const applyZoom=range=>chart.dispatchAction({type:'dataZoom',dataZoomIndex:0,...range},{silent:true});
   if(linked)chart.on('datazoom',()=>{
     const zoom=chart.getOption().dataZoom[0];
@@ -264,7 +272,14 @@ function chartWidget(host,widget,model,theme,timeline) {
     const bounds=linked?timeline.bounds:null;
     const boundsChanged=bounds?.startValue!==lastBounds?.startValue||bounds?.endValue!==lastBounds?.endValue;
     lastBounds=bounds;
-    if(lastRows.length&&rows.every((r,i)=>r.length===lastRows[i].length&&r.every((row,j)=>row===lastRows[i][j]))){
+    const sameRows=lastRows.length&&rows.every((r,i)=>r.length===lastRows[i].length&&r.every((row,j)=>row===lastRows[i][j]));
+    if(timeBindings.length&&(boundsChanged||!sameRows)){
+      noData.hidden=!bounds||timeBindings.some(({i,dim})=>rows[i].some(row=>{
+        const time=Date.parse(row[dim.id]);
+        return time>=bounds.startValue&&time<=bounds.endValue;
+      }));
+    }
+    if(sameRows){
       if(boundsChanged){
         chart.setOption(presentation());
         if(timeline.range)applyZoom(timeline.range);
@@ -332,6 +347,7 @@ function chartWidget(host,widget,model,theme,timeline) {
   window.addEventListener('scroll',hide,{passive:true});
   return {update,dispose(){
     if(linked)timeline.peers.delete(applyZoom);
+    noData.remove();
     window.removeEventListener('scroll',hide);observer.disconnect();chart.dispose();
   }};
 }
@@ -400,20 +416,24 @@ function table(item,w,cols) {
   return {update(next){model=next;if(item.open)render(next);}};
 }
 
-function build(root,model,views,timeline) {
+function build(root,model,views,timeline,showOverview) {
   const {definition}=model,theme=tokens();
   const widgets=uniqueMap(definition.widgets,'id'),used=new Set();
-  const title=el('header','tm-page-head__text'),status=el('p','tm-meta tm-mono');
-  title.append(el('h1','tm-page-title',definition.title));
-  if(definition.description)title.append(el('p','tm-subtitle',definition.description));
-  title.append(status);root.append(title);
-  views.push({update(next){
-    const last=next.measurements.at(-1);
-    status.textContent=last?(last.status||'unknown')+' · '+last.observed_at:'No measurements';
-  }});
+  if(showOverview){
+    const title=el('header','tm-page-head__text'),status=el('p','tm-meta tm-mono');
+    title.append(el('h1','tm-page-title',definition.title));
+    if(definition.description)title.append(el('p','tm-subtitle',definition.description));
+    title.append(status);root.append(title);
+    views.push({update(next){
+      const last=next.measurements.at(-1);
+      status.textContent=last?(last.status||'unknown')+' · '+last.observed_at:'No measurements';
+    }});
+  }
   for(const sec of definition.layout){
     const section=el('section','mv-section');
-    section.append(el('h2','tm-region__title',sec.title));root.append(section);
+    const heading=el('h2','tm-region__title',sec.title);
+    if(!showOverview&&definition.layout.length===1)heading.classList.add('tm-sr-only');
+    section.append(heading);root.append(section);
     let strip;
     for(const panel of sec.panels){
       const tiles=panel.widgets.every(id=>widgets.get(id)?.kind==='kpi');
@@ -491,14 +511,15 @@ export function clearArchive(root){
 }
 export function renderArchive(root,archive,options={}) {
   const model=archiveModel(archive,options);
-  const key=canonical([model.definition,document.documentElement.dataset.tmTheme,!!options.sharedTime]);
+  const showOverview=options.showOverview!==false;
+  const key=canonical([model.definition,document.documentElement.dataset.tmTheme,!!options.sharedTime,showOverview]);
   let session=sessions.get(root);
   try{
-    if(session?.key!==key||!root.querySelector('.tm-page-title')){
+    if(session?.key!==key){
       clearArchive(root);
       session={key,views:[],timeline:options.sharedTime?{range:null,peers:new Set()}:null};
       sessions.set(root,session);
-      build(root,model,session.views,session.timeline);
+      build(root,model,session.views,session.timeline,showOverview);
     }
     if(session.timeline){
       const last=Date.parse(model.measurements.at(-1)?.observed_at);
