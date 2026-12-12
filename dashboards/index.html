@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="../renderer/renderer.css">
 <script src="../renderer/vendor/echarts.min.js"></script>
 </head>
-<body><main class="mv-root">
+<body class="tm-root"><script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script><main class="mv-root">
 <nav class="mv-toolbar" aria-label="Dashboard controls">
 <a class="tm-link" href="../">Machina Visualis</a>
-<label for="demo">Example</label><select id="demo"><option value="demo-tensor">Tensor rank search</option><option value="demo-cwc">Constant weight codes</option><option value="demo-benchmark">Inference benchmark</option></select>
-<label for="theme">Theme</label><select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="coffee">Coffee</option></select>
-</nav><div id="dashboard" aria-live="polite"></div><p class="mv-muted">Synthetic examples — not scientific results. Generated from the protocol archives without domain-specific rendering code.</p>
+<label for="demo">Dashboard</label><select class="tm-select" id="demo"></select>
+<label for="theme">Theme</label><select class="tm-select" id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="coffee">Coffee</option></select>
+</nav><div id="dashboard" aria-live="polite"></div><p class="mv-muted">The bundled demos use synthetic measurements.</p>
 </main><script type="module" src="./gallery.js"></script></body></html>

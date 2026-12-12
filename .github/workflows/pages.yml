@@ -25,6 +25,7 @@ jobs:
           mkdir -p _site/vendor
           cp -r index.html bilinear flip-graph erdos-gyarfas assets data figures dashboards renderer protocol _site/
           cp -r vendor/the-mechanics _site/vendor/
+          bash scripts/catalog.sh _site/dashboards
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

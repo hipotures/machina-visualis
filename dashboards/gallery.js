@@ -1,15 +1,23 @@
 import {renderArchive} from '../renderer/renderer.js';
 const root=document.querySelector('#dashboard'),demo=document.querySelector('#demo'),theme=document.querySelector('#theme');
-const choices=new Set([...demo.options].map(o=>o.value));
-const initial=new URLSearchParams(location.search).get('example');if(choices.has(initial))demo.value=initial;
 try{const saved=localStorage.getItem('tm-theme');if(['light','dark','coffee'].includes(saved))theme.value=saved;}catch{}
 document.documentElement.dataset.tmTheme=theme.value;
 let archive=null,request=0;
 async function load(){
   const rev=++request;
   try{const response=await fetch('./'+demo.value+'/archive.json');if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(rev!==request)return;archive=data;renderArchive(root,archive);}
-  catch(e){if(rev===request)root.textContent='Cannot render example: '+e.message;}
+  catch(e){if(rev===request)root.textContent='Cannot render dashboard: '+e.message;}
 }
 demo.addEventListener('change',load);
 theme.addEventListener('change',()=>{document.documentElement.dataset.tmTheme=theme.value;try{localStorage.setItem('tm-theme',theme.value)}catch{}if(archive)try{renderArchive(root,archive)}catch(e){root.textContent=e.message;}});
-load();
+try {
+  const response = await fetch("./catalog.json");
+  if (!response.ok) throw Error("Run scripts/catalog.sh before serving the site");
+  for (const {slug,title} of await response.json()) {
+    if (/^[A-Za-z0-9_-]{1,80}$/.test(slug)) demo.add(new Option(title,slug));
+  }
+  if (!demo.length) throw Error("No published dashboards");
+  const initial = new URLSearchParams(location.search).get("example");
+  if ([...demo.options].some(o => o.value === initial)) demo.value = initial;
+  await load();
+} catch (error) { root.textContent = error.message; }
