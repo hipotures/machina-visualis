@@ -6,7 +6,7 @@ resources:
   swap: 0M
   rootfs: 128M
 deployment:
-  hostname: machina-visualis
+  hostname: mv
   instances: 1
   placement: single
   state_model: local
