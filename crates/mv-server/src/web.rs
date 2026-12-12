@@ -1,10 +1,10 @@
-//! Shared static assets, authenticated operator API, and HomeStack health.
+//! Shared static assets, private-network operator API, and HomeStack health.
 use crate::App;
 use anyhow::Result;
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
-    http::{HeaderMap, StatusCode, header},
+    http::{StatusCode, header},
     response::{IntoResponse, Response},
     routing::{get, patch},
 };
@@ -39,25 +39,7 @@ type Api = std::result::Result<Json<Value>, ApiError>;
 fn bad(msg: &str) -> ApiError {
     ApiError(StatusCode::BAD_REQUEST, msg.into())
 }
-fn auth(a: &App, h: &HeaderMap) -> std::result::Result<(), ApiError> {
-    let s = h
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .unwrap_or("");
-    if s.len() == a.token.len()
-        && s.bytes()
-            .zip(a.token.bytes())
-            .fold(0u8, |a, (x, y)| a | (x ^ y))
-            == 0
-    {
-        Ok(())
-    } else {
-        Err(ApiError(StatusCode::UNAUTHORIZED, "unauthorized".into()))
-    }
-}
-async fn source_list(State(a): State<App>, h: HeaderMap) -> Api {
-    auth(&a, &h)?;
+async fn source_list(State(a): State<App>) -> Api {
     let rows = sqlx::query(
         "SELECT id,name,url,enabled,last_success,last_error FROM sources ORDER BY name,id",
     )
@@ -102,8 +84,7 @@ impl SourceInput {
         Ok(url.origin().ascii_serialization())
     }
 }
-async fn add_source(State(a): State<App>, h: HeaderMap, Json(s): Json<SourceInput>) -> Api {
-    auth(&a, &h)?;
+async fn add_source(State(a): State<App>, Json(s): Json<SourceInput>) -> Api {
     let url = s.validate()?;
     let token = s.token.ok_or_else(|| bad("Source token required"))?;
     let id = uuid::Uuid::new_v4().to_string();
@@ -119,10 +100,8 @@ async fn add_source(State(a): State<App>, h: HeaderMap, Json(s): Json<SourceInpu
 async fn edit_source(
     State(a): State<App>,
     Path(id): Path<String>,
-    h: HeaderMap,
     Json(s): Json<SourceInput>,
 ) -> Api {
-    auth(&a, &h)?;
     let url = s.validate()?;
     // Never forward an existing secret to a different origin.
     let result=sqlx::query("UPDATE OR IGNORE sources SET name=?,url=?,token=coalesce(?,token),last_success=NULL,last_error=NULL WHERE id=? AND (url=? OR ? IS NOT NULL)")
@@ -143,10 +122,8 @@ struct Enable {
 async fn set_enabled(
     State(a): State<App>,
     Path(id): Path<String>,
-    h: HeaderMap,
     Json(s): Json<Enable>,
 ) -> Api {
-    auth(&a, &h)?;
     let result = sqlx::query("UPDATE sources SET enabled=? WHERE id=?")
         .bind(if s.enabled { 1i64 } else { 0 })
         .bind(id)
@@ -157,16 +134,14 @@ async fn set_enabled(
     }
     Ok(Json(json!({"ok":true})))
 }
-async fn remove_source(State(a): State<App>, Path(id): Path<String>, h: HeaderMap) -> Api {
-    auth(&a, &h)?;
+async fn remove_source(State(a): State<App>, Path(id): Path<String>) -> Api {
     sqlx::query("DELETE FROM sources WHERE id=?")
         .bind(id)
         .execute(&a.db)
         .await?;
     Ok(Json(json!({"ok":true})))
 }
-async fn experiments(State(a): State<App>, h: HeaderMap) -> Api {
-    auth(&a, &h)?;
+async fn experiments(State(a): State<App>) -> Api {
     let rows=sqlx::query("SELECT d.experiment_id,d.version,d.payload->>'title' AS title,coalesce(h.samples,0) AS count,h.latest FROM definitions d LEFT JOIN history h USING(experiment_id) WHERE d.version=(SELECT MAX(x.version) FROM definitions x WHERE x.experiment_id=d.experiment_id) ORDER BY latest DESC,d.experiment_id").fetch_all(&a.db).await?;
     let mut result = Vec::new();
     for r in rows {
@@ -217,10 +192,8 @@ async fn archive(
     State(a): State<App>,
     Path(id): Path<String>,
     Query(q): Query<ArchiveQuery>,
-    h: HeaderMap,
 ) -> Result<Response, ApiError> {
     use tokio_stream::StreamExt;
-    auth(&a, &h)?;
     if !mv_protocol::valid_id(&id) {
         return Err(bad("invalid experiment ID"));
     }
@@ -336,12 +309,10 @@ async fn archive(
 async fn export(
     State(a): State<App>,
     Path(id): Path<String>,
-    h: HeaderMap,
 ) -> Result<Response, ApiError> {
     use axum::body::{Body, Bytes};
     use tokio_stream::{StreamExt, wrappers::ReceiverStream};
     static SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
-    auth(&a, &h)?;
     if !mv_protocol::valid_id(&id) {
         return Err(bad("invalid experiment ID"));
     }

@@ -1,14 +1,6 @@
 schema: 3
 service: machina-visualis
 inputs:
-  - id: admin_key
-    label: Machina Visualis access key
-    description: Operator bearer key for private access to live archives and source management.
-    type: key
-    required: true
-    target:
-      type: environment
-      variable: MV_ADMIN_TOKEN
   - id: poll_seconds
     label: Source polling interval (seconds)
     type: integer

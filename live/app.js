@@ -4,9 +4,8 @@ import {confirmDialog,validateInline,toast,setFieldError} from '../vendor/the-me
 const $ = id => document.getElementById(id);
 const form = $('source-form'), select = $('experiments'), dashboard = $('dashboard');
 const sizes = new WeakMap();
-let key = '', view, session = new AbortController(), refreshRequest;
+let view, refreshRequest;
 try {
-  key = sessionStorage.getItem('mv-key') || '';
   const theme = localStorage.getItem('tm-theme');
   if (['light','dark','coffee'].includes(theme)) $('theme').value = theme;
 } catch {}
@@ -20,17 +19,13 @@ function el(tag, text, cls = '') {
   node.textContent = text;
   return node;
 }
-async function request(path, method = 'GET', body, signal = session.signal) {
+async function request(path, method = 'GET', body, signal) {
   const response = await fetch('./api/v1/' + path, {
     method, signal, redirect:'error', cache:'no-store',
-    headers:{Authorization:'Bearer ' + key, ...(body ? {'Content-Type':'application/json'} : {})},
+    headers:body ? {'Content-Type':'application/json'} : {},
     body:JSON.stringify(body)
   });
-  signal.throwIfAborted();
-  if (response.status === 401) {
-    logout();
-    throw Error('Access key required or invalid');
-  }
+  signal?.throwIfAborted();
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw Error(data.error || 'HTTP ' + response.status);
@@ -40,21 +35,6 @@ async function request(path, method = 'GET', body, signal = session.signal) {
 function resetView() {
   view = null;
   clearArchive(dashboard);
-}
-function logout() {
-  refreshRequest?.abort();
-  session.abort();
-  session = new AbortController();
-  key = '';
-  try { sessionStorage.removeItem('mv-key'); } catch {}
-  $('session').hidden = $('signout').hidden = true;
-  $('login').hidden = false;
-  $('sources').replaceChildren();
-  select.replaceChildren();
-  $('export').disabled = true;
-  edit();
-  resetView();
-  message('');
 }
 function edit(source) {
   form.reset();
@@ -135,7 +115,6 @@ function mergeWindow(old, delta, since) {
   return delta;
 }
 async function refresh(force = false) {
-  if (!key) return;
   refreshRequest?.abort();
   refreshRequest = new AbortController();
   const {signal} = refreshRequest;
@@ -144,8 +123,6 @@ async function refresh(force = false) {
   try {
     const [s,e] = await Promise.all(['sources','experiments'].map(async path => (await get(path)).json()));
     signal.throwIfAborted();
-    $('session').hidden = $('signout').hidden = false;
-    $('login').hidden = true;
     sources(s.sources);
     const previous = select.value;
     select.replaceChildren(...e.experiments.map(x => new Option(x.title + ' · ' + x.count + ' samples',x.id)));
@@ -177,16 +154,7 @@ async function refresh(force = false) {
   finally { if (refreshRequest === active) refreshRequest = null; }
 }
 
-validateInline($('login'));
 validateInline(form);
-$('login').onsubmit = event => {
-  event.preventDefault();
-  key = $('key').value;
-  $('key').value = '';
-  try { sessionStorage.setItem('mv-key',key); } catch {}
-  refresh(true);
-};
-$('signout').onclick = logout;
 $('cancel').onclick = () => edit();
 $('refresh').onclick = () => refresh(true);
 select.onchange = $('range').onchange = () => { resetView(); refresh(true); };

@@ -21,7 +21,6 @@ address() {
   wait_for grep -q 'listening on' "$1"
   awk '/listening on/{print $NF;exit}' "$1"
 }
-admin=$(openssl rand -hex 32)
 token=$(openssl rand -hex 32)
 exp=demo-tensor
 fixture=protocol/examples/$exp
@@ -41,12 +40,12 @@ start_source() {
   printf -v "$1" '%d' "$!"
 }
 start_server() {
-  MV_DATA_DIR="$tmp/state" MV_ADMIN_TOKEN="$admin" MV_BIND=127.0.0.1:0 MV_POLL_SECONDS=1 \
+  MV_DATA_DIR="$tmp/state" MV_BIND=127.0.0.1:0 MV_POLL_SECONDS=1 \
     "$bin"/mv-server > "$tmp/server.log" 2>&1 &
   collector=$!
   server="http://$(address "$tmp/server.log")/api/v1"
 }
-api() { curl -fsS --max-time 4 -H "Authorization: Bearer $admin" "$server/$1" "${@:2}"; }
+api() { curl -fsS --max-time 4 "$server/$1" "${@:2}"; }
 register() {
   api sources --json "$(jq -nc --arg token "$token" --arg url "http://$1" '{name:"Recovery",url:$url,token:$token}')" | jq -e .id >/dev/null
 }

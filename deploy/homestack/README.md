@@ -11,7 +11,7 @@ podman build --platform linux/amd64 -t localhost/mv:preflight -f deploy/homestac
 deploy/homestack/verify-image.sh localhost/mv:preflight localhost/mv:fixture
 ```
 
-The check uses a fresh volume, generated keys, loopback-only random port and
+The check uses a fresh volume, a generated source transport key, loopback-only random port and
 synthetic data. A short-lived helper has NET_ADMIN only inside the disposable
 server network namespace to interrupt its HTTP self-probe. The service itself
 needs no added capabilities. The script checks health, status, ingestion,

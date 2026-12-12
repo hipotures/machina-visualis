@@ -23,8 +23,6 @@ struct Settings {
     require_persistence: bool,
     #[arg(long, env = "MV_BIND", default_value = "127.0.0.1:8080")]
     bind: std::net::SocketAddr,
-    #[arg(long, env = "MV_ADMIN_TOKEN", hide_env_values = true)]
-    token: String,
     #[arg(long, env = "MV_POLL_SECONDS", default_value_t = 30)]
     poll_seconds: u64,
     #[arg(long, env = "HOMESTACK_HEARTBEAT_SECONDS", default_value_t = 60)]
@@ -34,7 +32,6 @@ struct Settings {
 pub struct App {
     db: SqlitePool,
     client: reqwest::Client,
-    token: Arc<str>,
     heartbeat: Arc<Mutex<Instant>>,
     heartbeat_count: Arc<AtomicU64>,
     heartbeat_seconds: u64,
@@ -113,13 +110,6 @@ async fn shutdown() {
 async fn main() -> Result<()> {
     let s = Settings::parse();
     ensure!(
-        (32..=256).contains(&s.token.len())
-            && s.token
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
-        "admin token must be 32–256 URL-safe characters"
-    );
-    ensure!(
         (1..=3600).contains(&s.poll_seconds) && (1..=3600).contains(&s.heartbeat_seconds),
         "invalid intervals"
     );
@@ -148,7 +138,6 @@ async fn main() -> Result<()> {
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(15))
             .build()?,
-        token: Arc::from(s.token),
         heartbeat: Arc::new(Mutex::new(Instant::now())),
         heartbeat_count: Arc::new(AtomicU64::new(0)),
         heartbeat_seconds: s.heartbeat_seconds,

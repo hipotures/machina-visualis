@@ -16,7 +16,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'cat "$work/source.log" "$work/server.log" >&2 || true' ERR
 source_token="$(openssl rand -hex 32)"
-admin_token="$(openssl rand -hex 32)"
 source_url="http://127.0.0.1:18790"
 server_url="http://127.0.0.1:18080"
 exp=demo-tensor
@@ -27,12 +26,12 @@ cp protocol/examples/demo-tensor/definition.json "$spool/definitions/00000001.js
 cp protocol/examples/demo-tensor/measurement.json "$spool/pending/$id.json"
 wait_for(){ for _ in {1..30}; do if "$@"; then return 0; fi; sleep 1; done; return 1; }
 source_get(){ curl -fsS --max-time 3 -H "Authorization: Bearer $source_token" "$source_url/api/v1/$1"; }
-server_get(){ curl -fsS --max-time 3 -H "Authorization: Bearer $admin_token" "$server_url/api/v1/$1"; }
-server_json(){ local method="$1" path="$2" payload="$3";curl -fsS --max-time 3 -X "$method" -H "Authorization: Bearer $admin_token" -H 'Content-Type: application/json' --data "$payload" "$server_url/api/v1/$path"; }
+server_get(){ curl -fsS --max-time 3 "$server_url/api/v1/$1"; }
+server_json(){ local method="$1" path="$2" payload="$3";curl -fsS --max-time 3 -X "$method" -H 'Content-Type: application/json' --data "$payload" "$server_url/api/v1/$path"; }
 source_health(){ curl -fsS --max-time 3 "$source_url/health" >/dev/null 2>&1; }
 server_health(){ curl -fsS --max-time 3 "$server_url/health/ready" >/dev/null 2>&1; }
 start_server(){
-  MV_ADMIN_TOKEN="$admin_token" MV_DATA_DIR="$work/state" MV_BIND=127.0.0.1:18080 MV_POLL_SECONDS=1 HOMESTACK_HEARTBEAT_SECONDS=10 target/release/mv-server >>"$work/server.log" 2>&1 &
+  MV_DATA_DIR="$work/state" MV_BIND=127.0.0.1:18080 MV_POLL_SECONDS=1 HOMESTACK_HEARTBEAT_SECONDS=10 target/release/mv-server >>"$work/server.log" 2>&1 &
   server_pid=$!
   wait_for server_health
 }

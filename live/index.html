@@ -14,7 +14,6 @@
 @media (max-width:36rem) {#theme {max-width:6rem} .controls {gap:var(--tm-space-2)} .controls label[for=theme] {position:absolute;clip-path:inset(100%)}}
 .controls strong,.grow {flex:1 1 auto; overflow-wrap:anywhere}
 .controls .tm-field {min-width:min(100%,14rem)}
-#login {max-width:30rem;margin:10vh auto}
 #sources {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:var(--tm-space-3)}
 #sources article {overflow-wrap:anywhere;min-width:0}
 #sources article[data-disabled] {color:var(--tm-text-2)}
@@ -29,18 +28,9 @@ summary {cursor:pointer}
   <strong>Machina Visualis</strong>
   <label for="theme" class="tm-label">Theme</label>
   <select id="theme" class="tm-select"><option value="light">Light</option><option value="dark">Dark</option><option value="coffee">Coffee</option></select>
-  <button class="tm-btn tm-btn--ghost" id="signout" type="button" hidden>Sign out</button>
 </nav>
-<form id="login" class="tm-panel" novalidate>
-  <div class="tm-panel__head"><h1 class="tm-panel__title">Experiment console</h1></div>
-  <div class="tm-panel__body">
-    <div class="tm-field"><label class="tm-label" for="key">Access key</label>
-    <input class="tm-input" id="key" type="password" autocomplete="current-password" required minlength="32" maxlength="256"></div>
-    <div class="controls"><button class="tm-btn tm-btn--primary">Connect</button></div>
-  </div>
-</form>
 <p id="message" class="tm-meta" role="status"></p>
-<div id="session" hidden>
+<div id="session">
   <details id="settings">
     <summary class="tm-label" id="source-summary">Sources</summary>
     <form id="source-form" class="controls" novalidate>

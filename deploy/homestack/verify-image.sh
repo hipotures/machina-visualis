@@ -19,8 +19,7 @@ trap cleanup EXIT
 trap 'if [[ -n $server ]]; then "$oci" logs "$server"; fi' ERR
 volume=$("$oci" volume create)
 mkdir -p "$work/spool/demo-tensor"/{definitions,pending}
-export MV_ADMIN_TOKEN MV_SOURCE_TOKEN
-MV_ADMIN_TOKEN=$(openssl rand -hex 32)
+export MV_SOURCE_TOKEN
 MV_SOURCE_TOKEN=$(openssl rand -hex 32)
 "$oci" image inspect "$image" | jq -e '.[0] | select(.Os=="linux" and .Architecture=="amd64"
   and .Config.Entrypoint==["/usr/local/bin/mv-server"] and .Config.ExposedPorts["8080/tcp"]!=null
@@ -31,13 +30,13 @@ MV_SOURCE_TOKEN=$(openssl rand -hex 32)
   test -d /home/app && test ! -L /home/app && test -z "$(ls -A /home/app)"
   test -f /etc/alpine-release && test ! -e /usr/local/bin/mv-source
 '
-if timeout 10 "$oci" run --rm -e MV_ADMIN_TOKEN "$image" > "$work/unmounted" 2>&1; then
+if timeout 10 "$oci" run --rm "$image" > "$work/unmounted" 2>&1; then
   echo 'Started without home volume!' >&2
   exit 1
 fi
 grep -q 'volume is not mounted' "$work/unmounted"
 
-api() { curl -fsS --max-time 10 -H "Authorization: Bearer $MV_ADMIN_TOKEN" "$base/api/v1/$1" "${@:2}"; }
+api() { curl -fsS --max-time 10 "$base/api/v1/$1" "${@:2}"; }
 ready() {
   base="http://$("$oci" port "$server" 8080/tcp)"
   curl -fs --retry 10 --retry-connrefused --retry-delay 1 "$base/health/ready" |
@@ -45,7 +44,7 @@ ready() {
 }
 start() {
   server=$("$oci" run -d --cpus=1 --memory=256m --memory-swap=256m \
-    -e MV_ADMIN_TOKEN -e MV_POLL_SECONDS=1 -e HOMESTACK_HEARTBEAT_SECONDS=1 \
+    -e MV_POLL_SECONDS=1 -e HOMESTACK_HEARTBEAT_SECONDS=1 \
     -v "$volume:/home/app" -p 127.0.0.1::8080 "$image")
   ready
 }
@@ -56,7 +55,6 @@ stop() {
 start
 curl -fsS "$base/" >/dev/null
 curl -fsS "$base/renderer/vendor/echarts.min.js" >/dev/null
-[[ $(curl -s -o /dev/null -w '%{http_code}' "$base/api/v1/sources") == 401 ]]
 [[ $(api sources | jq '.sources | length') == 0 ]]
 
 # Six hours at a 30 s cadence, already published when the source starts.
@@ -88,7 +86,7 @@ export base
 # shellcheck disable=SC2016
 seq 40 | xargs -P 4 -n 1 bash -c '
   curl -fsS --max-time 10 -o /dev/null -w "%{time_total}\n" \
-    -H "Authorization: Bearer $MV_ADMIN_TOKEN" "$base/api/v1/archives/demo-tensor"
+    "$base/api/v1/archives/demo-tensor"
 ' _ >"$work/times"
 sort -n "$work/times" | awk 'NR==38{print "p95 latency (seconds)",$1}END{print "max latency (seconds)",$1}'
 sleep 2

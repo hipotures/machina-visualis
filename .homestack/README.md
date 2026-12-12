@@ -2,21 +2,21 @@
 
 One unprivileged application LXC, one local volume, and authenticated HTTPS
 access through Pangolin at mv.<deployment-domain>. No authentication bypass
-paths are declared. The application admin key remains required.
+paths are declared. Pangolin is the external access-control boundary;
+the central server has no application login or API access key. Do not expose
+its port directly to the Internet.
 The pinned Alpine runtime gives Proxmox a recognized DNS setup plugin.
 The static musl server uses rustls and runs as PID 1, container root inside
 the unprivileged mapping, on private HTTP port 8080. Send SIGTERM to stop.
 Compute hosts run mv-source separately.
 
-HomeStack generates and retains the admin key and polling interval in its
-private selections. Back those up separately. Administrators with access
-to container environment variables can read the key. Protect the network
-and use TLS across trust boundaries. Registration credentials, source
+HomeStack retains the polling interval in its private selections. Protect the
+trusted network and use TLS across trust boundaries. Source transport credentials, source
 settings and history share /home/app/data with SQLite WAL and SHM. Use
 SQLite backup facilities. During replacement HomeStack must retain the
 same mount path and volume. Never initialize over or copy a live database.
 
-## Preflight evidence
+## Preflight evidence (0.1.0; before removal of central login)
 
 [Reproduce the check](../deploy/homestack/README.md). Local rootless
 Podman linux/amd64, runtime sources ae65dd7. The schema-3 parser,

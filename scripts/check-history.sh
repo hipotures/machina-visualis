@@ -21,13 +21,13 @@ INSERT INTO measurements
  json_set(CAST(readfile('protocol/examples/demo-tensor/measurement.json') AS TEXT),
  '$.measurement_id',printf('m%05d',i),'$.observed_at',strftime('%Y-%m-%dT%H:%M:%SZ',i,'unixepoch')),'private' FROM n;
 SQL
-export MV_ADMIN_TOKEN
-MV_ADMIN_TOKEN=$(openssl rand -hex 32)
+export MV_TEST_SOURCE_TOKEN
+MV_TEST_SOURCE_TOKEN=$(openssl rand -hex 32)
 MV_BIND=127.0.0.1:0 MV_DATA_DIR="$work" "target/${MV_PROFILE:-release}/mv-server" >"$work/server.log" 2>&1 &
 pid=$!
 for _ in {1..300}; do grep -q 'listening on' "$work/server.log" && break; sleep .1; done
 base=http://$(awk '/listening on/{print $NF;exit}' "$work/server.log")/api/v1
-api() { curl -fsS --max-time 30 -H "Authorization: Bearer $MV_ADMIN_TOKEN" "$base/$1" "${@:2}"; }
+api() { curl -fsS --max-time 30 "$base/$1" "${@:2}"; }
 api experiments | jq -e '.experiments[0] | .count==10001 and .latest==10001000'
 path=archives/demo-tensor
 [[ $(api "$path" -s -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 413 ]]
@@ -42,7 +42,7 @@ api "$path?since_ms=10001000&after_seq=$cursor" | jq -e '[.measurements[].measur
 api exports/demo-tensor -o "$work/all.json"
 jq -e '(.measurements|length)==10002 and .measurements[-2].measurement_id=="z" and (.definitions|length)==1' "$work/all.json"
 ! grep -q '"source_id"' "$work/all.json"
-api sources --json "$(jq -nc '{name:"First",url:"http://127.0.0.1:1",token:env.MV_ADMIN_TOKEN}')" >"$work/added"
+api sources --json "$(jq -nc '{name:"First",url:"http://127.0.0.1:1",token:env.MV_TEST_SOURCE_TOKEN}')" >"$work/added"
 id=$(jq -er .id "$work/added")
 api "sources/$id" -X PATCH --json '{"enabled":false}' | jq -e .ok
 api "sources/$id" -X PUT --json '{"name":"Edited","url":"http://127.0.0.1:1"}' | jq -e .ok
