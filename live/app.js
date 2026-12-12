@@ -37,7 +37,7 @@ function updateOverview() {
   $('nav-experiments').textContent = $('kpi-experiments').textContent = number.format(experimentItems.length);
   $('kpi-measurements').textContent = number.format(experimentItems.reduce((sum,e) => sum + e.count,0));
   $('nav-sources').textContent = $('kpi-sources').textContent = number.format(sourceItems.length);
-  $('kpi-source-note').textContent = errors ? errors + ' sync errors' : enabled.length + ' enabled';
+  $('kpi-source-note').textContent = errors ? '· ' + errors + ' sync errors' : '';
   $('dashboard-empty').hidden = experimentItems.length > 0;
   $('dashboard-data').hidden = experimentItems.length === 0;
   $('dashboard-empty-title').textContent = sourceItems.length ? 'Waiting for experiment data' : 'Connect your first source';

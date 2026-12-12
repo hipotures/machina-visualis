@@ -11,10 +11,8 @@
 <style>
 [hidden] {display:none!important}
 .mv-page-head p {margin:0;max-width:65ch}
-.mv-kpis {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tm-space-3);margin-bottom:var(--tm-space-5)}
-.mv-kpis .tm-panel {padding:var(--tm-space-4)}
-.mv-kpi-value {display:block;font:600 var(--tm-text-3xl)/1.25 var(--tm-font-numeric);margin-block:var(--tm-space-2) var(--tm-space-1);overflow-wrap:anywhere}
-.mv-kpis small {color:var(--tm-text-2)}
+.mv-kpis {display:flex;flex-wrap:wrap;gap:var(--tm-space-1) var(--tm-space-4);margin:0 0 var(--tm-space-3);padding:0;list-style:none;color:var(--tm-text-2)}
+.mv-kpi-value {font:600 var(--tm-text-sm)/1.25 var(--tm-font-numeric);color:var(--tm-text)}
 .mv-controls {display:flex;align-items:end;gap:var(--tm-space-3);flex-wrap:wrap}
 .mv-controls > * {min-width:0;max-width:100%}
 .mv-controls .tm-select {width:auto}
@@ -53,10 +51,6 @@
   #source-editor {grid-row:1}
 }
 @media(max-width:520px) {
-  .mv-kpis {gap:var(--tm-space-2)}
-  .mv-kpis .tm-panel {padding:var(--tm-space-2)}
-  .mv-kpi-value {font-size:var(--tm-text-xl)}
-  .mv-kpis small {display:none}
   .mv-selection {flex-basis:100%}
 }
 </style>
@@ -70,11 +64,11 @@
     <p id="message" role="status" aria-live="polite"></p>
     <section id="page-dashboard" aria-labelledby="dashboard-title">
       <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="dashboard-title">Dashboard</h1><p class="tm-subtitle">Monitor experiments and inspect their recorded measurements.</p></div><button id="refresh" class="tm-btn" type="button">Refresh</button></header>
-      <div class="mv-kpis" aria-label="Workspace statistics">
-        <article class="tm-panel"><span class="tm-label">Experiments</span><strong class="mv-kpi-value" id="kpi-experiments">—</strong><small>Registered experiments</small></article>
-        <article class="tm-panel"><span class="tm-label">Measurements</span><strong class="mv-kpi-value" id="kpi-measurements">—</strong><small>Stored in the archive</small></article>
-        <article class="tm-panel"><span class="tm-label">Sources</span><strong class="mv-kpi-value" id="kpi-sources">—</strong><small id="kpi-source-note">Synchronization status</small></article>
-      </div>
+      <ul class="mv-kpis tm-meta" aria-label="Workspace statistics">
+        <li>Experiments <strong class="mv-kpi-value" id="kpi-experiments">—</strong></li>
+        <li>Measurements <strong class="mv-kpi-value" id="kpi-measurements">—</strong></li>
+        <li>Sources <strong class="mv-kpi-value" id="kpi-sources">—</strong> <span id="kpi-source-note"></span></li>
+      </ul>
       <section id="dashboard-empty" class="tm-panel mv-empty" hidden>
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5v38h38M10 32l10-11 8 5 13-16" stroke-dasharray="4 3"/><circle cx="20" cy="21" r="2"/><circle cx="28" cy="26" r="2"/><circle cx="41" cy="10" r="2"/></svg>
         <h2 id="dashboard-empty-title">No experiments yet</h2><p id="dashboard-empty-note"></p><button class="tm-btn tm-btn--primary" id="empty-source" type="button">Connect a source</button>

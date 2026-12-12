@@ -5,6 +5,11 @@ const source=await readFile(new URL('../renderer/renderer.js',import.meta.url),'
 const {chartPresentation,archiveModel,display}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const option={xAxis:{type:'time'},yAxis:[{type:'value',min:0,max:100},{type:'value',position:'right',minInterval:1}],series:[{type:'line',step:'end'}]};
 const mobile=chartPresentation(310,250,option,690000);
+const closure=chartPresentation(310,250,{yAxis:{type:'value',scale:true}},0,{y:[4.999933899]});
+assert.equal(closure.yAxis[0].axisLabel.formatter(4.999933899),'4.99993');
+assert.equal(closure.yAxis[0].minInterval,0.00001);
+const tiny=chartPresentation(310,250,{yAxis:{type:'value',scale:true}},0,{y:[4.2e-10]});
+assert.equal(tiny.yAxis[0].axisLabel.formatter(4.2e-10),'4.2e-10');
 assert.equal(mobile.xAxis[0].axisLabel.hideOverlap,true);
 assert.equal(mobile.xAxis[0].splitNumber,2);
 assert.equal(mobile.xAxis[0].axisLabel.formatter(Date.UTC(2026,11,11,12,5)),'12:05');

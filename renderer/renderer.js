@@ -83,12 +83,17 @@ export function display(value, dim={}) {
   if(dim.precision != null)return value.toFixed(dim.precision);
   return String(value);
 }
-function tick(value) {
+export function tick(value, precision=6) {
+  if(typeof value!=='number'||!Number.isFinite(value))return String(value??'');
   const n = Math.abs(value);
-  return n && (n<0.001 || n>=100000) ? value.toExponential(2).replace(/\.?0+e/, 'e') : String(value);
+  if(n && (n<0.001 || n>=100000)) {
+    const [digits, exponent]=value.toExponential(precision-1).split('e');
+    return Number(digits)+'e'+exponent;
+  }
+  return String(Number(value.toPrecision(precision)));
 }
 
-export function chartPresentation(width,height,option,timeSpan=0) {
+export function chartPresentation(width,height,option,timeSpan=0,magnitudes={}) {
   const narrow=width<480, gap=narrow?8:16;
   const xAxes=list(option.xAxis), yAxes=list(option.yAxis);
   const xTime=xAxes.some(a=>a.type==='time');
@@ -105,11 +110,16 @@ export function chartPresentation(width,height,option,timeSpan=0) {
     const density=horizontal?(time?(narrow?105:100):85):60;
     const count=Math.floor((horizontal?width:height-70)/density);
     const axisLabel={...axis.axisLabel,fontSize:11,hideOverlap:true,margin:6};
+    const magnitude=magnitudes[horizontal?'x':'y']?.[index]||0;
+    const valueAxis=!axis.type||axis.type==='value';
+    const minStep=valueAxis&&magnitude&&!axis.interval&&axis.min==null&&axis.max==null
+      ?10**(Math.floor(Math.log10(magnitude))-5):0;
     if(time)Object.assign(axisLabel,{formatter:value=>date.format(value),showMinLabel:false,showMaxLabel:false});
     else if(category)Object.assign(axisLabel,{interval:axisLabel.interval??'auto',width:horizontal?width/3:width*0.36,overflow:'truncate'});
-    else axisLabel.formatter=tick;
+    else axisLabel.formatter=value=>tick(value,axis.interval||axis.min!=null||axis.max!=null?12:6);
     return {
       ...axis, axisLabel,
+      ...(minStep?{minInterval:Math.max(axis.minInterval||0,minStep)}:{}),
       ...(category?{}:{splitNumber:axis.splitNumber??Math.max(2,Math.min(time?8:6,count))}),
       nameLocation:axis.nameLocation??(horizontal?'middle':'end'),
       nameGap:axis.nameGap??(horizontal?26:10),
@@ -197,7 +207,7 @@ function chartWidget(host,widget,model,theme) {
       if(axis?.type==='category')for(const d of channels[key]||[])categories[i].add(d);
     }
     const fields=channels.tooltip??[...new Set(Object.values(channels).flat())];
-    return {i,dims,fields};
+    return {i,dims,fields,channels};
   });
   const live=el('span','tm-sr-only');
   live.setAttribute('aria-live','polite');
@@ -225,8 +235,9 @@ function chartWidget(host,widget,model,theme) {
 
   const chart=echarts.init(host,null,{renderer:'svg'});
   let span=0, cursor=-1, data=[], width=host.clientWidth, height=host.clientHeight;
+  let magnitudes={};
   const presentation=()=>{
-    const result=chartPresentation(width,height,option,span);
+    const result=chartPresentation(width,height,option,span,magnitudes);
     if(result.dataZoom)Object.assign(result.dataZoom[1],{
       borderColor:theme.css('chart-grid'),backgroundColor:theme.css('surface-alt'),
       fillerColor:theme.colors[0]+'33',handleStyle:{color:theme.css('ink'),borderColor:theme.css('ink')}
@@ -251,6 +262,21 @@ function chartWidget(host,widget,model,theme) {
       }))};
     });
     span=max>=min?max-min:0;
+    magnitudes={x:[],y:[]};
+    bindings.forEach(({i,dims,channels},si)=>{
+      for(const key of ['x','y']){
+        const index=option.series[si][key+'AxisIndex']??0;
+        const axis=list(option[key+'Axis'])[index];
+        if(!axis||axis.type&&axis.type!=='value')continue;
+        for(const dim of channels[key]||[]){
+          if(!['integer','number'].includes(dim.type))continue;
+          const column=dims.indexOf(dim);
+          let magnitude=magnitudes[key][index]||0;
+          for(const row of dataset[i].source) magnitude=Math.max(magnitude,Math.abs(row[column]));
+          magnitudes[key][index]=magnitude;
+        }
+      }
+    });
     // Merge data only on refresh. ECharts keeps legend selection, zoom and visualMap range.
     chart.setOption({...(!data.length?option:{}),dataset,...presentation()});
     data=dataset;
