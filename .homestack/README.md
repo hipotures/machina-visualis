@@ -1,6 +1,8 @@
 # Machina Visualis on HomeStack
 
-One unprivileged application LXC, one local volume, no public exposure.
+One unprivileged application LXC, one local volume, and authenticated HTTPS
+access through Pangolin at mv.<deployment-domain>. No authentication bypass
+paths are declared. The application admin key remains required.
 The pinned Alpine runtime gives Proxmox a recognized DNS setup plugin.
 The static musl server uses rustls and runs as PID 1, container root inside
 the unprivileged mapping, on private HTTP port 8080. Send SIGTERM to stop.

@@ -20,4 +20,8 @@ persistence:
   size: 2G
   directories:
     - data
-exposure: {}
+exposure:
+  pangolin:
+    port: http
+    name: Machina Visualis
+    subdomain: mv
