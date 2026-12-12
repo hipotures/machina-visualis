@@ -1,13 +1,46 @@
-/* Visualization-specific layout layered on the existing The Mechanics system. */
-.mv-root{max-width:1800px;margin:auto;padding:1.5rem;color:inherit}
-.mv-toolbar{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;border-bottom:2px solid currentColor;padding-bottom:1rem;margin-bottom:1.5rem}
-.mv-toolbar label{font-weight:600}.mv-toolbar select{max-width:100%;font:inherit;padding:.45rem;background:transparent;color:inherit;border:1px solid currentColor}
-.mv-title{font-size:clamp(1.5rem,3vw,2.4rem);margin:.5rem 0}.mv-muted{font-size:.875rem;opacity:.72}
-.mv-section{margin:2rem 0}.mv-section-title{font-size:1.2rem;margin-bottom:.75rem}
-.mv-panel{border:2px solid currentColor;margin-bottom:1rem;padding:1rem;min-width:0}
-.mv-panel-title{font-size:1rem;margin:0 0 .75rem}.mv-grid{display:grid;grid-template-columns:repeat(var(--mv-columns,1),minmax(0,1fr));gap:1rem}
-.mv-widget{min-width:0;padding:.6rem;border-top:1px solid currentColor}.mv-widget-title{font-size:.9rem;margin:.25rem 0}
-.mv-chart{width:100%;height:clamp(260px,28vw,390px);min-width:0}.mv-kpi{font:600 clamp(1.5rem,3vw,2.5rem) 'IBM Plex Mono',monospace;padding:1rem 0}
-.mv-table-wrap{overflow:auto;max-height:360px}.mv-table{border-collapse:collapse;width:100%;font-size:.85rem}.mv-table th,.mv-table td{padding:.5rem;text-align:left;border-bottom:1px solid currentColor;white-space:nowrap}
-@media(max-width:1000px){.mv-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}}
-@media(max-width:600px){.mv-root{padding:.55rem}.mv-grid{grid-template-columns:1fr;gap:.65rem}.mv-panel{padding:.55rem}.mv-widget{padding:.4rem 0}.mv-chart{height:250px;touch-action:pan-y}.mv-section{margin:1.4rem 0}}
+/* Dashboard layout. The Mechanics supplies typography, controls, frames and surfaces. */
+body.tm-root {margin:0}
+.mv-root {max-width:var(--tm-content-wide,112rem);margin:auto;padding:var(--tm-space-5);overflow-wrap:anywhere}
+.mv-toolbar {display:flex;align-items:center;gap:var(--tm-space-2);flex-wrap:wrap;border-bottom:var(--tm-bw-1) solid var(--tm-ink);padding-bottom:var(--tm-space-3);margin-bottom:var(--tm-space-4)}
+.mv-root :is(input, select, label) {max-width:100%;min-width:0}
+.mv-toolbar .tm-link:first-child {margin-right:auto}
+.mv-muted {font-size:var(--tm-text-xs);color:var(--tm-text-2)}
+.mv-section {margin-block:var(--tm-space-5);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--tm-space-3)}
+.mv-section > .tm-region__title {font-size:var(--tm-text-xl)}
+.mv-root .tm-kpi__value {white-space:normal}
+.mv-grid .tm-panel__subtitle {padding-inline:var(--tm-panel-pad)}
+.mv-grid {grid-template-columns:repeat(var(--columns,1),minmax(0,1fr))}
+.mv-grid > :last-child {grid-column-end:-1}
+.mv-grid[data-columns="2"] {--columns:2}
+.mv-grid[data-columns="3"] {--columns:3}
+.mv-grid[data-columns="4"] {--columns:4}
+.mv-grid[data-columns="2"] > :last-child:nth-child(odd) {grid-column:span 2}
+.mv-grid[data-columns="3"] > :last-child:nth-child(3n+1) {grid-column:span 3}
+.mv-grid[data-columns="3"] > :last-child:nth-child(3n+2) {grid-column:span 2}
+.mv-grid[data-columns="4"] > :last-child:nth-child(4n+1) {grid-column:span 4}
+.mv-grid[data-columns="4"] > :last-child:nth-child(4n+2) {grid-column:span 3}
+.mv-grid[data-columns="4"] > :last-child:nth-child(4n+3) {grid-column:span 2}
+.mv-chart {margin:0 var(--tm-space-1-5) var(--tm-space-1-5);height:clamp(17rem,24vw,22rem);min-width:0}
+.mv-chart svg {touch-action:pan-y}
+.mv-chart:focus-visible {outline-offset:calc(-1 * var(--tm-bw-1))}
+.mv-dialog {width:95vw;max-width:95vw;padding:0}
+.mv-dialog .mv-chart {height:75dvh}
+.mv-table-wrap {overflow:auto;max-height:22rem}
+.mv-table-wrap :is(td,th) {white-space:nowrap}
+@media (max-width:75rem){
+  .mv-grid:not(.mv-tiles):is([data-columns="3"],[data-columns="4"]) {--columns:2}
+  .mv-grid:not(.mv-tiles)[data-columns] > :last-child:nth-child(n) {grid-column:auto}
+  .mv-grid:not(.mv-tiles)[data-columns] > :last-child:nth-child(odd) {grid-column:1/-1}
+}
+@media (max-width:48rem){
+  .mv-grid:not(.mv-tiles)[data-columns] {--columns:1}
+  .mv-root {padding:var(--tm-space-2)}
+  .mv-tiles:is([data-columns="3"],[data-columns="4"]) {--columns:2}
+  .mv-tiles[data-columns] > :last-child:nth-child(n) {grid-column:auto}
+  .mv-tiles[data-columns] > :last-child:nth-child(odd) {grid-column:1/-1}
+}
+.mv-toolbar > select.tm-select {width:auto}
+@media (max-width:38rem) {
+  .mv-toolbar:has(#demo) {display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .mv-toolbar .tm-link:first-child {grid-column:1/-1}
+}

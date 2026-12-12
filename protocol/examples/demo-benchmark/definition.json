@@ -3,7 +3,7 @@
   "experiment_id": "demo-benchmark",
   "version": 1,
   "title": "Inference benchmark",
-  "description": "Synthetic protocol fixture; not a scientific result.",
+  "description": "Synthetic measurements for demonstration.",
   "datasets": [
     {
       "id": "metrics",
@@ -20,7 +20,8 @@
           "domain": "continuous",
           "min": 0,
           "max": null,
-          "unit": "tokens/s"
+          "unit": "tokens/s",
+          "precision": 1
         },
         {
           "id": "prefill",
@@ -118,7 +119,8 @@
           {
             "type": "value",
             "name": "Prefill tok/s",
-            "min": 0
+            "min": 0,
+            "position": "right"
           }
         ],
         "series": [
@@ -199,14 +201,15 @@
             "encode": {
               "x": "context",
               "y": "latency"
-            }
+            },
+            "name": "Latency"
           }
         ]
       }
     },
     {
       "id": "heat",
-      "title": "Throughput matrix",
+      "title": "Throughput by context (tokens/s)",
       "kind": "chart",
       "datasets": [
         "grid"
@@ -238,6 +241,26 @@
           }
         ]
       }
+    },
+    {
+      "id": "prefill",
+      "title": "Latest prefill",
+      "kind": "kpi",
+      "datasets": [
+        "metrics"
+      ],
+      "field": "prefill",
+      "reduce": "last"
+    },
+    {
+      "id": "memory",
+      "title": "Memory in use",
+      "kind": "kpi",
+      "datasets": [
+        "metrics"
+      ],
+      "field": "vram",
+      "reduce": "last"
     }
   ],
   "layout": [
@@ -246,9 +269,11 @@
       "panels": [
         {
           "title": "Latest sample",
-          "columns": 1,
+          "columns": 3,
           "widgets": [
-            "decode"
+            "decode",
+            "prefill",
+            "memory"
           ]
         },
         {

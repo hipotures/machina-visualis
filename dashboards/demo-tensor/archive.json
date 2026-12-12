@@ -7,7 +7,7 @@
       "experiment_id": "demo-tensor",
       "version": 1,
       "title": "Tensor rank search",
-      "description": "Synthetic protocol fixture; not a scientific result.",
+      "description": "Synthetic measurements for demonstration.",
       "datasets": [
         {
           "id": "progress",
@@ -32,14 +32,17 @@
               "domain": "continuous",
               "min": 0,
               "max": 100,
-              "unit": "%"
+              "unit": "%",
+              "nullable": true
             },
             {
               "id": "residual",
               "type": "number",
               "domain": "continuous",
               "min": 0,
-              "max": null
+              "max": null,
+              "notation": "scientific",
+              "precision": 2
             },
             {
               "id": "iterations",
@@ -72,6 +75,35 @@
               "quantization": 1
             }
           ]
+        },
+        {
+          "id": "branches",
+          "mode": "snapshot",
+          "dimensions": [
+            {
+              "id": "branch",
+              "type": "string"
+            },
+            {
+              "id": "verified",
+              "type": "integer"
+            },
+            {
+              "id": "pending",
+              "type": "integer"
+            },
+            {
+              "id": "cpu",
+              "type": "number",
+              "unit": "h",
+              "precision": 1
+            },
+            {
+              "id": "states",
+              "type": "string",
+              "label": "States (exact)"
+            }
+          ]
         }
       ],
       "widgets": [
@@ -97,7 +129,7 @@
         },
         {
           "id": "dual",
-          "title": "Best rank and GPU utilization",
+          "title": "Objective, utilization and work",
           "kind": "chart",
           "datasets": [
             "progress"
@@ -120,6 +152,13 @@
                 "min": 0,
                 "max": 100,
                 "position": "right"
+              },
+              {
+                "type": "value",
+                "position": "right",
+                "name": "Iterations",
+                "offset": 76,
+                "minInterval": 1
               }
             ],
             "series": [
@@ -142,7 +181,25 @@
                   "x": "time",
                   "y": "gpu"
                 },
-                "yAxisIndex": 1
+                "yAxisIndex": 1,
+                "markLine": {
+                  "data": [
+                    {
+                      "yAxis": 90,
+                      "name": "90% target"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Iterations",
+                "type": "line",
+                "showSymbol": false,
+                "encode": {
+                  "x": "time",
+                  "y": "iterations"
+                },
+                "yAxisIndex": 2
               }
             ]
           }
@@ -160,6 +217,9 @@
             },
             "yAxis": {
               "type": "log",
+                "min": 1e-12,
+                "max": 1,
+                "interval": 3,
               "name": "Residual"
             },
             "series": [
@@ -203,6 +263,89 @@
               }
             ]
           }
+        },
+        {
+          "id": "error",
+          "title": "Residual",
+          "kind": "kpi",
+          "datasets": [
+            "progress"
+          ],
+          "field": "residual",
+          "reduce": "last"
+        },
+        {
+          "id": "load",
+          "title": "GPU utilization",
+          "kind": "kpi",
+          "datasets": [
+            "progress"
+          ],
+          "field": "gpu",
+          "reduce": "last"
+        },
+        {
+          "id": "branches",
+          "title": "Branch progress",
+          "datasets": [
+            "branches"
+          ],
+          "kind": "chart",
+          "option": {
+            "xAxis": {
+              "type": "category"
+            },
+            "yAxis": [
+              {
+                "type": "value",
+                "min": 0,
+                "minInterval": 1,
+                "name": "Leaves"
+              },
+              {
+                "type": "value",
+                "position": "right",
+                "name": "CPU h"
+              }
+            ],
+            "series": [
+              {
+                "name": "Verified",
+                "type": "bar",
+                "encode": {
+                  "x": "branch",
+                  "y": "verified"
+                },
+                "stack": "leaves"
+              },
+              {
+                "name": "Pending",
+                "type": "bar",
+                "encode": {
+                  "x": "branch",
+                  "y": "pending"
+                },
+                "stack": "leaves"
+              },
+              {
+                "type": "line",
+                "name": "CPU time",
+                "encode": {
+                  "x": "branch",
+                  "y": "cpu"
+                },
+                "yAxisIndex": 1
+              }
+            ]
+          }
+        },
+        {
+          "kind": "table",
+          "id": "states",
+          "title": "Branch totals",
+          "datasets": [
+            "branches"
+          ]
         }
       ],
       "layout": [
@@ -211,10 +354,12 @@
           "panels": [
             {
               "title": "Latest state",
-              "columns": 2,
+              "columns": 4,
               "widgets": [
                 "rank",
-                "iters"
+                "iters",
+                "load",
+                "error"
               ]
             },
             {
@@ -235,6 +380,14 @@
               "widgets": [
                 "residual",
                 "dist"
+              ]
+            },
+            {
+              "title": "Verification",
+              "columns": 2,
+              "widgets": [
+                "branches",
+                "states"
               ]
             }
           ]
@@ -288,6 +441,50 @@
           {
             "candidate_rank": 16,
             "count": 26
+          }
+        ],
+        "branches": [
+          {
+            "branch": "B1",
+            "verified": 180,
+            "pending": 20,
+            "cpu": 49,
+            "states": "109283746105234589124"
+          },
+          {
+            "branch": "B2",
+            "verified": 157,
+            "pending": 27,
+            "cpu": 47.5,
+            "states": "109283722513474976287"
+          },
+          {
+            "branch": "B3",
+            "verified": 134,
+            "pending": 34,
+            "cpu": 43,
+            "states": "109283698921715363450"
+          },
+          {
+            "branch": "B4",
+            "verified": 111,
+            "pending": 41,
+            "cpu": 35.5,
+            "states": "109283675329955750613"
+          },
+          {
+            "branch": "B5",
+            "verified": 88,
+            "pending": 48,
+            "cpu": 25,
+            "states": "109283651738196137776"
+          },
+          {
+            "branch": "B6",
+            "verified": 65,
+            "pending": 55,
+            "cpu": 11.5,
+            "states": "109283628146436524939"
           }
         ]
       }
@@ -696,7 +893,7 @@
           {
             "time": "2026-12-11T12:04:30.000Z",
             "rank": 13,
-            "gpu": 79.9,
+            "gpu": null,
             "residual": 0.000031622776601683795,
             "iterations": 1000000
           }
@@ -1415,6 +1612,50 @@
           {
             "candidate_rank": 16,
             "count": 0
+          }
+        ],
+        "branches": [
+          {
+            "branch": "B1",
+            "verified": 180,
+            "pending": 20,
+            "cpu": 49,
+            "states": "109283746105234589124"
+          },
+          {
+            "branch": "B2",
+            "verified": 157,
+            "pending": 27,
+            "cpu": 47.5,
+            "states": "109283722513474976287"
+          },
+          {
+            "branch": "B3",
+            "verified": 134,
+            "pending": 34,
+            "cpu": 43,
+            "states": "109283698921715363450"
+          },
+          {
+            "branch": "B4",
+            "verified": 111,
+            "pending": 41,
+            "cpu": 35.5,
+            "states": "109283675329955750613"
+          },
+          {
+            "branch": "B5",
+            "verified": 88,
+            "pending": 48,
+            "cpu": 25,
+            "states": "109283651738196137776"
+          },
+          {
+            "branch": "B6",
+            "verified": 65,
+            "pending": 55,
+            "cpu": 11.5,
+            "states": "109283628146436524939"
           }
         ]
       }

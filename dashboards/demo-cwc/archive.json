@@ -7,7 +7,7 @@
       "experiment_id": "demo-cwc",
       "version": 1,
       "title": "Constant weight code search",
-      "description": "Synthetic protocol fixture; not a scientific result.",
+      "description": "Synthetic measurements for demonstration.",
       "datasets": [
         {
           "id": "search",
@@ -40,7 +40,8 @@
               "domain": "continuous",
               "min": 0,
               "max": 100,
-              "unit": "%"
+              "unit": "%",
+              "precision": 1
             },
             {
               "id": "energy",
@@ -65,12 +66,20 @@
               "quantization": 1
             },
             {
-              "id": "pairs",
+              "id": "aligned",
               "type": "integer",
               "domain": "discrete",
               "min": 0,
               "max": null,
               "quantization": 1
+            },
+            {
+              "id": "other",
+              "type": "integer"
+            },
+            {
+              "id": "seed",
+              "type": "integer"
             }
           ]
         },
@@ -92,6 +101,80 @@
               "id": "detail",
               "type": "string",
               "domain": "categorical"
+            }
+          ]
+        },
+        {
+          "id": "funnel",
+          "mode": "snapshot",
+          "dimensions": [
+            {
+              "id": "stage",
+              "type": "string"
+            },
+            {
+              "id": "n",
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "id": "Normal",
+          "mode": "snapshot",
+          "dimensions": [
+            {
+              "id": "temperature",
+              "type": "number",
+              "quantization": 0.01,
+              "precision": 2
+            },
+            {
+              "id": "energy",
+              "type": "integer"
+            },
+            {
+              "id": "island",
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "id": "Reheated",
+          "mode": "snapshot",
+          "dimensions": [
+            {
+              "id": "temperature",
+              "type": "number",
+              "quantization": 0.01,
+              "precision": 2
+            },
+            {
+              "id": "energy",
+              "type": "integer"
+            },
+            {
+              "id": "island",
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "id": "Injected",
+          "mode": "snapshot",
+          "dimensions": [
+            {
+              "id": "temperature",
+              "type": "number",
+              "quantization": 0.01,
+              "precision": 2
+            },
+            {
+              "id": "energy",
+              "type": "integer"
+            },
+            {
+              "id": "island",
+              "type": "integer"
             }
           ]
         }
@@ -118,11 +201,20 @@
             "xAxis": {
               "type": "time"
             },
-            "yAxis": {
-              "type": "value",
-              "scale": true,
-              "minInterval": 1
-            },
+            "yAxis": [
+              {
+                "type": "value",
+                "scale": true,
+                "minInterval": 1,
+                "name": "Size"
+              },
+              {
+                "type": "value",
+                "name": "Energy",
+                "minInterval": 1,
+                "position": "right"
+              }
+            ],
             "series": [
               {
                 "name": "Best",
@@ -132,7 +224,26 @@
                   "x": "time",
                   "y": "best"
                 },
-                "step": "end"
+                "step": "end",
+                "markLine": {
+                  "data": [
+                    {
+                      "yAxis": 435,
+                      "name": "Seed"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "line",
+                "name": "Energy",
+                "encode": {
+                  "x": "time",
+                  "y": "energy"
+                },
+                "yAxisIndex": 1,
+                "areaStyle": {},
+                "showSymbol": false
               }
             ]
           }
@@ -215,11 +326,30 @@
             },
             "series": [
               {
+                "name": "Seed",
                 "type": "bar",
                 "encode": {
                   "x": "distance",
-                  "y": "pairs"
+                  "y": "seed"
                 }
+              },
+              {
+                "name": "Mod 4",
+                "type": "bar",
+                "encode": {
+                  "x": "distance",
+                  "y": "aligned"
+                },
+                "stack": "best"
+              },
+              {
+                "name": "Other",
+                "type": "bar",
+                "encode": {
+                  "x": "distance",
+                  "y": "other"
+                },
+                "stack": "best"
               }
             ]
           }
@@ -231,6 +361,134 @@
           "datasets": [
             "events"
           ]
+        },
+        {
+          "id": "speed",
+          "title": "Throughput",
+          "kind": "kpi",
+          "datasets": [
+            "search"
+          ],
+          "field": "rate",
+          "reduce": "last"
+        },
+        {
+          "id": "pct",
+          "title": "Acceptance",
+          "kind": "kpi",
+          "datasets": [
+            "search"
+          ],
+          "field": "acceptance",
+          "reduce": "last"
+        },
+        {
+          "id": "energy",
+          "title": "Energy",
+          "kind": "kpi",
+          "datasets": [
+            "search"
+          ],
+          "field": "energy",
+          "reduce": "last"
+        },
+        {
+          "id": "funnel",
+          "title": "Selection funnel",
+          "datasets": [
+            "funnel"
+          ],
+          "kind": "chart",
+          "option": {
+            "xAxis": {
+              "type": "value",
+              "min": 0,
+              "minInterval": 1
+            },
+            "yAxis": {
+              "type": "category",
+              "inverse": true
+            },
+            "series": [
+              {
+                "name": "Count",
+                "type": "bar",
+                "encode": {
+                  "x": "n",
+                  "y": "stage"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "scatter",
+          "title": "Island populations",
+          "datasets": [
+            "Normal",
+            "Reheated",
+            "Injected"
+          ],
+          "kind": "chart",
+          "option": {
+            "xAxis": {
+              "type": "log",
+              "name": "Temperature"
+            },
+            "yAxis": {
+              "type": "value",
+              "min": 0,
+              "minInterval": 1,
+              "name": "Energy"
+            },
+            "series": [
+              {
+                "name": "Normal",
+                "type": "scatter",
+                "symbolSize": 8,
+                "datasetIndex": 0,
+                "encode": {
+                  "x": "temperature",
+                  "y": "energy",
+                  "tooltip": [
+                    "island",
+                    "temperature",
+                    "energy"
+                  ]
+                }
+              },
+              {
+                "name": "Reheated",
+                "type": "scatter",
+                "symbolSize": 8,
+                "datasetIndex": 1,
+                "encode": {
+                  "x": "temperature",
+                  "y": "energy",
+                  "tooltip": [
+                    "island",
+                    "temperature",
+                    "energy"
+                  ]
+                }
+              },
+              {
+                "name": "Injected",
+                "type": "scatter",
+                "symbolSize": 8,
+                "datasetIndex": 2,
+                "encode": {
+                  "x": "temperature",
+                  "y": "energy",
+                  "tooltip": [
+                    "island",
+                    "temperature",
+                    "energy"
+                  ]
+                }
+              }
+            ]
+          }
         }
       ],
       "layout": [
@@ -239,9 +497,12 @@
           "panels": [
             {
               "title": "Record",
-              "columns": 1,
+              "columns": 4,
               "widgets": [
-                "best"
+                "best",
+                "speed",
+                "pct",
+                "energy"
               ]
             },
             {
@@ -264,6 +525,14 @@
         {
           "title": "Diagnostics",
           "panels": [
+            {
+              "title": "Current population",
+              "columns": 2,
+              "widgets": [
+                "funnel",
+                "scatter"
+              ]
+            },
             {
               "title": "Spectrum and milestones",
               "columns": 2,
@@ -298,35 +567,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1532,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8119,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22070,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 30805,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22070,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8119,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1532,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 148,
+            "other": 0,
+            "seed": 148
           }
         ],
         "events": [
@@ -334,6 +619,150 @@
             "time": "2026-12-11T12:00:00.000Z",
             "event": "NEW_BEST",
             "detail": "Size 435"
+          }
+        ],
+        "funnel": [
+          {
+            "stage": "Proposed",
+            "n": 920
+          },
+          {
+            "stage": "Valid",
+            "n": 740
+          },
+          {
+            "stage": "Distinct",
+            "n": 500
+          },
+          {
+            "stage": "Kept",
+            "n": 442
+          }
+        ],
+        "Normal": [
+          {
+            "temperature": 0.04,
+            "energy": 3,
+            "island": 0
+          },
+          {
+            "temperature": 0.05,
+            "energy": 8,
+            "island": 1
+          },
+          {
+            "temperature": 0.07,
+            "energy": 10,
+            "island": 2
+          },
+          {
+            "temperature": 0.1,
+            "energy": 9,
+            "island": 3
+          },
+          {
+            "temperature": 0.13,
+            "energy": 7,
+            "island": 4
+          },
+          {
+            "temperature": 0.18,
+            "energy": 7,
+            "island": 5
+          },
+          {
+            "temperature": 0.24,
+            "energy": 12,
+            "island": 6
+          },
+          {
+            "temperature": 0.33,
+            "energy": 17,
+            "island": 7
+          },
+          {
+            "temperature": 0.44,
+            "energy": 20,
+            "island": 8
+          },
+          {
+            "temperature": 0.6,
+            "energy": 19,
+            "island": 9
+          },
+          {
+            "temperature": 0.8,
+            "energy": 17,
+            "island": 10
+          },
+          {
+            "temperature": 1.09,
+            "energy": 17,
+            "island": 11
+          },
+          {
+            "temperature": 1.47,
+            "energy": 20,
+            "island": 12
+          },
+          {
+            "temperature": 1.98,
+            "energy": 26,
+            "island": 13
+          },
+          {
+            "temperature": 2.67,
+            "energy": 30,
+            "island": 14
+          },
+          {
+            "temperature": 3.61,
+            "energy": 30,
+            "island": 15
+          }
+        ],
+        "Reheated": [
+          {
+            "temperature": 0.1,
+            "energy": 7,
+            "island": 16
+          },
+          {
+            "temperature": 0.13,
+            "energy": 12,
+            "island": 17
+          },
+          {
+            "temperature": 0.18,
+            "energy": 14,
+            "island": 18
+          },
+          {
+            "temperature": 0.24,
+            "energy": 13,
+            "island": 19
+          },
+          {
+            "temperature": 0.33,
+            "energy": 11,
+            "island": 20
+          }
+        ],
+        "Injected": [
+          {
+            "temperature": 0.24,
+            "energy": 11,
+            "island": 21
+          },
+          {
+            "temperature": 0.33,
+            "energy": 16,
+            "island": 22
+          },
+          {
+            "temperature": 0.44,
+            "energy": 18,
+            "island": 23
           }
         ]
       }
@@ -358,35 +787,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1532,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8119,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22070,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 30805,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22070,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8119,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1532,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 148,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -411,35 +856,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1532,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8119,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22070,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 30805,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22070,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8119,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1532,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 148,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -464,35 +925,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1539,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8156,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22171,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 30949,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22171,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8156,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1539,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 149,
+            "other": 0,
+            "seed": 148
           }
         ],
         "events": [
@@ -524,35 +1001,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1539,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8156,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22171,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 30949,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22171,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8156,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1539,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 149,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -577,35 +1070,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1539,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8156,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22171,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 30949,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22171,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8156,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1539,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 149,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -630,35 +1139,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1546,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8194,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22273,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31090,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22273,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8194,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1546,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 150,
+            "other": 0,
+            "seed": 148
           }
         ],
         "events": [
@@ -690,35 +1215,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1546,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8194,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22273,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31090,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22273,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8194,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1546,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 150,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -743,35 +1284,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1546,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8194,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22273,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31090,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22273,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8194,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1546,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 150,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -796,35 +1353,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1553,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8231,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22375,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31235,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22375,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8231,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1553,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 150,
+            "other": 0,
+            "seed": 148
           }
         ],
         "events": [
@@ -856,35 +1429,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1553,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8231,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22375,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31235,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22375,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8231,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1553,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 150,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -909,35 +1498,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1553,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8231,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22375,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31235,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22375,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8231,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1553,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 150,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -962,35 +1567,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1560,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8269,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22478,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31376,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22478,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8269,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1560,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 151,
+            "other": 0,
+            "seed": 148
           }
         ],
         "events": [
@@ -1022,35 +1643,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1560,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8269,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22478,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31376,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22478,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8269,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1560,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 151,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -1075,35 +1712,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1560,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8269,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22478,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31376,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22478,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8269,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1560,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 151,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -1128,35 +1781,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1567,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8307,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22581,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31518,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22581,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8307,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1567,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 152,
+            "other": 0,
+            "seed": 148
           }
         ],
         "events": [
@@ -1188,35 +1857,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1567,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8307,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22581,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31518,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22581,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8307,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1567,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 152,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -1241,35 +1926,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1567,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8307,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22581,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31518,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22581,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8307,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1567,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 152,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -1294,35 +1995,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1575,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8344,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22683,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31663,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22683,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8344,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1575,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 153,
+            "other": 0,
+            "seed": 148
           }
         ],
         "events": [
@@ -1354,35 +2071,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1575,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8344,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22683,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31663,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22683,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8344,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1575,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 153,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -1407,35 +2140,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1575,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8344,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22683,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31663,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22683,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8344,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1575,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 153,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -1460,35 +2209,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1582,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8382,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22787,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31806,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22787,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8382,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1582,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 153,
+            "other": 0,
+            "seed": 148
           }
         ],
         "events": [
@@ -1520,35 +2285,51 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1582,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8382,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22787,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31806,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22787,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8382,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1582,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 153,
+            "other": 0,
+            "seed": 148
           }
         ]
       }
@@ -1573,35 +2354,195 @@
         "spectrum": [
           {
             "distance": 10,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1582,
+            "seed": 1532
           },
           {
             "distance": 12,
-            "pairs": 3163
+            "aligned": 8382,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 14,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22787,
+            "seed": 22070
           },
           {
             "distance": 16,
-            "pairs": 12000
+            "aligned": 31806,
+            "other": 0,
+            "seed": 30805
           },
           {
             "distance": 18,
-            "pairs": 8598
+            "aligned": 0,
+            "other": 22787,
+            "seed": 22070
           },
           {
             "distance": 20,
-            "pairs": 3163
+            "aligned": 8382,
+            "other": 0,
+            "seed": 8119
           },
           {
             "distance": 22,
-            "pairs": 597
+            "aligned": 0,
+            "other": 1582,
+            "seed": 1532
           },
           {
             "distance": 24,
-            "pairs": 58
+            "aligned": 153,
+            "other": 0,
+            "seed": 148
+          }
+        ],
+        "funnel": [
+          {
+            "stage": "Proposed",
+            "n": 920
+          },
+          {
+            "stage": "Valid",
+            "n": 740
+          },
+          {
+            "stage": "Distinct",
+            "n": 500
+          },
+          {
+            "stage": "Kept",
+            "n": 442
+          }
+        ],
+        "Normal": [
+          {
+            "temperature": 0.04,
+            "energy": 3,
+            "island": 0
+          },
+          {
+            "temperature": 0.05,
+            "energy": 8,
+            "island": 1
+          },
+          {
+            "temperature": 0.07,
+            "energy": 10,
+            "island": 2
+          },
+          {
+            "temperature": 0.1,
+            "energy": 9,
+            "island": 3
+          },
+          {
+            "temperature": 0.13,
+            "energy": 7,
+            "island": 4
+          },
+          {
+            "temperature": 0.18,
+            "energy": 7,
+            "island": 5
+          },
+          {
+            "temperature": 0.24,
+            "energy": 12,
+            "island": 6
+          },
+          {
+            "temperature": 0.33,
+            "energy": 17,
+            "island": 7
+          },
+          {
+            "temperature": 0.44,
+            "energy": 20,
+            "island": 8
+          },
+          {
+            "temperature": 0.6,
+            "energy": 19,
+            "island": 9
+          },
+          {
+            "temperature": 0.8,
+            "energy": 17,
+            "island": 10
+          },
+          {
+            "temperature": 1.09,
+            "energy": 17,
+            "island": 11
+          },
+          {
+            "temperature": 1.47,
+            "energy": 20,
+            "island": 12
+          },
+          {
+            "temperature": 1.98,
+            "energy": 26,
+            "island": 13
+          },
+          {
+            "temperature": 2.67,
+            "energy": 30,
+            "island": 14
+          },
+          {
+            "temperature": 3.61,
+            "energy": 30,
+            "island": 15
+          }
+        ],
+        "Reheated": [
+          {
+            "temperature": 0.1,
+            "energy": 7,
+            "island": 16
+          },
+          {
+            "temperature": 0.13,
+            "energy": 12,
+            "island": 17
+          },
+          {
+            "temperature": 0.18,
+            "energy": 14,
+            "island": 18
+          },
+          {
+            "temperature": 0.24,
+            "energy": 13,
+            "island": 19
+          },
+          {
+            "temperature": 0.33,
+            "energy": 11,
+            "island": 20
+          }
+        ],
+        "Injected": [
+          {
+            "temperature": 0.24,
+            "energy": 11,
+            "island": 21
+          },
+          {
+            "temperature": 0.33,
+            "energy": 16,
+            "island": 22
+          },
+          {
+            "temperature": 0.44,
+            "energy": 18,
+            "island": 23
           }
         ]
       }

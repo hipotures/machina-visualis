@@ -3,7 +3,7 @@
   "experiment_id": "demo-cwc",
   "version": 1,
   "title": "Constant weight code search",
-  "description": "Synthetic protocol fixture; not a scientific result.",
+  "description": "Synthetic measurements for demonstration.",
   "datasets": [
     {
       "id": "search",
@@ -36,7 +36,8 @@
           "domain": "continuous",
           "min": 0,
           "max": 100,
-          "unit": "%"
+          "unit": "%",
+          "precision": 1
         },
         {
           "id": "energy",
@@ -61,12 +62,20 @@
           "quantization": 1
         },
         {
-          "id": "pairs",
+          "id": "aligned",
           "type": "integer",
           "domain": "discrete",
           "min": 0,
           "max": null,
           "quantization": 1
+        },
+        {
+          "id": "other",
+          "type": "integer"
+        },
+        {
+          "id": "seed",
+          "type": "integer"
         }
       ]
     },
@@ -88,6 +97,80 @@
           "id": "detail",
           "type": "string",
           "domain": "categorical"
+        }
+      ]
+    },
+    {
+      "id": "funnel",
+      "mode": "snapshot",
+      "dimensions": [
+        {
+          "id": "stage",
+          "type": "string"
+        },
+        {
+          "id": "n",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "id": "Normal",
+      "mode": "snapshot",
+      "dimensions": [
+        {
+          "id": "temperature",
+          "type": "number",
+          "quantization": 0.01,
+          "precision": 2
+        },
+        {
+          "id": "energy",
+          "type": "integer"
+        },
+        {
+          "id": "island",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "id": "Reheated",
+      "mode": "snapshot",
+      "dimensions": [
+        {
+          "id": "temperature",
+          "type": "number",
+          "quantization": 0.01,
+          "precision": 2
+        },
+        {
+          "id": "energy",
+          "type": "integer"
+        },
+        {
+          "id": "island",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "id": "Injected",
+      "mode": "snapshot",
+      "dimensions": [
+        {
+          "id": "temperature",
+          "type": "number",
+          "quantization": 0.01,
+          "precision": 2
+        },
+        {
+          "id": "energy",
+          "type": "integer"
+        },
+        {
+          "id": "island",
+          "type": "integer"
         }
       ]
     }
@@ -114,11 +197,20 @@
         "xAxis": {
           "type": "time"
         },
-        "yAxis": {
-          "type": "value",
-          "scale": true,
-          "minInterval": 1
-        },
+        "yAxis": [
+          {
+            "type": "value",
+            "scale": true,
+            "minInterval": 1,
+            "name": "Size"
+          },
+          {
+            "type": "value",
+            "name": "Energy",
+            "minInterval": 1,
+            "position": "right"
+          }
+        ],
         "series": [
           {
             "name": "Best",
@@ -128,7 +220,26 @@
               "x": "time",
               "y": "best"
             },
-            "step": "end"
+            "step": "end",
+            "markLine": {
+              "data": [
+                {
+                  "yAxis": 435,
+                  "name": "Seed"
+                }
+              ]
+            }
+          },
+          {
+            "type": "line",
+            "name": "Energy",
+            "encode": {
+              "x": "time",
+              "y": "energy"
+            },
+            "yAxisIndex": 1,
+            "areaStyle": {},
+            "showSymbol": false
           }
         ]
       }
@@ -211,11 +322,30 @@
         },
         "series": [
           {
+            "name": "Seed",
             "type": "bar",
             "encode": {
               "x": "distance",
-              "y": "pairs"
+              "y": "seed"
             }
+          },
+          {
+            "name": "Mod 4",
+            "type": "bar",
+            "encode": {
+              "x": "distance",
+              "y": "aligned"
+            },
+            "stack": "best"
+          },
+          {
+            "name": "Other",
+            "type": "bar",
+            "encode": {
+              "x": "distance",
+              "y": "other"
+            },
+            "stack": "best"
           }
         ]
       }
@@ -227,6 +357,134 @@
       "datasets": [
         "events"
       ]
+    },
+    {
+      "id": "speed",
+      "title": "Throughput",
+      "kind": "kpi",
+      "datasets": [
+        "search"
+      ],
+      "field": "rate",
+      "reduce": "last"
+    },
+    {
+      "id": "pct",
+      "title": "Acceptance",
+      "kind": "kpi",
+      "datasets": [
+        "search"
+      ],
+      "field": "acceptance",
+      "reduce": "last"
+    },
+    {
+      "id": "energy",
+      "title": "Energy",
+      "kind": "kpi",
+      "datasets": [
+        "search"
+      ],
+      "field": "energy",
+      "reduce": "last"
+    },
+    {
+      "id": "funnel",
+      "title": "Selection funnel",
+      "datasets": [
+        "funnel"
+      ],
+      "kind": "chart",
+      "option": {
+        "xAxis": {
+          "type": "value",
+          "min": 0,
+          "minInterval": 1
+        },
+        "yAxis": {
+          "type": "category",
+          "inverse": true
+        },
+        "series": [
+          {
+            "name": "Count",
+            "type": "bar",
+            "encode": {
+              "x": "n",
+              "y": "stage"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "scatter",
+      "title": "Island populations",
+      "datasets": [
+        "Normal",
+        "Reheated",
+        "Injected"
+      ],
+      "kind": "chart",
+      "option": {
+        "xAxis": {
+          "type": "log",
+          "name": "Temperature"
+        },
+        "yAxis": {
+          "type": "value",
+          "min": 0,
+          "minInterval": 1,
+          "name": "Energy"
+        },
+        "series": [
+          {
+            "name": "Normal",
+            "type": "scatter",
+            "symbolSize": 8,
+            "datasetIndex": 0,
+            "encode": {
+              "x": "temperature",
+              "y": "energy",
+              "tooltip": [
+                "island",
+                "temperature",
+                "energy"
+              ]
+            }
+          },
+          {
+            "name": "Reheated",
+            "type": "scatter",
+            "symbolSize": 8,
+            "datasetIndex": 1,
+            "encode": {
+              "x": "temperature",
+              "y": "energy",
+              "tooltip": [
+                "island",
+                "temperature",
+                "energy"
+              ]
+            }
+          },
+          {
+            "name": "Injected",
+            "type": "scatter",
+            "symbolSize": 8,
+            "datasetIndex": 2,
+            "encode": {
+              "x": "temperature",
+              "y": "energy",
+              "tooltip": [
+                "island",
+                "temperature",
+                "energy"
+              ]
+            }
+          }
+        ]
+      }
     }
   ],
   "layout": [
@@ -235,9 +493,12 @@
       "panels": [
         {
           "title": "Record",
-          "columns": 1,
+          "columns": 4,
           "widgets": [
-            "best"
+            "best",
+            "speed",
+            "pct",
+            "energy"
           ]
         },
         {
@@ -260,6 +521,14 @@
     {
       "title": "Diagnostics",
       "panels": [
+        {
+          "title": "Current population",
+          "columns": 2,
+          "widgets": [
+            "funnel",
+            "scatter"
+          ]
+        },
         {
           "title": "Spectrum and milestones",
           "columns": 2,

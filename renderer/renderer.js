@@ -1,13 +1,15 @@
 // Shared renderer for protocol v1. All DOM text is inserted as textContent.
 const allowedCharts = new Set(['line','bar','scatter','heatmap','pie','boxplot','candlestick','effectScatter']);
-const charts = new Set();
-const themes = () => {
-  const s = getComputedStyle(document.documentElement);
-  const dark = document.documentElement.dataset.tmTheme !== 'light';
-  return { text: s.getPropertyValue('--tm-ink').trim() || (dark ? '#e5e0d7' : '#262523'),
-    grid: dark ? '#504c47' : '#d8d4cb',
-    palette: dark ? ['#92b9d1','#e6b07a','#91b89a','#c5a6d9','#d9cd83'] : ['#386b93','#9b5729','#3a7752','#805899','#817022'] };
-};
+const list = x => Array.isArray(x) ? x : x == null ? [] : [x];
+const forbidden = new Set(['__proto__','prototype','constructor']);
+
+function tokens() {
+  const style = getComputedStyle(document.documentElement);
+  const css = name => style.getPropertyValue('--tm-' + name).trim();
+  const text = {fontFamily:css('font-mono'), fontWeight:500, fontSize:11, color:css('text')};
+  return {text, muted:{...text,color:css('text-2')}, css,
+    colors:Array.from({length:8},(_,i)=>css('chart-'+(i+1)))};
+}
 function el(tag, cls, text) {
   const node=document.createElement(tag); if(cls)node.className=cls;
   if(text!==undefined)node.textContent=String(text); return node;
@@ -18,8 +20,9 @@ function optionsSafe(value, depth=0, parent='') {
     throw Error('External or HTML content is not allowed');
   if(!value || typeof value!=='object')return;
   for(const [k,v] of Object.entries(value)){
-    if(['__proto__','prototype','constructor','renderItem','formatter','dataset','source','graphic','rich','link','url','image','backgroundColor','color','textStyle','toolbox','aria','tooltip','animation','universalTransition','optionToContent'].includes(k))
+    if(['__proto__','prototype','constructor','renderItem','formatter','dataset','source','graphic','rich','link','url','image','backgroundColor','color','textStyle','toolbox','aria','dataZoom','media','baseOption','options','animation','universalTransition','optionToContent'].includes(k))
       throw Error('Unsupported or platform-owned option: '+k);
+    if(k==='tooltip'&&parent!=='encode')throw Error('Use encode.tooltip for tooltip dimensions');
     if(k==='data'&&!['markLine','markPoint','markArea'].includes(parent))throw Error('Data must come from a dataset');
     optionsSafe(v,depth+1,Array.isArray(value)?parent:k);
   }
@@ -48,141 +51,335 @@ export function archiveModel(archive,{sinceMs=null}={}) {
   const definition=[...definitions.values()].sort((a,b)=>b.version-a.version)[0];
   if(!definition||definition.experiment_id!==archive.experiment_id)throw Error('Missing definition');
   const datasets=uniqueMap(definition.datasets,'id'), rows=new Map([...datasets.keys()].map(k=>[k,[]]));
-  const measurements=[...archive.measurements].sort((a,b)=>(Date.parse(a.observed_at)-Date.parse(b.observed_at))||a.measurement_id.localeCompare(b.measurement_id));
+  for(const d of definitions.values()){
+    if(d.experiment_id!==archive.experiment_id||d.protocol_version!==1)throw Error('Incompatible definition');
+    for(const dataset of d.datasets){
+      if(forbidden.has(dataset.id)||dataset.dimensions.some(x=>forbidden.has(x.id)))throw Error('Reserved identifier');
+      const current=datasets.get(dataset.id);
+      if(current&&canonical(dataset)!==canonical(current))throw Error('Incompatible dataset '+dataset.id);
+    }
+  }
+  const measurements=[...archive.measurements].sort((a,b)=>
+    Date.parse(a.observed_at)-Date.parse(b.observed_at)
+    || (a.measurement_id<b.measurement_id?-1:Number(a.measurement_id>b.measurement_id)));
   uniqueMap(measurements,'measurement_id');
   for(const m of measurements){
     const d=definitions.get(m.definition_version);
-    if(!d||m.experiment_id!==archive.experiment_id||m.protocol_version!==1)throw Error('Measurement/definition mismatch');
+    if(!d||!Number.isFinite(Date.parse(m.observed_at))||m.experiment_id!==archive.experiment_id||m.protocol_version!==1)throw Error('Measurement/definition mismatch');
     for(const [id,values] of Object.entries(m.datasets)){
       const old=d.datasets.find(x=>x.id===id);if(!old)throw Error('Unknown dataset '+id);checkRows(values,old);
       const current=datasets.get(id);if(!current)continue;
-      if(canonical(old)!==canonical(current))throw Error('Incompatible dataset '+id);
-      if(current.mode==='snapshot')rows.set(id,[...values]);else if(sinceMs===null||Date.parse(m.observed_at)>=sinceMs)rows.get(id).push(...values);
+      if(current.mode==='snapshot')rows.set(id,[...values]);else if(sinceMs===null||Date.parse(m.observed_at)>=sinceMs)values.forEach(row=>rows.get(id).push(row));
     }
   }
   return {definition,datasets,rows,measurements};
 }
-// Platform-owned adaptive chart presentation. It never changes dataset values,
- // declared axis bounds, units, series encodings or interpolation.
-export function chartPresentation(width, height, option, timeSpan=0) {
-  const narrow=width<480;
-  const axes=x=>Array.isArray(x)?x:x?[x]:[];
-  const xAxes=axes(option.xAxis),yAxes=axes(option.yAxis);
+
+// Precision affects presentation only. Exact strings never pass through Number.
+export function display(value, dim={}) {
+  if(value == null)return '—';
+  if(typeof value !== 'number')return String(value);
+  if(dim.notation === 'scientific')return value.toExponential(dim.precision);
+  if(dim.precision != null)return value.toFixed(dim.precision);
+  return String(value);
+}
+function tick(value) {
+  const n = Math.abs(value);
+  return n && (n<0.001 || n>=100000) ? value.toExponential(2).replace(/\.?0+e/, 'e') : String(value);
+}
+
+export function chartPresentation(width,height,option,timeSpan=0) {
+  const narrow=width<480, gap=narrow?8:16;
+  const xAxes=list(option.xAxis), yAxes=list(option.yAxis);
   const xTime=xAxes.some(a=>a.type==='time');
-  const labelSize=narrow?10:12;
-  const formatTime=new Intl.DateTimeFormat('en-GB',{
+  const date=new Intl.DateTimeFormat('en-GB',{
     timeZone:'UTC',
-    ...(timeSpan>=7*86400000?{day:'2-digit',month:'short'}:
-        timeSpan>=86400000?{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}:
-        {hour:'2-digit',minute:'2-digit',...(timeSpan<300000?{second:'2-digit'}:{}),hourCycle:'h23'})
+    ...(timeSpan>=86400000?{day:'2-digit',month:'short'}:{}),
+    ...(timeSpan<7*86400000?{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}:{}),
+    ...(timeSpan<300000?{second:'2-digit'}:{})
   });
   const result={useUTC:true};
-  const adapt=(axis,horizontal)=>({
-    ...axis,
-    ...(axis.type==='time'?{splitNumber:Math.max(2,Math.min(8,Math.floor((horizontal?width:height)/(narrow?105:100))))}:{}),
-    ...(axis.type==='category'?{}:axis.type==='time'?{}:{splitNumber:axis.splitNumber??(horizontal?Math.max(2,Math.min(6,Math.floor(width/85))):Math.max(3,Math.min(6,Math.floor(height/45))))}),
-    axisLabel:{...axis.axisLabel,fontSize:Math.min(axis.axisLabel?.fontSize??labelSize,labelSize),
-      hideOverlap:true,margin:axis.axisLabel?.margin??6,
-      ...(axis.type==='time'?{formatter:value=>formatTime.format(new Date(value)),showMinLabel:false,showMaxLabel:false}:{}),
-      ...(axis.type==='category'?{interval:'auto'}:{})},
-    nameTextStyle:{...axis.nameTextStyle,fontSize:labelSize},
-    nameGap:axis.nameGap??10
-  });
-  if(xAxes.length)result.xAxis=xAxes.map(a=>adapt(a,true));
-  if(yAxes.length)result.yAxis=yAxes.map(a=>adapt(a,false));
+  function adapt(axis,horizontal,index) {
+    const time=axis.type==='time', category=axis.type==='category';
+    const right=axis.position==='right'||(!axis.position&&index===1);
+    const density=horizontal?(time?(narrow?105:100):85):60;
+    const count=Math.floor((horizontal?width:height-70)/density);
+    const axisLabel={...axis.axisLabel,fontSize:11,hideOverlap:true,margin:6};
+    if(time)Object.assign(axisLabel,{formatter:value=>date.format(value),showMinLabel:false,showMaxLabel:false});
+    else if(category)Object.assign(axisLabel,{interval:axisLabel.interval??'auto',width:horizontal?width/3:width*0.36,overflow:'truncate'});
+    else axisLabel.formatter=tick;
+    return {
+      ...axis, axisLabel,
+      ...(category?{}:{splitNumber:axis.splitNumber??Math.max(2,Math.min(time?8:6,count))}),
+      nameLocation:axis.nameLocation??(horizontal?'middle':'end'),
+      nameGap:axis.nameGap??(horizontal?26:10),
+      nameTextStyle:{...(!horizontal?{align:right?'right':'left'}:{}),...axis.nameTextStyle,fontSize:11},
+    };
+  }
+  if(xAxes.length)result.xAxis=xAxes.map((a,i)=>adapt(a,true,i));
+  if(yAxes.length)result.yAxis=yAxes.map((a,i)=>adapt(a,false,i));
   if(xAxes.length&&yAxes.length){
-    const visualMaps=axes(option.visualMap);
-    const bottomLegend=visualMaps.some(v=>v.orient==='horizontal'&&(v.bottom!==undefined||v.top===undefined));
-    const gap=narrow?8:16;
-    result.grid={...option.grid,left:gap,right:gap,top:narrow?28:36,bottom:bottomLegend?64:(narrow?28:36),
+    const map=list(option.visualMap).some(v=>v.orient==='horizontal'&&(v.bottom!==undefined||v.top===undefined));
+    const legend=option.legend?.show!==false;
+    const names=yAxes.some(a=>a.name);
+    result.grid={...option.grid,left:gap,right:gap,top:(legend?36:12)+(names?20:0),bottom:(map?82:20)+(xTime?34:0),
       outerBoundsMode:'auto',outerBoundsContain:'all'};
     delete result.grid.containLabel;
-    if(xTime)result.dataZoom=[{type:'inside',filterMode:'none',disabled:narrow,
-      zoomOnMouseWheel:'ctrl',moveOnMouseWheel:false,moveOnMouseMove:false,preventDefaultMouseMove:false}];
+    if(xTime)result.dataZoom=[
+      {type:'inside',filterMode:'none',disabled:narrow,zoomOnMouseWheel:'ctrl',moveOnMouseWheel:false,moveOnMouseMove:false,preventDefaultMouseMove:false},
+      {type:'slider',filterMode:'none',bottom:6,height:18,showDetail:false,brushSelect:false,showDataShadow:false}
+    ];
   }
   return result;
 }
-function chartWidget(node,widget,model) {
-  const option=structuredClone(widget.option);optionsSafe(option);
-  if(!Array.isArray(option.series)||option.series.some(s=>!allowedCharts.has(s.type)))throw Error('Unsupported chart series');
-  const {text,grid,palette}=themes();
-  option.dataset=widget.datasets.map(id=>{
-    const d=model.datasets.get(id);if(!d)throw Error('Unknown chart dataset '+id);
-    return {dimensions:d.dimensions.map(x=>({name:x.id,type:['integer','number'].includes(x.type)?'float':x.type==='time'?'time':'ordinal'})),source:model.rows.get(id)};
-  });
-  const series=option.series;
-  for(const s of series){
-    if(!Number.isInteger(s.datasetIndex??0)||!option.dataset[s.datasetIndex??0])throw Error('Invalid datasetIndex');
-  }
-  const axes=x=>Array.isArray(x)?x:x?[x]:[];
-  for(const axis of [...axes(option.xAxis),...axes(option.yAxis)]){
-    axis.axisLabel={...axis.axisLabel,color:text};
-    axis.nameTextStyle={...axis.nameTextStyle,color:text};
-    axis.splitLine={...axis.splitLine,lineStyle:{color:grid}};
-  }
-  option.color=palette;option.backgroundColor='transparent';option.textStyle={color:text,fontFamily:'IBM Plex Sans, sans-serif'};
-  option.legend={...option.legend,textStyle:{color:text}};
-  option.tooltip={trigger:'item',renderMode:'richText',confine:true};
-  let timeMin=Infinity,timeMax=-Infinity;
-  for(const id of widget.datasets){
-    const d=model.datasets.get(id);
-    for(const dim of d.dimensions.filter(x=>x.type==='time')){
-      for(const row of model.rows.get(id)){
-        if(row[dim.id]==null)continue;
-        const t=Date.parse(row[dim.id]);if(Number.isFinite(t)){timeMin=Math.min(timeMin,t);timeMax=Math.max(timeMax,t);}
-      }
-    }
-  }
-  const span=Number.isFinite(timeMin)&&Number.isFinite(timeMax)?timeMax-timeMin:0;
+
+function seriesOption(option,t) {
+  const {css,text,muted,colors}=t;
+  option.color=colors;
+  option.backgroundColor='transparent';
+  option.textStyle=text;
   option.animation=false;
-  const chart=echarts.init(node,null,{renderer:'canvas'});
-  let width=node.clientWidth,height=node.clientHeight;
-  const presentation=()=>chartPresentation(width,height,option,span);
-  try{chart.setOption({...option,...presentation()});}catch(e){chart.dispose();throw e;}charts.add(chart);
-  const observer=new ResizeObserver(()=>{
-    const w=node.clientWidth,h=node.clientHeight;
-    if(w===width&&h===height)return;
-    width=w;height=h;
-    chart.resize();
-    chart.setOption(presentation());
-  });observer.observe(node);
-  return ()=>{observer.disconnect();chart.dispose();charts.delete(chart);};
+  option.legend={show:option.series.length>1||option.series[0].type==='pie',...option.legend,
+    type:'scroll',top:2,left:8,right:8,itemWidth:14,itemHeight:8,
+    textStyle:muted,pageTextStyle:muted,pageIconColor:muted.color,inactiveColor:css('text-disabled')};
+  for(const map of list(option.visualMap)){
+    map.textStyle=muted;
+    if(!map.pieces)map.inRange={...map.inRange,color:[css('surface-alt'),colors[0]]};
+  }
+  for(const [key,axes] of [['xAxis',option.xAxis],['yAxis',option.yAxis]]){
+    list(axes).forEach((a,i)=>{
+      a.axisLabel={...a.axisLabel,...(a.type==='category'?text:muted)};
+      a.nameTextStyle={...a.nameTextStyle,...muted};
+      a.axisLine={show:key==='xAxis',...a.axisLine,lineStyle:{color:css('ink')}};
+      a.axisTick={show:false,...a.axisTick};
+      a.splitLine={show:key==='yAxis'&&!i&&a.type!=='category',...a.splitLine,lineStyle:{color:css('chart-grid')}};
+    });
+  }
+  option.series.forEach((s,i)=>{
+    if(s.type==='line'){
+      s.emphasis={...s.emphasis,disabled:true};
+      s.lineStyle={width:1.75,type:['solid','dashed','dotted','dashed'][i%4],...s.lineStyle};
+      if(s.areaStyle)s.areaStyle={opacity:Number(css('chart-fill-opacity')),...s.areaStyle};
+    }
+    if(s.type==='bar')s.barMaxWidth??=36;
+    if(s.type==='heatmap')s.label={show:true,...s.label,...text};
+    if(s.type==='scatter')s.symbol??=i%2?'diamond':'circle';
+    if(s.markLine){
+      const color=css('chart-threshold');
+      s.markLine.symbol??='none';
+      s.markLine.lineStyle={type:'dashed',width:1,...s.markLine.lineStyle,color};
+      s.markLine.label={...text,color,backgroundColor:css('surface'),position:'insideStartTop',
+        formatter:p=>p.name||tick(p.value),...s.markLine.label};
+    }
+    s.labelLayout={hideOverlap:true,...s.labelLayout};
+  });
 }
-const disposers=new WeakMap();
-export function clearArchive(root){(disposers.get(root)||[]).forEach(f=>f());disposers.delete(root);root.replaceChildren();}
-export function renderArchive(root,archive,options={}) {
-  clearArchive(root);
-  const model=archiveModel(archive,options),{definition}=model;
-  const widgets=uniqueMap(definition.widgets,'id'), used=new Set(), cleanup=[];
-  disposers.set(root,cleanup);
-  root.append(el('h1','mv-title',definition.title),el('p','mv-muted',definition.description||''));
-  const last=model.measurements.at(-1);
-  root.append(el('p','mv-muted',last?'Status: '+(last.status||'unknown')+' · '+last.observed_at:'No measurements'));
+
+function resolve(dims,key) {
+  const found=typeof key==='number'?dims[key]:dims.find(d=>d.id===key);
+  if(!found)throw Error('Unknown encoded dimension '+key);
+  return found;
+}
+
+function chartWidget(host,widget,model,theme) {
+  const option=structuredClone(widget.option);
+  optionsSafe(option);
+  if(!option.series?.length||option.series.some(s=>!allowedCharts.has(s.type)))throw Error('Unsupported chart series');
+  const datasets=widget.datasets.map(id=>model.datasets.get(id));
+  const categories=datasets.map(()=>new Set());
+  const bindings=option.series.map(s=>{
+    const i=s.datasetIndex??0;
+    if(!Number.isInteger(i)||!datasets[i])throw Error('Invalid datasetIndex');
+    const dims=datasets[i].dimensions;
+    const channels=Object.fromEntries(Object.entries(s.encode).map(([k,v])=>[k,list(v).map(key=>resolve(dims,key))]));
+    for(const key of ['x','y']){
+      const axis=list(option[key+'Axis'])[s[key+'AxisIndex']??0];
+      if(axis?.type==='category')for(const d of channels[key]||[])categories[i].add(d);
+    }
+    const fields=channels.tooltip??[...new Set(Object.values(channels).flat())];
+    return {i,dims,fields};
+  });
+  const live=el('span','tm-sr-only');
+  live.setAttribute('aria-live','polite');
+  host.after(live);
+  host.tabIndex=0;
+  host.setAttribute('aria-label',widget.title+'. Use left or right arrows to inspect data.');
+  seriesOption(option,theme);
+  const axisTrigger=option.series.every(s=>['line','bar','boxplot','candlestick'].includes(s.type));
+  const readout=items=>list(items).flatMap(p=>{
+    const b=bindings[p.seriesIndex];
+    if(!b||!Array.isArray(p.value))return [p.name||''];
+    const name=option.series[p.seriesIndex].name;
+    const values=b.fields.map(d=>{
+      const v=p.value[b.dims.indexOf(d)];
+      const label=d.label||d.id;
+      const prefix=d.type==='time'||name?.toLowerCase()===label.toLowerCase()?'':label+' ';
+      return prefix+display(v,d)+(d.unit&&v!=null?' '+d.unit:'');
+    });
+    return [(name?name+'  ':'')+values.join(' · ')];
+  }).join('\n');
+  option.tooltip={trigger:axisTrigger?'axis':'item',renderMode:'richText',confine:true,
+    formatter:items=>readout(items).replace(/[{}]/g,'').replace(/ · /g,host.clientWidth<480?'\n':' · '),
+    textStyle:theme.text,backgroundColor:theme.css('surface'),borderColor:theme.css('ink'),borderWidth:2,
+    axisPointer:{type:'line',lineStyle:{color:theme.css('chart-axis')}}};
+
+  const chart=echarts.init(host,null,{renderer:'svg'});
+  let span=0, cursor=-1, data=[], width=host.clientWidth, height=host.clientHeight;
+  const presentation=()=>{
+    const result=chartPresentation(width,height,option,span);
+    if(result.dataZoom)Object.assign(result.dataZoom[1],{
+      borderColor:theme.css('chart-grid'),backgroundColor:theme.css('surface-alt'),
+      fillerColor:theme.colors[0]+'33',handleStyle:{color:theme.css('ink'),borderColor:theme.css('ink')}
+    });
+    return result;
+  };
+  const update=next=>{
+    let min=Infinity,max=-Infinity;
+    const dataset=datasets.map(({id,dimensions},i)=>{
+      const source=next.rows.get(id).map(row=>dimensions.map(d=>{
+        const v=row[d.id];
+        if(v==null)return null;
+        if(d.type==='time'){
+          const time=Date.parse(v);
+          min=Math.min(min,time);max=Math.max(max,time);
+        }
+        // Numeric categories are labels, never ordinal indices.
+        return categories[i].has(d)?String(v):v;
+      }));
+      return {source,sourceHeader:false,dimensions:dimensions.map(d=>({
+        name:d.id,type:categories[i].has(d)?'ordinal':d.type==='time'?'time':['integer','number'].includes(d.type)?'float':'ordinal'
+      }))};
+    });
+    span=max>=min?max-min:0;
+    // Merge data only on refresh. ECharts keeps legend selection, zoom and visualMap range.
+    chart.setOption({...(!data.length?option:{}),dataset,...presentation()});
+    data=dataset;
+  };
+  const observer=new ResizeObserver(()=>{
+    if(width===host.clientWidth&&height===host.clientHeight)return;
+    width=host.clientWidth;height=host.clientHeight;
+    chart.resize();chart.setOption(presentation());
+  });
+  const hide=()=>chart.dispatchAction({type:'hideTip'});
+  host.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){hide();return;}
+    const points=data[bindings[0].i].source;
+    if(!points.length||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    cursor=e.key==='Home'?0:e.key==='End'?points.length-1:Math.max(0,Math.min(points.length-1,cursor+(e.key==='ArrowRight'?1:-1)));
+    live.textContent=readout({seriesIndex:0,value:points[cursor]});
+    chart.dispatchAction({type:'showTip',seriesIndex:0,dataIndex:cursor});
+  });
+  host.addEventListener('blur',hide);
+  observer.observe(host);
+  window.addEventListener('scroll',hide,{passive:true});
+  return {update,dispose(){window.removeEventListener('scroll',hide);observer.disconnect();chart.dispose();}};
+}
+
+function kpi(item,w,cols) {
+  const d=resolve(cols,w.field);
+  const number=el('div','tm-kpi__value');
+  item.append(number);
+  return {update(model){
+    const values=model.rows.get(w.datasets[0]).map(r=>r[d.id]);
+    let value=values.at(-1);
+    if(w.reduce!=='last'){
+      const valid=values.filter(x=>x!=null);
+      if(!valid.length)value=null;
+      else if(w.reduce==='sum'&&d.type==='integer')value=valid.reduce((a,b)=>a+BigInt(b),0n);
+      else value=valid.reduce((a,b)=>w.reduce==='max'?Math.max(a,b):w.reduce==='min'?Math.min(a,b):a+b);
+    }
+    number.textContent=display(value,d);
+    if(d.unit&&value!=null)number.append(el('span','tm-kpi__unit',' '+d.unit));
+  }};
+}
+function table(item,w,cols) {
+  const wrap=el('div','tm-table-wrap tm-table-wrap--flush mv-table-wrap');
+  const table=el('table','tm-table'),head=table.createTHead().insertRow(),body=table.createTBody();
+  for(const d of cols)head.append(el('th','',(d.label||d.id)+(d.unit?' ('+d.unit+')':'')));
+  const note=el('div','tm-meta');
+  wrap.append(table);item.append(wrap,note);
+  return {update(model){
+    const rows=model.rows.get(w.datasets[0]);
+    note.textContent=rows.length>200?'Latest 200 of '+rows.length+' rows':rows.length?'':'No rows';
+    const fragment=document.createDocumentFragment();
+    for(const row of rows.slice(-200)){
+      const tr=el('tr');
+      for(const d of cols)tr.append(el('td',['number','integer'].includes(d.type)?'tm-num':'',display(row[d.id],d)));
+      fragment.append(tr);
+    }
+    body.replaceChildren(fragment);
+  }};
+}
+
+function build(root,model,views) {
+  const {definition}=model,theme=tokens();
+  const widgets=uniqueMap(definition.widgets,'id'),used=new Set();
+  const title=el('header','tm-page-head__text'),status=el('p','tm-meta tm-mono');
+  title.append(el('h1','tm-page-title',definition.title));
+  if(definition.description)title.append(el('p','tm-subtitle',definition.description));
+  title.append(status);root.append(title);
+  views.push({update(next){
+    const last=next.measurements.at(-1);
+    status.textContent=last?(last.status||'unknown')+' · '+last.observed_at:'No measurements';
+  }});
   for(const sec of definition.layout){
-    const section=el('section','mv-section');section.append(el('h2','mv-section-title',sec.title));root.append(section);
+    const section=el('section','mv-section');
+    section.append(el('h2','tm-region__title',sec.title));root.append(section);
     for(const panel of sec.panels){
-      const p=el('article','mv-panel');p.append(el('h3','mv-panel-title',panel.title));
-      const grid=el('div','mv-grid');grid.style.setProperty('--mv-columns',String(Math.max(1,Math.min(4,panel.columns))));
-      p.append(grid);section.append(p);
+      const region=el('article','tm-region'),head=el('header','tm-region__head');
+      head.append(el('h3','tm-region__title',panel.title));
+      const tiles=panel.widgets.every(id=>widgets.get(id)?.kind==='kpi');
+      const grid=el('div',tiles?'tm-cells mv-grid mv-tiles':'tm-panel-grid mv-grid');
+      grid.dataset.columns=String(Math.min(panel.columns,panel.widgets.length));
+      region.append(head,grid);section.append(region);
       for(const id of panel.widgets){
-        if(used.has(id)||!widgets.has(id))throw Error('Invalid widget placement '+id);used.add(id);
-        const w=widgets.get(id),item=el('div','mv-widget');item.append(el('h4','mv-widget-title',w.title));grid.append(item);
-        if(w.description)item.append(el('p','mv-muted',w.description));
-        const first=w.datasets[0],data=model.rows.get(first);
-        if(!data)throw Error('Unknown widget dataset');
-        if(w.kind==='chart'){const host=el('div','mv-chart');item.append(host);cleanup.push(chartWidget(host,w,model));}
-        else if(w.kind==='kpi'){
-          const values=data.map(r=>r[w.field]).filter(v=>v!==null&&v!==undefined);
-          let value=values.at(-1);if(values.length&&w.reduce==='min')value=values.reduce((a,b)=>Math.min(a,b));if(values.length&&w.reduce==='max')value=values.reduce((a,b)=>Math.max(a,b));if(values.length&&w.reduce==='sum')value=values.reduce((a,b)=>a+b,0);
-          const unit=model.datasets.get(first).dimensions.find(d=>d.id===w.field)?.unit;
-          item.append(el('div','mv-kpi',value==null?'—':String(value)+(unit?' '+unit:'')));
-        }else if(w.kind==='table'){
-          const cols=model.datasets.get(first).dimensions,wrap=el('div','mv-table-wrap'),t=el('table','mv-table'),h=el('thead'),hr=el('tr');
-          for(const d of cols)hr.append(el('th','',d.label||d.id));h.append(hr);t.append(h);
-          const body=el('tbody');for(const r of data.slice(-200)){const tr=el('tr');for(const d of cols)tr.append(el('td','',r[d.id]??'—'));body.append(tr);}t.append(body);wrap.append(t);item.append(wrap);
+        if(used.has(id)||!widgets.has(id))throw Error('Invalid widget placement '+id);
+        used.add(id);
+        const w=widgets.get(id),item=el('div',w.kind==='kpi'?'tm-kpi':'tm-panel');
+        const heading=el('header',w.kind==='kpi'?'':'tm-panel__head');
+        heading.append(el('h4',w.kind==='kpi'?'tm-kpi__label':'tm-panel__title',w.title));
+        item.append(heading);grid.append(item);
+        if(w.description)item.append(el('p','tm-panel__subtitle',w.description));
+        const cols=model.datasets.get(w.datasets[0]).dimensions;
+        if(w.kind==='kpi')views.push(kpi(item,w,cols));
+        else if(w.kind==='table')views.push(table(item,w,cols));
+        else if(w.kind==='chart'){
+          const host=el('div','mv-chart');
+          const expand=el('button','tm-btn tm-btn--ghost tm-btn--sm','Expand');
+          expand.type='button';
+          const dialog=el('dialog','tm-dialog mv-dialog');
+          const close=el('button','tm-btn tm-btn--ghost tm-btn--sm','Close');
+          const header=el('header','tm-panel__head');
+          header.append(el('h4','tm-panel__title',w.title),close);
+          dialog.append(header);dialog.setAttribute('aria-label',w.title);
+          heading.append(expand);
+          item.append(host,dialog);
+          expand.onclick=()=>{dialog.append(host);dialog.showModal();};
+          close.onclick=()=>dialog.close();
+          dialog.onclose=()=>item.insertBefore(host,dialog);
+          views.push(chartWidget(host,w,model,theme));
         }else throw Error('Unsupported widget type');
       }
     }
   }
   if(used.size!==widgets.size)throw Error('Unplaced widgets');
+}
+const sessions=new WeakMap();
+export function clearArchive(root){
+  for(const view of sessions.get(root)?.views||[])view.dispose?.();
+  sessions.delete(root);root.replaceChildren();
+}
+export function renderArchive(root,archive,options={}) {
+  const model=archiveModel(archive,options);
+  const key=canonical([model.definition,document.documentElement.dataset.tmTheme]);
+  let session=sessions.get(root);
+  try{
+    if(session?.key!==key||!root.querySelector('.tm-page-title')){
+      clearArchive(root);
+      session={key,views:[]};sessions.set(root,session);
+      build(root,model,session.views);
+    }
+    for(const view of session.views)view.update(model);
+  }catch(error){clearArchive(root);throw error;}
 }
