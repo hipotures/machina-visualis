@@ -253,7 +253,7 @@ fn page(dir: &Path, exp: &str, limit: usize, after: Option<&str>) -> Result<Valu
         match item {
             Ok(x) => {
                 size += serde_json::to_vec(&x)?.len() + 1;
-                if size > MAX_BATCH_BYTES {
+                if size > MAX_BATCH_BYTES.min(2 * 1024 * 1024) {
                     more = true;
                     break;
                 }

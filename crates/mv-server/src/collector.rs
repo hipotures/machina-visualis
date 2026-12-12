@@ -203,6 +203,9 @@ async fn page(a: &App, s: &Source, p: &mut Pending<'_>) -> Result<bool> {
         .as_deref()
         .map(|k| format!("&after={k}"))
         .unwrap_or_default();
+    // Bound decoded page memory even when all registered sources catch up.
+    static PAGES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+    let slot = PAGES.acquire().await?;
     let b = request(
         a,
         s,
@@ -214,6 +217,10 @@ async fn page(a: &App, s: &Source, p: &mut Pending<'_>) -> Result<bool> {
     let rows = b["measurements"].as_array().context("invalid batch")?;
     ensure!(rows.len() <= 100, "batch too large");
     let ids = save_batch(&a.db, s, p, rows).await?;
+    let rejected = ids.len() != rows.len() || b["rejected"].as_u64().unwrap_or_default() != 0;
+    let next_after = b["next_after"].clone();
+    drop(b);
+    drop(slot);
     if !ids.is_empty() {
         let response = request(
             a,
@@ -232,17 +239,17 @@ async fn page(a: &App, s: &Source, p: &mut Pending<'_>) -> Result<bool> {
             "incomplete ACK"
         );
     }
-    p.after = if b["next_after"].is_null() {
+    p.after = if next_after.is_null() {
         None
     } else {
-        let next = id(&b["next_after"])?;
+        let next = id(&next_after)?;
         ensure!(
             p.after.as_deref().is_none_or(|k| k < next),
             "invalid page continuation"
         );
         Some(next.to_owned())
     };
-    Ok(ids.len() != rows.len() || b["rejected"].as_u64().unwrap_or_default() != 0)
+    Ok(rejected)
 }
 
 async fn one(a: &App, s: &Source) -> Result<()> {

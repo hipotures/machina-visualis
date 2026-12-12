@@ -190,7 +190,7 @@ fn too_large() -> ApiError {
     )
 }
 fn append_json(body: &mut String, item: &str) -> Result<(), ApiError> {
-    if body.len() + item.len() + 8 > 64 * 1024 * 1024 {
+    if body.len() + item.len() + 8 > 16 * 1024 * 1024 {
         return Err(too_large());
     }
     if !body.ends_with('[') {
@@ -205,6 +205,14 @@ fn prefix(id: &str) -> String {
 fn missing() -> ApiError {
     ApiError(StatusCode::NOT_FOUND, "Experiment not found".into())
 }
+// Keep the slot until the transport releases the buffer, including slow peers.
+struct WindowBody(String, tokio::sync::SemaphorePermit<'static>);
+impl AsRef<[u8]> for WindowBody {
+    fn as_ref(&self) -> &[u8] {
+        let Self(body, _slot) = self;
+        body.as_bytes()
+    }
+}
 async fn archive(
     State(a): State<App>,
     Path(id): Path<String>,
@@ -216,6 +224,13 @@ async fn archive(
     if !mv_protocol::valid_id(&id) {
         return Err(bad("invalid experiment ID"));
     }
+    static WINDOWS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+    let slot = WINDOWS.try_acquire().map_err(|_| {
+        ApiError(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Archive busy, retry shortly".into(),
+        )
+    })?;
     let limit = q.limit.unwrap_or(10000);
     if !(1..=10000).contains(&limit) {
         return Err(bad("limit must be 1..10000"));
@@ -311,7 +326,7 @@ async fn archive(
                 cursor.to_string(),
             ),
         ],
-        body,
+        axum::body::Bytes::from_owner(WindowBody(body, slot)),
     )
         .into_response())
 }

@@ -69,6 +69,7 @@ async fn open_db(dir: &std::path::Path) -> Result<SqlitePool> {
     let options = SqliteConnectOptions::new()
         .filename(dir.join("visualis.sqlite3"))
         .create_if_missing(true)
+        .row_buffer_size(2)
         .journal_mode(SqliteJournalMode::Wal)
         .synchronous(SqliteSynchronous::Full)
         .busy_timeout(Duration::from_secs(10));

@@ -131,7 +131,7 @@ function mergeWindow(old, delta, since) {
     if (!sizes.has(m)) sizes.set(m,new TextEncoder().encode(JSON.stringify(m)).length);
     bytes += sizes.get(m);
   }
-  if (current.length > 10000 || bytes > 64*1024*1024) throw Error("Choose a smaller window or download the complete archive");
+  if (current.length > 10000 || bytes > 16*1024*1024) throw Error("Choose a smaller window or download the complete archive");
   return delta;
 }
 async function refresh(force = false) {
