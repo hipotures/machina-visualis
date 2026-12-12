@@ -9,6 +9,15 @@ let prefetch;
 let view, refreshRequest, currentPage, experimentItems = [], sourceItems = [], selectedId = '', pendingSelection = '', sourceSignature = '', loaded = false;
 const number = new Intl.NumberFormat();
 const pages = ['dashboard','experiments','sources'];
+const uiRevision = document.querySelector('meta[name="mv-ui-revision"]')?.content;
+const restoreKey = 'mv-restore-workspace';
+let reloading = false;
+try {
+  const saved = JSON.parse(sessionStorage.getItem(restoreKey));
+  sessionStorage.removeItem(restoreKey);
+  if (typeof saved?.id === 'string') selectedId = saved.id;
+  if ([...$('range').options].some(option => option.value === saved?.range)) $('range').value = saved.range;
+} catch {}
 
 function message(text, error = false) {
   $('message').textContent = text;
@@ -84,6 +93,16 @@ async function request(path, method = 'GET', body, signal) {
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw Error(data.error || 'HTTP ' + response.status);
+  }
+  const revision = response.headers.get('x-mv-ui-revision');
+  if (method === 'GET' && path === 'experiments' && uiRevision && revision && revision !== uiRevision && $('source-editor').hidden) {
+    if (!reloading) {
+      reloading = true;
+      try { sessionStorage.setItem(restoreKey, JSON.stringify({id:selectedId,range:$('range').value})); } catch {}
+      message('Updating Machina Visualis…');
+      location.reload();
+    }
+    throw new DOMException('Updating Machina Visualis', 'AbortError');
   }
   return response;
 }
@@ -315,3 +334,6 @@ $('export').onclick = async () => {
 showPage();
 if (currentPage !== 'dashboard') refresh();
 setInterval(() => { if (!document.hidden && !refreshRequest) refresh(); },30000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !refreshRequest) refresh();
+});

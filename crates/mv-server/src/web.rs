@@ -13,7 +13,29 @@ use laravel::prelude::{Application, Router as LaravelRouter};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::Row;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::Ordering;
+use std::sync::LazyLock;
+
+const LIVE_HTML: &str = include_str!("../../../live/index.html");
+static UI_REVISION: LazyLock<String> = LazyLock::new(|| {
+    let mut revision = DefaultHasher::new();
+    LIVE_HTML.hash(&mut revision);
+    for asset in [
+        include_bytes!("../../../live/app.js").as_slice(),
+        include_bytes!("../../../assets/shell.js").as_slice(),
+        include_bytes!("../../../assets/shell.css").as_slice(),
+        include_bytes!("../../../renderer/renderer.js").as_slice(),
+        include_bytes!("../../../renderer/renderer.css").as_slice(),
+        include_bytes!("../../../renderer/vendor/echarts.min.js").as_slice(),
+        include_bytes!("../../../vendor/the-mechanics/the-mechanics.js").as_slice(),
+        include_bytes!("../../../vendor/the-mechanics/the-mechanics.css").as_slice(),
+        include_bytes!("../../../vendor/the-mechanics/fonts.css").as_slice(),
+    ] {
+        asset.hash(&mut revision);
+    }
+    format!("{:016x}", revision.finish())
+});
 struct ApiError(StatusCode, String);
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
@@ -460,10 +482,11 @@ fn asset(bytes: &'static [u8], mime: &'static str) -> Response {
         .into_response()
 }
 async fn home() -> Response {
-    asset(
-        include_bytes!("../../../live/index.html"),
-        "text/html; charset=utf-8",
+    (
+        [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
+        LIVE_HTML.replace("MV_UI_REVISION", UI_REVISION.as_str()),
     )
+        .into_response()
 }
 async fn live_js() -> Response {
     asset(
@@ -654,6 +677,7 @@ pub async fn router(a: App) -> Result<Router> {
         .layer(axum::extract::DefaultBodyLimit::max(8192))
         .layer(axum::middleware::map_response(|mut response:Response| async move {
             let headers = response.headers_mut();
+            headers.insert("x-mv-ui-revision", header::HeaderValue::from_str(UI_REVISION.as_str()).expect("hex revision"));
             headers.insert(header::CACHE_CONTROL,"no-store".parse().unwrap());
             headers.insert(header::X_CONTENT_TYPE_OPTIONS,"nosniff".parse().unwrap());
             headers.insert(header::CONTENT_SECURITY_POLICY,"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'".parse().unwrap());

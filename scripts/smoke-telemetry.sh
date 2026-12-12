@@ -43,6 +43,11 @@ source_get "experiments/$exp/measurements" | jq -e '.measurements|length==1'
 source_get "experiments/$exp/measurements" | jq -e '.measurements|length==1'
 test -f "$spool/pending/$id.json"
 start_server
+curl -fsS --max-time 3 "$server_url/" > "$work/live.html"
+revision=$(sed -n 's/^<meta name="mv-ui-revision" content="\([0-9a-f]\{16\}\)">$/\1/p' "$work/live.html")
+[[ $revision =~ ^[0-9a-f]{16}$ ]]
+curl -fsS --max-time 3 -D "$work/response.headers" -o /dev/null "$server_url/api/v1/experiments"
+tr -d '\r' < "$work/response.headers" | grep -Fx "x-mv-ui-revision: $revision"
 curl -fsS "$server_url/" > "$work/home.html"
 grep -q 'data-shell="live"' "$work/home.html"
 curl -fsS "$server_url/assets/shell.js" > "$work/shell.js"

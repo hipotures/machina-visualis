@@ -25,7 +25,14 @@ Changing an origin requires supplying a new token. Up to 64 sources are
 supported. Rejected files and failed connections appear in the source
 summary. Use the source and collector logs for individual file diagnostics.
 
-The viewer polls every 30 seconds while visible. Its six-hour window follows
+The viewer polls every 30 seconds while visible and checks again when the tab
+becomes visible. Each build publishes a fingerprint of its embedded UI assets.
+When the experiments endpoint reports a different fingerprint, the viewer
+reloads automatically and restores the experiment and window. Reload waits
+while the source editor is open. Pages loaded before this mechanism was
+introduced need one initial navigation to receive it.
+
+The six-hour window follows
 the latest observation. The SQLite arrival cursor includes out-of-order
 deliveries. A window accepts 10,000 measurements plus snapshot predecessors
 within a 16 MiB response. Four windows and four collector pages may be in
