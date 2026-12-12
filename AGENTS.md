@@ -18,3 +18,9 @@ or credentials into it automatically.
 Review changes, run focused schema/renderer/runtime checks as applicable,
 record unverified claims and commit and push completed work through the normal
 repository workflow. No force pushes or history rewrites.
+
+After image-changing work (server, its dependencies, embedded UI or runtime
+image files), run the isolated HomeStack image preflight and verify the
+checks. Release from clean, pushed main with scripts/tag-image.sh after
+previewing --dry-run. Never overwrite an existing version. Changes only to
+manifests, documentation, tests, tooling or CI do not require a release.

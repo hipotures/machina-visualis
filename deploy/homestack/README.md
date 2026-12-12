@@ -1,16 +1,29 @@
-# Deployment handoff
+# HomeStack release and local preflight
 
-The draft Containerfile and three YAML files here express the planned image, invariant service and inputs. Generate and commit Cargo.lock after dependency resolution succeeds; the image build intentionally requires --locked.
-Do not activate these until a real OCI image passes the HomeStack preflight.
-Fill defaults.yaml with measured cores, memory and rootfs values. Its topology and swap defaults are already declared. The persistent mount is /home/app; all SQLite DB/WAL/SHM and configuration
-live under /home/app/data. Set persistence.size to the measured/planned retention
-budget (operator-overridable); the draft below deliberately omits it.
-Implement /health/live, /health/ready and /.well-known/homestack/status exactly
-as documented in the HomeStack skill. Optional offline sources must not make
-the whole service unready. Bind private HTTP, serve no private archive publicly
-without authorization. No automatic Pangolin exposure is assumed.
-Choose and test a minimal pinned base image and an OCI ENTRYPOINT for mv-server;
-build single linux/amd64, publish anonymously pullable GHCR numeric SemVer
-tags only from machina-visualis-X.Y.Z Git release tags. No Python scripts:
-a Rust or shell release helper is appropriate. Follow the upstream preflight
-and immutable release rules. Do not deploy from this draft.
+Build from the repository root with rootless Podman and cgroup v2.
+Use the same Containerfile for both targets so Cargo's locked musl build is
+shared. Only the server target is published. The fixture runs a disposable
+source in the server's private network namespace for the duration of the test.
+
+```sh
+podman build --platform linux/amd64 --target fixture -t localhost/mv:fixture -f deploy/homestack/Containerfile .
+podman build --platform linux/amd64 -t localhost/mv:preflight -f deploy/homestack/Containerfile .
+deploy/homestack/verify-image.sh localhost/mv:preflight localhost/mv:fixture
+```
+
+The check uses a fresh volume, generated keys, loopback-only random port and
+synthetic data. A short-lived helper has NET_ADMIN only inside the disposable
+server network namespace to interrupt its HTTP self-probe. The service itself
+needs no added capabilities. The script checks health, status, ingestion,
+source outage, load, shutdown and volume reuse. CI uses OCI=docker.
+
+After checks on clean, pushed main, preview with `scripts/tag-image.sh --dry-run`.
+Run `scripts/tag-image.sh` to push the next annotated machina-visualis-X.Y.Z
+tag. The first release starts at 0.1.0. Manual HomeStack image workflow runs
+publish dev-<commit> only. Branch pushes never publish an image.
+Runtime checks and image verification precede publication, and CI refuses to
+overwrite tags. On first publication check package visibility in GHCR.
+If anonymous pull fails because the package is private, make it public and
+verify the existing tag using a clean Docker configuration. Never move a tag.
+
+See [the runtime and resource record](../../.homestack/README.md).
