@@ -39,8 +39,24 @@ cursor=$(awk 'tolower($1)=="x-mv-cursor:"{print $2}' "$work/headers" | tr -d '\r
 sqlite3 -bail "$db" "INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)
   SELECT experiment_id,'z',version,observed_ms,json_set(payload,'$.measurement_id','z'),source_id FROM measurements WHERE id='m10000'"
 api "$path?since_ms=10001000&after_seq=$cursor" | jq -e '[.measurements[].measurement_id]==["z"]'
+api "$path?since_ms=10001000&latest_snapshots=true" |
+  jq -e '[.measurements[].measurement_id]==["m10001"]'
+api "$path?since_ms=10001000&after_seq=$cursor&latest_snapshots=true" |
+  jq -e '.measurements==[]'
+# A snapshot-only series retains its latest values without transferring old
+# versions of its rows, while a mixed measurement stays whole.
+sqlite3 -bail "$db" <<'SQL'
+INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)
+SELECT 'demo-tensor', 'snapshot-new', version, 10002000,
+ json_set(json_remove(payload,'$.datasets.progress'),'$.measurement_id','snapshot-new','$.observed_at','1970-01-01T02:46:42Z'), source_id
+FROM measurements WHERE id='m10001';
+SQL
+api "$path?since_ms=10000000&after_seq=$cursor&latest_snapshots=true" |
+  jq -e '([.measurements[].measurement_id]|sort)==["snapshot-new","z"]'
+api "$path?since_ms=10002000&latest_snapshots=true" |
+  jq -e '[.measurements[].measurement_id]==["snapshot-new"]'
 api exports/demo-tensor -o "$work/all.json"
-jq -e '(.measurements|length)==10002 and .measurements[-2].measurement_id=="z" and (.definitions|length)==1' "$work/all.json"
+jq -e '(.measurements|length)==10003 and .measurements[-3].measurement_id=="z" and (.definitions|length)==1' "$work/all.json"
 ! grep -q '"source_id"' "$work/all.json"
 api sources --json "$(jq -nc '{name:"First",url:"http://127.0.0.1:1",token:env.MV_TEST_SOURCE_TOKEN}')" >"$work/added"
 id=$(jq -er .id "$work/added")

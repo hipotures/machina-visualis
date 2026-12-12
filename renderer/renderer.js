@@ -522,7 +522,7 @@ export function renderArchive(root,archive,options={}) {
       build(root,model,session.views,session.timeline,showOverview);
     }
     if(session.timeline){
-      const last=Date.parse(model.measurements.at(-1)?.observed_at);
+      const last=options.latestMs??Date.parse(model.measurements.at(-1)?.observed_at);
       session.timeline.bounds=Number.isFinite(options.sinceMs)&&last>options.sinceMs
         ?{startValue:options.sinceMs,endValue:last}:null;
     }

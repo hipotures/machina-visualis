@@ -150,7 +150,10 @@ GET /api/v1/archives/{experiment_id} in a live deployment (optional since_ms and
 limit 1–10000). A window includes the original predecessor measurement for
 each snapshot dataset when available; the renderer omits predecessor append
 rows. An unwindowed request is the complete archive, subject to explicit
-response limits. The X-MV-Cursor header identifies the latest SQLite arrival in
+response limits. With `latest_snapshots=true`, the server returns the original
+measurements that own each latest snapshot at the cutoff and all measurements
+with active append datasets in the window. Older snapshot-only documents are
+available in the full export. The X-MV-Cursor header identifies the latest SQLite arrival in
 the read snapshot. Supply its value as after_seq on the next request for new
 arrivals, including late observations. Merge by ID and re-sort by observation
 time. Reset the cursor and request a full window when broadening the interval.

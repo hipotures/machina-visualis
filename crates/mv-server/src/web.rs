@@ -14,8 +14,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::Row;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::atomic::Ordering;
 use std::sync::LazyLock;
+use std::sync::atomic::Ordering;
 
 const LIVE_HTML: &str = include_str!("../../../live/index.html");
 static UI_REVISION: LazyLock<String> = LazyLock::new(|| {
@@ -190,6 +190,7 @@ struct ArchiveQuery {
     since_ms: Option<i64>,
     before_ms: Option<i64>,
     after_seq: Option<i64>,
+    latest_snapshots: Option<bool>,
 }
 fn too_large() -> ApiError {
     ApiError(
@@ -271,23 +272,35 @@ async fn archive(
     }
     let latest = latest.ok_or_else(missing)?;
     body.push_str("],\"measurements\":[");
+    let compact = q.latest_snapshots.unwrap_or(false);
     let mut baseline = std::collections::BTreeSet::new();
-    if q.since_ms.is_some() {
+    let mut append_paths = Vec::new();
+    if compact || q.since_ms.is_some() {
         let d: Value = serde_json::from_str(&latest)?;
-        for ds in d["datasets"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|ds| ds["mode"] == "snapshot")
-        {
-            let prior=sqlx::query_scalar::<_,String>("SELECT id FROM snapshots WHERE experiment_id=? AND dataset=? AND observed_ms<? ORDER BY observed_ms DESC,id DESC LIMIT 1")
-                .bind(&id).bind(ds["id"].as_str()).bind(since).fetch_optional(&mut *tx).await?;
+        for ds in d["datasets"].as_array().into_iter().flatten() {
+            if ds["mode"] == "append" {
+                if let Some(dataset) = ds["id"].as_str() {
+                    append_paths.push(format!("$.datasets.{dataset}"));
+                }
+                continue;
+            }
+            let query = if compact {
+                "SELECT id FROM snapshots WHERE experiment_id=? AND dataset=? AND observed_ms<=? ORDER BY observed_ms DESC,id DESC LIMIT 1"
+            } else {
+                "SELECT id FROM snapshots WHERE experiment_id=? AND dataset=? AND observed_ms<? ORDER BY observed_ms DESC,id DESC LIMIT 1"
+            };
+            let prior = sqlx::query_scalar::<_, String>(query)
+                .bind(&id)
+                .bind(ds["id"].as_str())
+                .bind(if compact { before } else { since })
+                .fetch_optional(&mut *tx)
+                .await?;
             if let Some(mid) = prior {
                 baseline.insert(mid);
             }
         }
     }
-    for mid in baseline {
+    for mid in &baseline {
         let raw = sqlx::query_scalar::<_, String>(
             "SELECT payload FROM measurements WHERE experiment_id=? AND id=? AND seq>?",
         )
@@ -300,26 +313,41 @@ async fn archive(
             append_json(&mut body, &raw)?;
         }
     }
-    {
-        let sql = if q.after_seq.is_some() {
-            "SELECT payload FROM measurements INDEXED BY measurements_arrival WHERE experiment_id=? AND observed_ms BETWEEN ? AND ? AND seq>? ORDER BY seq LIMIT ?"
+    if !compact || !append_paths.is_empty() {
+        let (index, order) = if q.after_seq.is_some() {
+            ("measurements_arrival", "seq")
         } else {
-            "SELECT payload FROM measurements INDEXED BY measurements_time WHERE experiment_id=? AND observed_ms BETWEEN ? AND ? AND seq>? ORDER BY observed_ms,id LIMIT ?"
+            ("measurements_time", "observed_ms,id")
         };
-        let mut rows = sqlx::query_scalar::<_, String>(sql)
+        let filter = if compact {
+            "AND EXISTS (SELECT 1 FROM json_each(?) paths WHERE json_type(payload,paths.value) IS NOT NULL)"
+        } else {
+            ""
+        };
+        let sql = format!(
+            "SELECT id,payload FROM measurements INDEXED BY {index} WHERE experiment_id=?
+             AND observed_ms BETWEEN ? AND ? AND seq>? {filter} ORDER BY {order} LIMIT ?"
+        );
+        // Only the SQL fragments above are interpolated. IDs, times, paths and
+        // limits are bound independently.
+        let mut query = sqlx::query_as::<_, (String, String)>(sqlx::AssertSqlSafe(sql.as_str()))
             .bind(&id)
             .bind(since)
             .bind(before)
-            .bind(after)
-            .bind(limit + 1)
-            .fetch(&mut *tx);
+            .bind(after);
+        if compact {
+            query = query.bind(serde_json::to_string(&append_paths)?);
+        }
+        let mut rows = query.bind(limit + 1).fetch(&mut *tx);
         let mut n = 0;
-        while let Some(raw) = rows.try_next().await? {
+        while let Some((mid, raw)) = rows.try_next().await? {
             n += 1;
             if n > limit {
                 return Err(too_large());
             }
-            append_json(&mut body, &raw)?;
+            if !baseline.contains(&mid) {
+                append_json(&mut body, &raw)?;
+            }
         }
     }
     tx.commit().await?;

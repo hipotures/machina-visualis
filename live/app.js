@@ -40,7 +40,7 @@ function showObservation(experiment, loading = false) {
   state.title = !loading && time ? status + ' · ' + time.toLocaleString() : state.textContent;
 }
 function renderLive(archive) {
-  renderArchive(dashboard,archive.archive,{sinceMs:archive.since,sharedTime:true,showOverview:false});
+  renderArchive(dashboard,archive.archive,{sinceMs:archive.since,latestMs:archive.latest,sharedTime:true,showOverview:false});
 }
 function showPage() {
   const page = location.hash.slice(1);
@@ -136,14 +136,14 @@ function sameArchive(saved,selection,span) {
 async function loadArchive(selection,span,saved,signal) {
   const {id,latest,version,count}=selection;
   const since=span && latest!==null ? latest-span*60000 : null;
-  const params=new URLSearchParams();
+  const params=new URLSearchParams({latest_snapshots:'true'});
   if(since!==null)params.set('since_ms',since);
   if(saved?.cursor)params.set('after_seq',saved.cursor);
   const response=await request('archives/'+encodeURIComponent(id)+'?'+params,'GET',undefined,signal);
   const data=await response.json();
   signal.throwIfAborted();
   const archive=params.has('after_seq')?mergeWindow(saved.archive,data,since):data;
-  return {archive,since,id,version,count,span,cursor:response.headers.get('x-mv-cursor')};
+  return {archive,since,latest,id,version,count,span,cursor:response.headers.get('x-mv-cursor')};
 }
 function preloadOther(selected,span) {
   if(document.hidden||experimentItems.length!==2||prefetch)return;
@@ -216,24 +216,25 @@ function sources(items) {
   }));
 }
 
-// Keep at most one predecessor per snapshot, even after long-running sessions.
+// Keep append events in the window and only the newest owner of each snapshot.
 // Arrival order differs from observation order when a source reconnects.
 function mergeWindow(old, delta, since) {
   const rows = new Map(old.measurements.map(m => [m.measurement_id,m]));
   for (const m of delta.measurements) rows.set(m.measurement_id,m);
-  const snapshots = delta.definitions.at(-1).datasets.filter(d => d.mode === 'snapshot');
-  const baseline = new Map(), current = [];
+  const modes = new Map(delta.definitions.at(-1).datasets.map(d => [d.id,d.mode]));
+  const snapshots = new Map(), current = [];
   for (const m of rows.values()) {
     const t = Date.parse(m.observed_at);
-    if (since === null || t >= since) { current.push(m); continue; }
-    for (const {id} of snapshots) {
-      if (!Object.hasOwn(m.datasets,id)) continue;
-      const prev = baseline.get(id);
+    const datasets = Object.keys(m.datasets);
+    if ((since === null || t >= since) && datasets.some(id => modes.get(id)==='append')) current.push(m);
+    for (const id of datasets) {
+      if (modes.get(id)!=='snapshot') continue;
+      const prev = snapshots.get(id);
       if (!prev || t > prev.t || (t === prev.t && m.measurement_id > prev.m.measurement_id))
-        baseline.set(id,{t,m});
+        snapshots.set(id,{t,m});
     }
   }
-  delta.measurements = [...new Set([...baseline.values()].map(x => x.m)), ...current];
+  delta.measurements = [...new Set([...snapshots.values()].map(x => x.m).concat(current))];
   let bytes = 0;
   for (const m of delta.measurements) {
     if (!sizes.has(m)) sizes.set(m,new TextEncoder().encode(JSON.stringify(m)).length);

@@ -34,7 +34,9 @@ introduced need one initial navigation to receive it.
 
 The six-hour window follows
 the latest observation. The SQLite arrival cursor includes out-of-order
-deliveries. A window accepts 10,000 measurements plus snapshot predecessors
+deliveries. The live viewer keeps append events and the latest snapshot per
+dataset. Older snapshot versions remain in the full archive.
+A window accepts 10,000 event measurements plus snapshot owners
 within a 16 MiB response. Four windows and four collector pages may be in
 flight. Choose a narrower interval for dense measurements. Download archive
 uses a separate streaming endpoint even when the window is too large.
