@@ -1,14 +1,47 @@
-# HomeStack deployment
+# Machina Visualis on HomeStack
 
-Machina Visualis will be a native HomeStack service, not a third-party manifest.
-The source daemon runs on compute hosts; only mv-server is deployed as an
-unprivileged OCI-based LXC. The current HomeStack authoring contract is
-https://github.com/hipotures/homestack/tree/main/.agents/skills/homestack-service.
+One unprivileged application LXC, one local volume, no public exposure.
+The pinned Alpine runtime gives Proxmox a recognized DNS setup plugin.
+The static musl server uses rustls and runs as PID 1, container root inside
+the unprivileged mapping, on private HTTP port 8080. Send SIGTERM to stop.
+Compute hosts run mv-source separately.
 
-Use manifest schema 3: .homestack/services/machina-visualis/{service,defaults,inputs}.yaml.
-The runtime source has been added but the image is not yet built and measured. Drafts are deliberately outside the
-discovery path in deploy/homestack/; do not publish an active manifest claiming
-unmeasured defaults or a nonexistent image. Complete the runtime, implement
-health/status, verify persistence and the image, measure resources and then
-activate the three manifests. No private IPs, domains, CTIDs, secrets or storage
-identifiers belong in Git. HomeStack and the operator own actual deployment.
+HomeStack generates and retains the admin key and polling interval in its
+private selections. Back those up separately. Administrators with access
+to container environment variables can read the key. Protect the network
+and use TLS across trust boundaries. Registration credentials, source
+settings and history share /home/app/data with SQLite WAL and SHM. Use
+SQLite backup facilities. During replacement HomeStack must retain the
+same mount path and volume. Never initialize over or copy a live database.
+
+## Preflight evidence
+
+[Reproduce the check](../deploy/homestack/README.md). Local rootless
+Podman linux/amd64, runtime sources ae65dd7. The schema-3 parser,
+generated key and environment resolution were checked with HomeStack
+55835b3 in an isolated Rust harness.
+
+The workload used one source, 720 independent samples with 400-bin
+snapshot distributions, 40 archive reads across four clients, missing
+credentials, a source outage and a stalled heartbeat. The server refused
+an absent mount. Health and schema-3 status passed during source failure.
+Removing the private loopback address made both health endpoints return
+503 and telemetry report fail after three missed one-second beats.
+SIGTERM exited cleanly. Restart and a fresh root with the same volume
+retained the configured source and all samples.
+
+Local image cfc8132f0048, 17 seconds including startup and restart checks.
+
+| Resource | Default | Evidence |
+| --- | --- | --- |
+| CPU | 1 core | 1.394 CPU seconds, 8 throttled periods (276 ms), p95 122 ms and max 133 ms for the burst |
+| RAM | 256 MiB | cgroup peak 65,290,240 bytes, zero OOM events and zero memory PSI stalls. Status RSS 25,088,000 vs VmRSS 25,079,808 bytes sampled separately |
+| Swap | 0 | disabled and checked in cgroup |
+| Root | 128 MiB | unpacked image 34,580,712 bytes, only /etc in rootfs diff |
+| Home | 2 GiB | 13,160 KiB during load and 10,264 KiB checkpointed, 87,327,180 KiB free on the test backing store |
+
+At a 30-second cadence this synthetic distribution adds roughly 40 MiB/day.
+Budget a month plus space for WAL and growth. Increase space for more sources
+or longer runs. History does not expire. Root and volume quotas were not
+enforced by Podman. This short workload does not establish sustained capacity
+or verify Proxmox LXC or its holder-based volume transfer.
