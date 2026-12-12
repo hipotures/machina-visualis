@@ -1,148 +1,656 @@
 //! Shared static assets, authenticated operator API, and HomeStack health.
 use crate::App;
 use anyhow::Result;
-use axum::{Json,Router,extract::{State,Path,Query},http::{HeaderMap,StatusCode,header},response::{IntoResponse,Response},routing::{get,patch}};
+use axum::{
+    Json, Router,
+    extract::{Path, Query, State},
+    http::{HeaderMap, StatusCode, header},
+    response::{IntoResponse, Response},
+    routing::{get, patch},
+};
+use laravel::http::middleware::TrustHosts;
+use laravel::prelude::{Application, Router as LaravelRouter};
 use serde::Deserialize;
-use serde_json::{Value,json};
+use serde_json::{Value, json};
 use sqlx::Row;
 use std::sync::atomic::Ordering;
-use laravel::prelude::{Application,Router as LaravelRouter};
-use laravel::http::middleware::TrustHosts;
-struct ApiError(StatusCode,String);
-impl IntoResponse for ApiError{fn into_response(self)->Response{(self.0,Json(json!({"error":self.1}))).into_response()}}
-impl From<sqlx::Error> for ApiError{fn from(e:sqlx::Error)->Self{eprintln!("database: {e}");Self(StatusCode::INTERNAL_SERVER_ERROR,"database error".into())}}
-impl From<serde_json::Error> for ApiError{fn from(e:serde_json::Error)->Self{eprintln!("stored JSON: {e}");Self(StatusCode::INTERNAL_SERVER_ERROR,"stored JSON invalid".into())}}
-type Api=std::result::Result<Json<Value>,ApiError>;
-fn bad(msg:&str)->ApiError{ApiError(StatusCode::BAD_REQUEST,msg.into())}
-fn auth(a:&App,h:&HeaderMap)->std::result::Result<(),ApiError>{
-    let s=h.get(header::AUTHORIZATION).and_then(|v|v.to_str().ok()).and_then(|v|v.strip_prefix("Bearer ")).unwrap_or("");
-    if s.len()==a.token.len()&&s.bytes().zip(a.token.bytes()).fold(0u8,|a,(x,y)|a|(x^y))==0{Ok(())}else{Err(ApiError(StatusCode::UNAUTHORIZED,"unauthorized".into()))}
+struct ApiError(StatusCode, String);
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.0, Json(json!({"error":self.1}))).into_response()
+    }
 }
-async fn source_list(State(a):State<App>,h:HeaderMap)->Api{
-    auth(&a,&h)?;
-    let rows=sqlx::query("SELECT id,name,url,enabled,last_success,last_error FROM sources ORDER BY name,id").fetch_all(&a.db).await?;
-    Ok(Json(json!({"sources":rows.into_iter().map(|r|json!({"id":r.get::<String,_>("id"),"name":r.get::<String,_>("name"),"url":r.get::<String,_>("url"),"enabled":r.get::<i64,_>("enabled")!=0,"last_success":r.get::<Option<String>,_>("last_success"),"last_error":r.get::<Option<String>,_>("last_error")})).collect::<Vec<_>>()})))
+impl From<sqlx::Error> for ApiError {
+    fn from(e: sqlx::Error) -> Self {
+        eprintln!("database: {e}");
+        Self(StatusCode::INTERNAL_SERVER_ERROR, "database error".into())
+    }
+}
+impl From<serde_json::Error> for ApiError {
+    fn from(e: serde_json::Error) -> Self {
+        eprintln!("stored JSON: {e}");
+        Self(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "stored JSON invalid".into(),
+        )
+    }
+}
+type Api = std::result::Result<Json<Value>, ApiError>;
+fn bad(msg: &str) -> ApiError {
+    ApiError(StatusCode::BAD_REQUEST, msg.into())
+}
+fn auth(a: &App, h: &HeaderMap) -> std::result::Result<(), ApiError> {
+    let s = h
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .unwrap_or("");
+    if s.len() == a.token.len()
+        && s.bytes()
+            .zip(a.token.bytes())
+            .fold(0u8, |a, (x, y)| a | (x ^ y))
+            == 0
+    {
+        Ok(())
+    } else {
+        Err(ApiError(StatusCode::UNAUTHORIZED, "unauthorized".into()))
+    }
+}
+async fn source_list(State(a): State<App>, h: HeaderMap) -> Api {
+    auth(&a, &h)?;
+    let rows = sqlx::query(
+        "SELECT id,name,url,enabled,last_success,last_error FROM sources ORDER BY name,id",
+    )
+    .fetch_all(&a.db)
+    .await?;
+    Ok(Json(
+        json!({"sources":rows.into_iter().map(|r|json!({"id":r.get::<String,_>("id"),"name":r.get::<String,_>("name"),"url":r.get::<String,_>("url"),"enabled":r.get::<i64,_>("enabled")!=0,"last_success":r.get::<Option<String>,_>("last_success"),"last_error":r.get::<Option<String>,_>("last_error")})).collect::<Vec<_>>()}),
+    ))
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SourceInput{name:String,url:String,token:String}
-async fn add_source(State(a):State<App>,h:HeaderMap,Json(s):Json<SourceInput>)->Api{
-    auth(&a,&h)?;
-    let url=reqwest::Url::parse(&s.url).map_err(|_|bad("invalid URL"))?;
-    if !["http","https"].contains(&url.scheme())||url.host_str().is_none()||!url.username().is_empty()||url.password().is_some()||url.query().is_some()||url.fragment().is_some()||url.path()!="/"||s.name.trim().is_empty()||s.name.len()>128||s.token.len()<32||s.token.len()>256||!s.token.bytes().all(|b|b.is_ascii_graphic()){return Err(bad("invalid source settings"));}
-    let count=sqlx::query_scalar::<_,i64>("SELECT COUNT(*) FROM sources").fetch_one(&a.db).await?;if count>=64{return Err(bad("source limit reached"));}
-    let id=uuid::Uuid::new_v4().to_string();
-    let result=sqlx::query("INSERT INTO sources(id,name,url,token) VALUES(?,?,?,?) ON CONFLICT(url) DO NOTHING").bind(&id).bind(s.name.trim()).bind(url.as_str().trim_end_matches('/')).bind(s.token).execute(&a.db).await?;
-    if result.rows_affected()==0{return Err(ApiError(StatusCode::CONFLICT,"source URL already registered".into()));}
+struct SourceInput {
+    name: String,
+    url: String,
+    token: Option<String>,
+}
+impl SourceInput {
+    fn validate(&self) -> Result<String, ApiError> {
+        let url = reqwest::Url::parse(&self.url).map_err(|_| bad("Invalid source URL"))?;
+        if !["http", "https"].contains(&url.scheme())
+            || url.host_str().is_none()
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.query().is_some()
+            || url.fragment().is_some()
+            || url.path() != "/"
+        {
+            return Err(bad(
+                "Use an HTTP or HTTPS origin without a path or credentials",
+            ));
+        }
+        if self.name.trim().is_empty() || self.name.len() > 128 {
+            return Err(bad("Provide a name up to 128 bytes"));
+        }
+        if self.token.as_ref().is_some_and(|t| {
+            !(32..=256).contains(&t.len()) || !t.bytes().all(|b| b.is_ascii_graphic())
+        }) {
+            return Err(bad(
+                "Use a source token of 32–256 printable ASCII characters without spaces",
+            ));
+        }
+        Ok(url.origin().ascii_serialization())
+    }
+}
+async fn add_source(State(a): State<App>, h: HeaderMap, Json(s): Json<SourceInput>) -> Api {
+    auth(&a, &h)?;
+    let url = s.validate()?;
+    let token = s.token.ok_or_else(|| bad("Source token required"))?;
+    let id = uuid::Uuid::new_v4().to_string();
+    let result=sqlx::query("INSERT INTO sources(id,name,url,token) SELECT ?,?,?,? WHERE (SELECT count(*) FROM sources)<64 ON CONFLICT(url) DO NOTHING").bind(&id).bind(s.name.trim()).bind(url).bind(token).execute(&a.db).await?;
+    if result.rows_affected() == 0 {
+        return Err(ApiError(
+            StatusCode::CONFLICT,
+            "Source already exists or limit of 64 reached".into(),
+        ));
+    }
     Ok(Json(json!({"id":id})))
 }
+async fn edit_source(
+    State(a): State<App>,
+    Path(id): Path<String>,
+    h: HeaderMap,
+    Json(s): Json<SourceInput>,
+) -> Api {
+    auth(&a, &h)?;
+    let url = s.validate()?;
+    // Never forward an existing secret to a different origin.
+    let result=sqlx::query("UPDATE OR IGNORE sources SET name=?,url=?,token=coalesce(?,token),last_success=NULL,last_error=NULL WHERE id=? AND (url=? OR ? IS NOT NULL)")
+        .bind(s.name.trim()).bind(&url).bind(&s.token).bind(id).bind(&url).bind(&s.token).execute(&a.db).await?;
+    if result.rows_affected() == 0 {
+        return Err(ApiError(
+            StatusCode::CONFLICT,
+            "Check source, duplicate URL or missing new token for changed URL".into(),
+        ));
+    }
+    Ok(Json(json!({"ok":true})))
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Enable{enabled:bool}
-async fn set_enabled(State(a):State<App>,Path(id):Path<String>,h:HeaderMap,Json(s):Json<Enable>)->Api{
-    auth(&a,&h)?;let result=sqlx::query("UPDATE sources SET enabled=? WHERE id=?").bind(if s.enabled{1i64}else{0}).bind(id).execute(&a.db).await?;
-    if result.rows_affected()==0{return Err(ApiError(StatusCode::NOT_FOUND,"source not found".into()));}Ok(Json(json!({"ok":true})))
+struct Enable {
+    enabled: bool,
 }
-async fn remove_source(State(a):State<App>,Path(id):Path<String>,h:HeaderMap)->Api{
-    auth(&a,&h)?;sqlx::query("DELETE FROM sources WHERE id=?").bind(id).execute(&a.db).await?;Ok(Json(json!({"ok":true})))
+async fn set_enabled(
+    State(a): State<App>,
+    Path(id): Path<String>,
+    h: HeaderMap,
+    Json(s): Json<Enable>,
+) -> Api {
+    auth(&a, &h)?;
+    let result = sqlx::query("UPDATE sources SET enabled=? WHERE id=?")
+        .bind(if s.enabled { 1i64 } else { 0 })
+        .bind(id)
+        .execute(&a.db)
+        .await?;
+    if result.rows_affected() == 0 {
+        return Err(ApiError(StatusCode::NOT_FOUND, "source not found".into()));
+    }
+    Ok(Json(json!({"ok":true})))
 }
-async fn experiments(State(a):State<App>,h:HeaderMap)->Api{
-    auth(&a,&h)?;
-    let rows=sqlx::query("SELECT d.experiment_id,d.version,d.payload,(SELECT COUNT(*) FROM measurements m WHERE m.experiment_id=d.experiment_id) AS count,(SELECT MAX(observed_ms) FROM measurements m WHERE m.experiment_id=d.experiment_id) AS latest FROM definitions d WHERE d.version=(SELECT MAX(x.version) FROM definitions x WHERE x.experiment_id=d.experiment_id) ORDER BY latest DESC,d.experiment_id").fetch_all(&a.db).await?;
-    let mut result=Vec::new();
-    for r in rows{let d:Value=serde_json::from_str(&r.get::<String,_>("payload"))?;result.push(json!({"id":r.get::<String,_>("experiment_id"),"version":r.get::<i64,_>("version"),"title":d["title"],"count":r.get::<i64,_>("count"),"latest":r.get::<Option<i64>,_>("latest")}));}
+async fn remove_source(State(a): State<App>, Path(id): Path<String>, h: HeaderMap) -> Api {
+    auth(&a, &h)?;
+    sqlx::query("DELETE FROM sources WHERE id=?")
+        .bind(id)
+        .execute(&a.db)
+        .await?;
+    Ok(Json(json!({"ok":true})))
+}
+async fn experiments(State(a): State<App>, h: HeaderMap) -> Api {
+    auth(&a, &h)?;
+    let rows=sqlx::query("SELECT d.experiment_id,d.version,d.payload->>'title' AS title,coalesce(h.samples,0) AS count,h.latest FROM definitions d LEFT JOIN history h USING(experiment_id) WHERE d.version=(SELECT MAX(x.version) FROM definitions x WHERE x.experiment_id=d.experiment_id) ORDER BY latest DESC,d.experiment_id").fetch_all(&a.db).await?;
+    let mut result = Vec::new();
+    for r in rows {
+        result.push(json!({"id":r.get::<String,_>("experiment_id"),"version":r.get::<i64,_>("version"),"title":r.get::<String,_>("title"),"count":r.get::<i64,_>("count"),"latest":r.get::<Option<i64>,_>("latest")}));
+    }
     Ok(Json(json!({"experiments":result})))
 }
+
 #[derive(Deserialize)]
-struct ArchiveQuery{limit:Option<i64>,since_ms:Option<i64>,before_ms:Option<i64>}
-async fn archive(State(a):State<App>,Path(id):Path<String>,Query(q):Query<ArchiveQuery>,h:HeaderMap)->Api{
-    auth(&a,&h)?;if !mv_protocol::valid_id(&id){return Err(bad("invalid experiment ID"));}
-    let limit=q.limit.unwrap_or(10000);if !(1..=10000).contains(&limit){return Err(bad("limit must be 1..10000"));}
-    let since=q.since_ms.unwrap_or(i64::MIN);let before=q.before_ms.unwrap_or(i64::MAX);
-    if since>before{return Err(bad("inverted time window"));}
-    let mut tx=a.db.begin().await?;
-    let defs=sqlx::query_scalar::<_,String>("SELECT payload FROM definitions WHERE experiment_id=? ORDER BY version").bind(&id).fetch_all(&mut *tx).await?;
-    if defs.is_empty(){return Err(ApiError(StatusCode::NOT_FOUND,"experiment not found".into()));}
-    let (count,bytes):(i64,i64)=sqlx::query_as("SELECT COUNT(*),COALESCE(SUM(length(CAST(payload AS BLOB))),0) FROM measurements WHERE experiment_id=? AND observed_ms>=? AND observed_ms<=?").bind(&id).bind(since).bind(before).fetch_one(&mut *tx).await?;
-    if count>limit||bytes>64*1024*1024{return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE,"archive exceeds response budget; choose a smaller time window".into()));}
-    let mut rows=sqlx::query_scalar::<_,String>("SELECT payload FROM measurements WHERE experiment_id=? AND observed_ms>=? AND observed_ms<=? ORDER BY observed_ms,id LIMIT ?").bind(&id).bind(since).bind(before).bind(limit).fetch_all(&mut *tx).await?;
-    if q.since_ms.is_some(){
-        // Return original predecessor measurements, not invented or altered
-        // samples. The renderer excludes their append rows from the window.
-        let latest:Value=serde_json::from_str(defs.last().expect("nonempty"))?;
-        let mut baseline=std::collections::BTreeSet::new();
-        if let Some(datasets)=latest["datasets"].as_array(){
-            for dataset in datasets.iter().filter(|d|d["mode"]=="snapshot"){
-                let Some(key)=dataset["id"].as_str() else{continue};
-                let prior=sqlx::query_scalar::<_,String>("SELECT m.payload FROM measurements m WHERE m.experiment_id=? AND m.observed_ms<? AND EXISTS (SELECT 1 FROM json_each(m.payload,'$.datasets') j WHERE j.key=?) ORDER BY m.observed_ms DESC,m.id DESC LIMIT 1").bind(&id).bind(since).bind(key).fetch_optional(&mut *tx).await?;
-                if let Some(prior)=prior{baseline.insert(prior);}
+#[serde(deny_unknown_fields)]
+struct ArchiveQuery {
+    limit: Option<i64>,
+    since_ms: Option<i64>,
+    before_ms: Option<i64>,
+    after_seq: Option<i64>,
+}
+fn too_large() -> ApiError {
+    ApiError(
+        StatusCode::PAYLOAD_TOO_LARGE,
+        "Choose a smaller window or download the complete archive".into(),
+    )
+}
+fn append_json(body: &mut String, item: &str) -> Result<(), ApiError> {
+    if body.len() + item.len() + 8 > 64 * 1024 * 1024 {
+        return Err(too_large());
+    }
+    if !body.ends_with('[') {
+        body.push(',');
+    }
+    body.push_str(item);
+    Ok(())
+}
+fn prefix(id: &str) -> String {
+    format!(r#"{{"protocol_version":1,"experiment_id":"{id}","definitions":["#)
+}
+fn missing() -> ApiError {
+    ApiError(StatusCode::NOT_FOUND, "Experiment not found".into())
+}
+async fn archive(
+    State(a): State<App>,
+    Path(id): Path<String>,
+    Query(q): Query<ArchiveQuery>,
+    h: HeaderMap,
+) -> Result<Response, ApiError> {
+    use tokio_stream::StreamExt;
+    auth(&a, &h)?;
+    if !mv_protocol::valid_id(&id) {
+        return Err(bad("invalid experiment ID"));
+    }
+    let limit = q.limit.unwrap_or(10000);
+    if !(1..=10000).contains(&limit) {
+        return Err(bad("limit must be 1..10000"));
+    }
+    let since = q.since_ms.unwrap_or(i64::MIN);
+    let before = q.before_ms.unwrap_or(i64::MAX);
+    if since > before {
+        return Err(bad("inverted time window"));
+    }
+    let mut tx = a.db.begin().await?;
+    let cursor = sqlx::query_scalar::<_, i64>("SELECT cursor FROM history WHERE experiment_id=?")
+        .bind(&id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .unwrap_or(0);
+    let after = q.after_seq.unwrap_or(0);
+    if !(0..=cursor).contains(&after) {
+        return Err(bad("invalid cursor"));
+    }
+    let mut body = prefix(&id);
+    let mut latest = None;
+    {
+        let mut defs = sqlx::query_scalar::<_, String>(
+            "SELECT payload FROM definitions WHERE experiment_id=? ORDER BY version",
+        )
+        .bind(&id)
+        .fetch(&mut *tx);
+        while let Some(d) = defs.try_next().await? {
+            append_json(&mut body, &d)?;
+            latest = Some(d);
+        }
+    }
+    let latest = latest.ok_or_else(missing)?;
+    body.push_str("],\"measurements\":[");
+    let mut baseline = std::collections::BTreeSet::new();
+    if q.since_ms.is_some() {
+        let d: Value = serde_json::from_str(&latest)?;
+        for ds in d["datasets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|ds| ds["mode"] == "snapshot")
+        {
+            let prior=sqlx::query_scalar::<_,String>("SELECT id FROM snapshots WHERE experiment_id=? AND dataset=? AND observed_ms<? ORDER BY observed_ms DESC,id DESC LIMIT 1")
+                .bind(&id).bind(ds["id"].as_str()).bind(since).fetch_optional(&mut *tx).await?;
+            if let Some(mid) = prior {
+                baseline.insert(mid);
             }
         }
-        rows.extend(baseline);
+    }
+    for mid in baseline {
+        let raw = sqlx::query_scalar::<_, String>(
+            "SELECT payload FROM measurements WHERE experiment_id=? AND id=? AND seq>?",
+        )
+        .bind(&id)
+        .bind(mid)
+        .bind(after)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(raw) = raw {
+            append_json(&mut body, &raw)?;
+        }
+    }
+    {
+        let sql = if q.after_seq.is_some() {
+            "SELECT payload FROM measurements INDEXED BY measurements_arrival WHERE experiment_id=? AND observed_ms BETWEEN ? AND ? AND seq>? ORDER BY seq LIMIT ?"
+        } else {
+            "SELECT payload FROM measurements INDEXED BY measurements_time WHERE experiment_id=? AND observed_ms BETWEEN ? AND ? AND seq>? ORDER BY observed_ms,id LIMIT ?"
+        };
+        let mut rows = sqlx::query_scalar::<_, String>(sql)
+            .bind(&id)
+            .bind(since)
+            .bind(before)
+            .bind(after)
+            .bind(limit + 1)
+            .fetch(&mut *tx);
+        let mut n = 0;
+        while let Some(raw) = rows.try_next().await? {
+            n += 1;
+            if n > limit {
+                return Err(too_large());
+            }
+            append_json(&mut body, &raw)?;
+        }
     }
     tx.commit().await?;
-    let mut size=0usize;
-    let parse=|items:Vec<String>,size:&mut usize|->std::result::Result<Vec<Value>,ApiError>{
-        let mut out=Vec::new();for raw in items{*size=size.saturating_add(raw.len());if *size>64*1024*1024{return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE,"archive exceeds response budget".into()));}out.push(serde_json::from_str(&raw)?);}Ok(out)
-    };
-    Ok(Json(json!({"protocol_version":1,"experiment_id":id,"definitions":parse(defs,&mut size)?,"measurements":parse(rows,&mut size)?})))
+    body.push_str("]}");
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/json".to_owned()),
+            (
+                header::HeaderName::from_static("x-mv-cursor"),
+                cursor.to_string(),
+            ),
+        ],
+        body,
+    )
+        .into_response())
 }
 
-async fn probe(State(a):State<App>)->StatusCode{
-    match sqlx::query_scalar::<_,i64>("SELECT 1").fetch_one(&a.db).await{Ok(1)=>StatusCode::OK,_=>StatusCode::SERVICE_UNAVAILABLE}
+// A single, consistent SQLite read snapshot, with backpressure. Abort the
+// body on failure so a partial response cannot look like a complete archive.
+async fn export(
+    State(a): State<App>,
+    Path(id): Path<String>,
+    h: HeaderMap,
+) -> Result<Response, ApiError> {
+    use axum::body::{Body, Bytes};
+    use tokio_stream::{StreamExt, wrappers::ReceiverStream};
+    static SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    auth(&a, &h)?;
+    if !mv_protocol::valid_id(&id) {
+        return Err(bad("invalid experiment ID"));
+    }
+    let permit = SLOT.try_acquire().map_err(|_| {
+        ApiError(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Another export is running".into(),
+        )
+    })?;
+    let mut tx = a.db.begin().await?;
+    if sqlx::query("SELECT 1 FROM definitions WHERE experiment_id=? LIMIT 1")
+        .bind(&id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .is_none()
+    {
+        return Err(missing());
+    }
+    let disposition = format!("attachment; filename=\"{id}.json\"");
+    let (send, recv) = tokio::sync::mpsc::channel::<Result<Bytes, std::io::Error>>(2);
+    tokio::spawn(async move {
+        let _permit = permit;
+        let stream = async {
+            let mut chunk = prefix(&id);
+            for sql in [
+                "SELECT payload FROM definitions WHERE experiment_id=? ORDER BY version",
+                "SELECT payload FROM measurements WHERE experiment_id=? ORDER BY observed_ms,id",
+            ] {
+                let mut rows = sqlx::query_scalar::<_, String>(sql)
+                    .bind(&id)
+                    .fetch(&mut *tx);
+                let mut first = true;
+                while let Some(raw) = rows.try_next().await? {
+                    if !first {
+                        chunk.push(',');
+                    }
+                    first = false;
+                    chunk.push_str(&raw);
+                    if chunk.len() >= 65536 {
+                        send.send(Ok(std::mem::take(&mut chunk).into())).await?;
+                    }
+                }
+                if sql.contains("definitions") {
+                    chunk.push_str("],\"measurements\":[");
+                }
+            }
+            tx.commit().await?;
+            chunk.push_str("]}");
+            send.send(Ok(chunk.into())).await?;
+            Ok::<_, anyhow::Error>(())
+        };
+        if !matches!(
+            tokio::time::timeout(std::time::Duration::from_secs(600), stream).await,
+            Ok(Ok(()))
+        ) {
+            drop(_permit);
+            let _ = send
+                .send(Err(std::io::Error::other("archive interrupted")))
+                .await;
+        }
+    });
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/json".to_owned()),
+            (header::CONTENT_DISPOSITION, disposition),
+        ],
+        Body::from_stream(ReceiverStream::new(recv)),
+    )
+        .into_response())
 }
-fn health_response(a:&App,ready:Option<bool>)->Response{
-    let live=a.alive();let pass=live&&ready.unwrap_or(true);let status=if pass{"pass"}else{"fail"};
-    let mut checks=json!({"heartbeat:age":[{"status":if live{"pass"}else{"fail"},"observedValue":a.age(),"observedUnit":"s"}],"heartbeat:count":[{"status":if live{"pass"}else{"fail"},"observedValue":a.heartbeat_count.load(Ordering::Relaxed)}]});
-    if let Some(ok)=ready{checks["database:connection"]=json!([{"status":if ok{"pass"}else{"fail"}}]);}
-    (if pass{StatusCode::OK}else{StatusCode::SERVICE_UNAVAILABLE},[(header::CONTENT_TYPE,"application/health+json"),(header::CACHE_CONTROL,"no-store")],Json(json!({"status":status,"checks":checks}))).into_response()
-}
-async fn live(State(a):State<App>)->Response{health_response(&a,None)}
-async fn ready(State(a):State<App>)->Response{let ok=sqlx::query_scalar::<_,i64>("SELECT 1").fetch_one(&a.db).await.is_ok();health_response(&a,Some(ok))}
-async fn status(State(a):State<App>)->Response{
-    let rss=std::fs::read_to_string("/proc/self/status").ok().and_then(|s|s.lines().find(|l|l.starts_with("VmRSS:")).and_then(|l|l.split_whitespace().nth(1)).and_then(|s|s.parse::<u64>().ok())).and_then(|n|n.checked_mul(1024)).filter(|n|*n>0);
-    ([(header::CACHE_CONTROL,"no-store")],Json(json!({"schema":3,"status":if a.alive(){"pass"}else{"fail"},"process_rss_bytes":rss}))).into_response()
-}
-fn asset(bytes:&'static [u8],mime:&'static str)->Response{([(header::CONTENT_TYPE,mime),(header::X_CONTENT_TYPE_OPTIONS,"nosniff")],bytes).into_response()}
-async fn home()->Response{asset(include_bytes!("../../../live/index.html"),"text/html; charset=utf-8")}
-async fn live_js()->Response{asset(include_bytes!("../../../live/app.js"),"text/javascript; charset=utf-8")}
-async fn renderer_js()->Response{asset(include_bytes!("../../../renderer/renderer.js"),"text/javascript; charset=utf-8")}
-async fn renderer_css()->Response{asset(include_bytes!("../../../renderer/renderer.css"),"text/css; charset=utf-8")}
-async fn echarts()->Response{asset(include_bytes!("../../../renderer/vendor/echarts.min.js"),"text/javascript; charset=utf-8")}
-async fn mechanics(Path(path):Path<String>)->Response{
-    match path.as_str(){
-        "the-mechanics.css"=>asset(include_bytes!("../../../vendor/the-mechanics/the-mechanics.css"),"text/css; charset=utf-8"),
-        "fonts.css"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts.css"),"text/css; charset=utf-8"),
-        "fonts/ibm-plex-sans-latin-400-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-400-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-sans-latin-500-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-500-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-sans-latin-600-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-600-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-sans-latin-700-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-700-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-sans-latin-ext-400-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-ext-400-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-sans-latin-ext-500-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-ext-500-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-sans-latin-ext-600-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-ext-600-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-sans-latin-ext-700-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-ext-700-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-mono-latin-400-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-400-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-mono-latin-500-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-500-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-mono-latin-600-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-600-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-mono-latin-700-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-700-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-mono-latin-ext-400-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-ext-400-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-mono-latin-ext-500-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-ext-500-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-mono-latin-ext-600-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-ext-600-normal.woff2"),"font/woff2"),
-        "fonts/ibm-plex-mono-latin-ext-700-normal.woff2"=>asset(include_bytes!("../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-ext-700-normal.woff2"),"font/woff2"),
-        _=>StatusCode::NOT_FOUND.into_response()
+async fn probe(State(a): State<App>) -> StatusCode {
+    match sqlx::query_scalar::<_, i64>("SELECT count(*)>=0 FROM sources")
+        .fetch_one(&a.db)
+        .await
+    {
+        Ok(1) => StatusCode::OK,
+        _ => StatusCode::SERVICE_UNAVAILABLE,
     }
 }
-pub async fn router(a:App)->Result<Router>{
+fn health_response(a: &App, ready: Option<bool>) -> Response {
+    let live = a.alive();
+    let pass = live && ready.unwrap_or(true);
+    let status = if pass { "pass" } else { "fail" };
+    let mut checks = json!({"heartbeat:age":[{"status":if live{"pass"}else{"fail"},"observedValue":a.age(),"observedUnit":"s"}],"heartbeat:count":[{"status":if live{"pass"}else{"fail"},"observedValue":a.heartbeat_count.load(Ordering::Relaxed)}]});
+    if let Some(ok) = ready {
+        checks["database:connection"] = json!([{"status":if ok{"pass"}else{"fail"}}]);
+    }
+    (
+        if pass {
+            StatusCode::OK
+        } else {
+            StatusCode::SERVICE_UNAVAILABLE
+        },
+        [
+            (header::CONTENT_TYPE, "application/health+json"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        Json(json!({"status":status,"checks":checks})),
+    )
+        .into_response()
+}
+async fn live(State(a): State<App>) -> Response {
+    health_response(&a, None)
+}
+async fn ready(State(a): State<App>) -> Response {
+    let ok = sqlx::query_scalar::<_, i64>("SELECT count(*)>=0 FROM sources")
+        .fetch_one(&a.db)
+        .await
+        .is_ok();
+    health_response(&a, Some(ok))
+}
+async fn status(State(a): State<App>) -> Response {
+    let rss = std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|s| {
+            s.lines()
+                .find(|l| l.starts_with("VmRSS:"))
+                .and_then(|l| l.split_whitespace().nth(1))
+                .and_then(|s| s.parse::<u64>().ok())
+        })
+        .and_then(|n| n.checked_mul(1024))
+        .filter(|n| *n > 0);
+    (
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(json!({"schema":3,"status":if a.alive(){"pass"}else{"fail"},"process_rss_bytes":rss})),
+    )
+        .into_response()
+}
+fn asset(bytes: &'static [u8], mime: &'static str) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, mime),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+async fn home() -> Response {
+    asset(
+        include_bytes!("../../../live/index.html"),
+        "text/html; charset=utf-8",
+    )
+}
+async fn live_js() -> Response {
+    asset(
+        include_bytes!("../../../live/app.js"),
+        "text/javascript; charset=utf-8",
+    )
+}
+async fn renderer_js() -> Response {
+    asset(
+        include_bytes!("../../../renderer/renderer.js"),
+        "text/javascript; charset=utf-8",
+    )
+}
+async fn renderer_css() -> Response {
+    asset(
+        include_bytes!("../../../renderer/renderer.css"),
+        "text/css; charset=utf-8",
+    )
+}
+async fn echarts() -> Response {
+    asset(
+        include_bytes!("../../../renderer/vendor/echarts.min.js"),
+        "text/javascript; charset=utf-8",
+    )
+}
+async fn mechanics(Path(path): Path<String>) -> Response {
+    match path.as_str() {
+        "the-mechanics.js" => asset(
+            include_bytes!("../../../vendor/the-mechanics/the-mechanics.js"),
+            "text/javascript; charset=utf-8",
+        ),
+        "the-mechanics.css" => asset(
+            include_bytes!("../../../vendor/the-mechanics/the-mechanics.css"),
+            "text/css; charset=utf-8",
+        ),
+        "fonts.css" => asset(
+            include_bytes!("../../../vendor/the-mechanics/fonts.css"),
+            "text/css; charset=utf-8",
+        ),
+        "fonts/ibm-plex-sans-latin-400-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-400-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-sans-latin-500-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-500-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-sans-latin-600-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-600-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-sans-latin-700-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-700-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-sans-latin-ext-400-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-ext-400-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-sans-latin-ext-500-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-ext-500-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-sans-latin-ext-600-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-ext-600-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-sans-latin-ext-700-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-sans-latin-ext-700-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-mono-latin-400-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-400-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-mono-latin-500-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-500-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-mono-latin-600-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-600-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-mono-latin-700-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-700-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-mono-latin-ext-400-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-ext-400-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-mono-latin-ext-500-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-ext-500-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-mono-latin-ext-600-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-ext-600-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        "fonts/ibm-plex-mono-latin-ext-700-normal.woff2" => asset(
+            include_bytes!(
+                "../../../vendor/the-mechanics/fonts/ibm-plex-mono-latin-ext-700-normal.woff2"
+            ),
+            "font/woff2",
+        ),
+        _ => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+pub async fn router(a: App) -> Result<Router> {
     // Keep the same Laravel Rust bootstrap as the existing dashboards. Axum
     // owns the typed API extractors and exact embedded asset routes.
-    let application=Application::configure().with_routing(|routing,_|{routing.routes(|_r:&mut LaravelRouter|{});})
-        .with_middleware(|middleware,_|{middleware.remove::<TrustHosts>();}).try_create().map_err(|e|anyhow::anyhow!("{e}"))?;
-    application.boot().await.map_err(|e|anyhow::anyhow!("{e}"))?;
-    let api=Router::new().route("/",get(home)).route("/live/app.js",get(live_js))
-        .route("/renderer/renderer.js",get(renderer_js)).route("/renderer/renderer.css",get(renderer_css))
-        .route("/renderer/vendor/echarts.min.js",get(echarts)).route("/vendor/the-mechanics/{*path}",get(mechanics))
-        .route("/health/probe",get(probe)).route("/health/live",get(live)).route("/health/ready",get(ready)).route("/.well-known/homestack/status",get(status))
-        .route("/api/v1/sources",get(source_list).post(add_source)).route("/api/v1/sources/{id}",patch(set_enabled).delete(remove_source))
-        .route("/api/v1/experiments",get(experiments)).route("/api/v1/archives/{id}",get(archive)).with_state(a);
+    let application = Application::configure()
+        .with_routing(|routing, _| {
+            routing.routes(|_r: &mut LaravelRouter| {});
+        })
+        .with_middleware(|middleware, _| {
+            middleware.remove::<TrustHosts>();
+        })
+        .try_create()
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    application
+        .boot()
+        .await
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let api = Router::new()
+        .route("/", get(home))
+        .route("/live/app.js", get(live_js))
+        .route("/renderer/renderer.js", get(renderer_js))
+        .route("/renderer/renderer.css", get(renderer_css))
+        .route("/renderer/vendor/echarts.min.js", get(echarts))
+        .route("/vendor/the-mechanics/{*path}", get(mechanics))
+        .route("/health/probe", get(probe))
+        .route("/health/live", get(live))
+        .route("/health/ready", get(ready))
+        .route("/.well-known/homestack/status", get(status))
+        .route("/api/v1/sources", get(source_list).post(add_source))
+        .route(
+            "/api/v1/sources/{id}",
+            patch(set_enabled).put(edit_source).delete(remove_source),
+        )
+        .route("/api/v1/experiments", get(experiments))
+        .route("/api/v1/archives/{id}", get(archive))
+        .route("/api/v1/exports/{id}", get(export))
+        .layer(axum::extract::DefaultBodyLimit::max(8192))
+        .layer(axum::middleware::map_response(|mut response:Response| async move {
+            let headers = response.headers_mut();
+            headers.insert(header::CACHE_CONTROL,"no-store".parse().unwrap());
+            headers.insert(header::X_CONTENT_TYPE_OPTIONS,"nosniff".parse().unwrap());
+            headers.insert(header::CONTENT_SECURITY_POLICY,"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'".parse().unwrap());
+            response
+        }))
+        .with_state(a);
     Ok(application.into_router().merge(api))
 }

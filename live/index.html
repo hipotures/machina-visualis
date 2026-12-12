@@ -1,18 +1,68 @@
 <!doctype html>
 <html lang="en" data-tm-theme="light">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machina Visualis — Live</title>
 <link rel="stylesheet" href="./vendor/the-mechanics/fonts.css">
 <link rel="stylesheet" href="./vendor/the-mechanics/the-mechanics.css">
 <link rel="stylesheet" href="./renderer/renderer.css">
+<style>
+.controls {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-block:var(--tm-space-3)}
+.controls > * {min-width:0;max-width:100%}
+.controls > select.tm-select {width:auto}
+#experiments {flex:1 1 16rem}
+@media (max-width:36rem) {#theme {max-width:6rem} .controls {gap:var(--tm-space-2)} .controls label[for=theme] {position:absolute;clip-path:inset(100%)}}
+.controls strong,.grow {flex:1 1 auto; overflow-wrap:anywhere}
+.controls .tm-field {min-width:min(100%,14rem)}
+#login {max-width:30rem;margin:10vh auto}
+#sources {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:var(--tm-space-3)}
+#sources article {overflow-wrap:anywhere;min-width:0}
+#sources article[data-disabled] {color:var(--tm-text-2)}
+#message {min-height:1.6em}
+summary {cursor:pointer}
+[hidden] {display:none!important}
+</style>
 <script src="./renderer/vendor/echarts.min.js"></script>
 </head>
-<body><main class="mv-root">
-<nav class="mv-toolbar"><strong>Machina Visualis</strong><label for="theme">Theme</label><select id="theme"><option>light</option><option>dark</option><option>coffee</option></select><button id="refresh" type="button">Refresh</button><button id="signout" type="button">Sign out</button></nav>
-<form id="login"><label for="key">Access key</label> <input id="key" type="password" autocomplete="current-password" required><button>Connect</button></form>
-<p id="message" role="status"></p>
+<body class="tm-root"><main class="mv-root">
+<nav class="controls" aria-label="Dashboard controls">
+  <strong>Machina Visualis</strong>
+  <label for="theme" class="tm-label">Theme</label>
+  <select id="theme" class="tm-select"><option value="light">Light</option><option value="dark">Dark</option><option value="coffee">Coffee</option></select>
+  <button class="tm-btn tm-btn--ghost" id="signout" type="button" hidden>Sign out</button>
+</nav>
+<form id="login" class="tm-panel" novalidate>
+  <div class="tm-panel__head"><h1 class="tm-panel__title">Experiment console</h1></div>
+  <div class="tm-panel__body">
+    <div class="tm-field"><label class="tm-label" for="key">Access key</label>
+    <input class="tm-input" id="key" type="password" autocomplete="current-password" required minlength="32" maxlength="256"></div>
+    <div class="controls"><button class="tm-btn tm-btn--primary">Connect</button></div>
+  </div>
+</form>
+<p id="message" class="tm-meta" role="status"></p>
 <div id="session" hidden>
-<section class="mv-section"><h2>Sources</h2><form id="source-form" class="mv-toolbar"><label>Name <input name="name" required></label><label>Source URL <input name="url" type="url" placeholder="http://host:8790" required></label><label>Source token <input name="token" type="password" autocomplete="new-password" required minlength="32"></label><button>Add source</button></form><div id="sources"></div></section>
-<section class="mv-section"><h2>Experiments</h2><label for="experiments">Experiment</label> <select id="experiments"></select><label for="range">Time window</label> <select id="range"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="360" selected>6 hours</option><option value="1440">24 hours</option><option value="0">All</option></select> <button id="export" type="button" disabled>Download archive</button></section>
-<div id="dashboard"></div>
-</div></main><script type="module" src="./live/app.js"></script></body></html>
+  <details id="settings">
+    <summary class="tm-label" id="source-summary">Sources</summary>
+    <form id="source-form" class="controls" novalidate>
+      <label class="tm-field"><span class="tm-label">Name</span><input class="tm-input" name="name" required maxlength="128"></label>
+      <label class="tm-field grow"><span class="tm-label">Source URL</span><input class="tm-input" name="url" type="url" placeholder="http://host:8790" required></label>
+      <label class="tm-field grow"><span class="tm-label">Source token</span><input class="tm-input" name="token" type="password" autocomplete="new-password" required minlength="32" maxlength="256"></label>
+      <button id="submit" class="tm-btn">Add source</button>
+      <button id="cancel" class="tm-btn tm-btn--ghost" type="button" hidden>Cancel</button>
+    </form>
+    <div id="sources"></div>
+  </details>
+  <div class="controls">
+    <label class="tm-label" for="experiments">Experiment</label>
+    <select class="tm-select grow" id="experiments"></select>
+    <label class="tm-label" for="range">Window</label>
+    <select class="tm-select" id="range">
+      <option value="15">15 minutes</option><option value="60">1 hour</option>
+      <option value="360" selected>6 hours</option><option value="1440">24 hours</option><option value="0">All</option>
+    </select>
+    <button class="tm-btn" id="refresh" type="button">Refresh</button>
+    <button class="tm-btn tm-btn--ghost" id="export" type="button" disabled>Download archive</button>
+  </div>
+  <div id="dashboard"></div>
+</div>
+</main><script type="module" src="./live/app.js"></script></body></html>
