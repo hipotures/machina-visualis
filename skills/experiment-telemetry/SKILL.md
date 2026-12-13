@@ -73,6 +73,13 @@ or descriptions. Emit null when a sample is unavailable or a denominator is
 zero and declare that dimension nullable. A blank sample between intervals
 makes an outage visible in a line. Keep raw scientific evidence independently.
 
+When a metric attributes work to earlier time buckets only after jobs finish,
+its newest buckets may still be missing work from in-flight jobs. Publish
+those buckets as null until the producer can settle them, using a long enough
+lookback to account for late completions. Recompute the unsettled tail with
+snapshot measurements. Keep directly measured live signals in separate series
+and describe the lag on the chart.
+
 Copy the nearest complete definition from the examples. Assign a unique
 experiment ID per independent run or target. Keep the same ID when resuming
 that run. For each dataset specify the following.
