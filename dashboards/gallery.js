@@ -7,7 +7,9 @@ async function load(){
   catch(e){if(rev===request)root.textContent='Cannot render dashboard: '+e.message;}
 }
 demo.addEventListener('change',load);
-document.addEventListener('mv:themechange',()=>{if(archive)try{renderArchive(root,archive)}catch(e){root.textContent=e.message;}});
+for(const event of ['mv:themechange','mv:timezonechange']){
+  document.addEventListener(event,()=>{if(archive)try{renderArchive(root,archive)}catch(e){root.textContent=e.message;}});
+}
 try {
   const response = await fetch("./catalog.json");
   if (!response.ok) throw Error("Run scripts/catalog.sh before serving the site");

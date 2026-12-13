@@ -6,19 +6,23 @@ const shell=readFileSync('assets/shell.js','utf8');
 for(const [mode,page,base] of [['public','bilinear/records','..'],['public','home','.'],['live','','.'],['gallery','','..']]){
   const elements=Object.fromEntries(['topbar','rail','main','themes'].map(id=>[id,{innerHTML:'',appendChild(){},addEventListener(name,fn){this[name]=fn;}}]));
   const radios=['light','dark','coffee'].map(value=>({value,checked:false}));
-  let theme,saved,notification;
+  const trigger={addEventListener(name,fn){this[name]=fn;}};
+  const timeZone={options:[],add(option){this.options.push(option);},addEventListener(name,fn){this[name]=fn;}};
+  const dialog={querySelector(){return timeZone;},setAttribute(){},addEventListener(){},showModal(){this.open=true;}};
+  let theme,saved,notification,event;
   const document={
-    documentElement:{setAttribute(k,v){assert.equal(k,'data-tm-theme');theme=v;}},
-    body:{dataset:{shell:mode,page,root:base}},
+    documentElement:{dataset:{},setAttribute(k,v){assert.equal(k,'data-tm-theme');theme=v;}},
+    body:{dataset:{shell:mode,page,root:base},append(){}},
     getElementById(id){return elements[id];},
-    querySelectorAll(){return radios;},
-    createElement(){return {};},
-    dispatchEvent(e){notification=e.detail;}
+    querySelectorAll(selector){return selector==='[data-mv-settings]'?[trigger]:radios;},
+    createElement(tag){return tag==='dialog'?dialog:{};},
+    dispatchEvent(e){notification=e.detail;event=e.type;}
   };
   runInNewContext(shell,{document,window:{},location:{search:''},URLSearchParams,
-    localStorage:{getItem(){return 'dark';},setItem(k,v){saved=v;}},
+    localStorage:{getItem(key){return key==='tm-theme'?'dark':mode==='gallery'?'Europe/Warsaw':null;},setItem(k,v){saved=v;}},
     matchMedia(){return {matches:false};},
-    CustomEvent:class{constructor(name,options){this.detail=options.detail;}}});
+    Option:class{constructor(label,value){this.value=value;}},
+    CustomEvent:class{constructor(name,options){this.type=name;this.detail=options?.detail;}}});
   assert.match(elements.topbar.innerHTML,/class="tm-brand__mark" aria-hidden="true">MV/);
   assert.match(elements.topbar.innerHTML,/class="tm-segmented tm-segmented--sm/);
   assert.match(elements.rail.innerHTML,/class="tm-nav__item"/);
@@ -26,6 +30,20 @@ for(const [mode,page,base] of [['public','bilinear/records','..'],['public','hom
   assert.equal(radios[1].checked,true);
   elements.themes.change({target:{value:'coffee'}});
   assert.equal(theme,'coffee');assert.equal(saved,'coffee');assert.equal(notification,'coffee');
+  if(mode==='public')assert.doesNotMatch(elements.rail.innerHTML,/data-mv-settings/);
+  else {
+    assert.match(elements.rail.innerHTML,/data-mv-settings/);
+    assert.match(elements.topbar.innerHTML,/data-mv-settings/);
+    assert.equal(document.documentElement.dataset.mvTimeZone,mode==='gallery'?'Europe/Warsaw':'UTC');
+    assert.ok(timeZone.options.some(option=>option.value==='Europe/Warsaw'));
+    trigger.click();
+    assert.ok(dialog.open);
+    timeZone.value='Europe/Warsaw';
+    timeZone.change();
+    assert.equal(document.documentElement.dataset.mvTimeZone,'Europe/Warsaw');
+    assert.equal(saved,'Europe/Warsaw');
+    assert.equal(event,'mv:timezonechange');
+  }
   if(mode==='live'){
     assert.match(elements.rail.innerHTML,/data-view="dashboard"/);
     assert.match(elements.rail.innerHTML,/id="nav-experiments"/);

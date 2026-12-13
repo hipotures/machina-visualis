@@ -3,6 +3,19 @@ const allowedCharts = new Set(['line','bar','scatter','heatmap','pie','boxplot',
 const list = x => Array.isArray(x) ? x : x == null ? [] : [x];
 const forbidden = new Set(['__proto__','prototype','constructor']);
 
+const timeZone=()=>document.documentElement.dataset.mvTimeZone||'UTC';
+const timeFormats=new Map();
+export function formatTime(value, zone=timeZone(), clockOnly=false) {
+  const key=zone+(clockOnly?' clock':'');
+  if(!timeFormats.has(key)){
+    timeFormats.set(key,new Intl.DateTimeFormat('en-GB',{
+      timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+      ...(!clockOnly&&{year:'numeric',month:'short',day:'2-digit',second:'2-digit',timeZoneName:'shortOffset'})
+    }));
+  }
+  return timeFormats.get(key).format(typeof value==='string'?Date.parse(value):value);
+}
+
 function tokens() {
   const style = getComputedStyle(document.documentElement);
   const css = name => style.getPropertyValue('--tm-' + name).trim();
@@ -78,6 +91,7 @@ export function archiveModel(archive,{sinceMs=null}={}) {
 // Precision affects presentation only. Exact strings never pass through Number.
 export function display(value, dim={}) {
   if(value == null)return '—';
+  if(dim.type==='time')return formatTime(value);
   if(typeof value !== 'number')return String(value);
   if(dim.notation === 'scientific')return value.toExponential(dim.precision);
   if(dim.precision != null)return value.toFixed(dim.precision);
@@ -93,12 +107,12 @@ export function tick(value, precision=6) {
   return String(Number(value.toPrecision(precision)));
 }
 
-export function chartPresentation(width,height,option,timeSpan=0,magnitudes={},timeline) {
+export function chartPresentation(width,height,option,timeSpan=0,magnitudes={},timeline,zone='UTC') {
   const narrow=width<480, gap=narrow?8:16;
   const xAxes=list(option.xAxis), yAxes=list(option.yAxis);
   const xTime=xAxes.some(a=>a.type==='time');
   const date=new Intl.DateTimeFormat('en-GB',{
-    timeZone:'UTC',
+    timeZone:zone,
     ...(timeSpan>=86400000?{day:'2-digit',month:'short'}:{}),
     ...(timeSpan<7*86400000?{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}:{}),
     ...(timeSpan<300000?{second:'2-digit'}:{})
@@ -275,8 +289,9 @@ function chartWidget(host,widget,model,theme,timeline) {
   let magnitudes={};
   let lastRows=[];
   let lastBounds;
+  let lastZone;
   const presentation=()=>{
-    const result=chartPresentation(width,height,option,span,magnitudes,linked?timeline:undefined);
+    const result=chartPresentation(width,height,option,span,magnitudes,linked?timeline:undefined,timeZone());
     if(result.dataZoom?.[1])Object.assign(result.dataZoom[1],{
       borderColor:theme.css('chart-grid'),backgroundColor:theme.css('surface-alt'),
       fillerColor:theme.colors[0]+'33',handleStyle:{color:theme.css('ink'),borderColor:theme.css('ink')}
@@ -287,13 +302,16 @@ function chartWidget(host,widget,model,theme,timeline) {
     const rows=datasets.map(d=>next.rows.get(d.id));
     const bounds=linked?timeline.bounds:null;
     const boundsChanged=bounds?.startValue!==lastBounds?.startValue||bounds?.endValue!==lastBounds?.endValue;
+    const zone=timeZone();
+    const zoneChanged=lastZone!==zone;
+    lastZone=zone;
     lastBounds=bounds;
     const sameRows=lastRows.length&&rows.every((r,i)=>r.length===lastRows[i].length&&r.every((row,j)=>row===lastRows[i][j]));
     noData.hidden=!window?.empty;
     if(sameRows){
-      if(boundsChanged){
+      if(boundsChanged||zoneChanged){
         chart.setOption(presentation());
-        if(timeline.range)applyZoom(timeline.range);
+        if(linked&&timeline.range)applyZoom(timeline.range);
       }
       return;
     }
@@ -399,7 +417,7 @@ function deferredChart(host,summary,widget,theme,timeline) {
       }
       if(compact){
         const last=window?.latest;
-        const when=Number.isFinite(last)?' · Last point '+new Date(last).toISOString().slice(0,16).replace('T',' ')+' UTC':'';
+        const when=Number.isFinite(last)?' · Last point '+formatTime(last):'';
         summary.textContent=window?.empty?'No data in this window'+when:'Data available · Expand to view';
         summary.title=summary.textContent;
       }
@@ -458,7 +476,7 @@ function build(root,model,views,timeline,showOverview) {
     title.append(status);root.append(title);
     views.push({update(next){
       const last=next.measurements.at(-1);
-      status.textContent=last?(last.status||'unknown')+' · '+last.observed_at:'No measurements';
+      status.textContent=last?(last.status||'unknown')+' · '+formatTime(last.observed_at):'No measurements';
     }});
   }
   for(const sec of definition.layout){

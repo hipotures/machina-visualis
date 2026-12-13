@@ -1,4 +1,4 @@
-import {renderArchive,clearArchive,resetChartZoom} from '../renderer/renderer.js';
+import {renderArchive,clearArchive,resetChartZoom,formatTime} from '../renderer/renderer.js';
 import {confirmDialog,validateInline,toast,setFieldError} from '../vendor/the-mechanics/the-mechanics.js';
 
 const $ = id => document.getElementById(id);
@@ -8,7 +8,6 @@ const archiveCache = new Map();
 let prefetch;
 let view, refreshRequest, currentPage, experimentItems = [], sourceItems = [], selectedId = '', pendingSelection = '', sourceSignature = '', loaded = false;
 const number = new Intl.NumberFormat();
-const observationTime = new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'});
 const statuses = {running:'Running',completed:'Completed',failed:'Failed',interrupted:'Interrupted'};
 const pages = ['dashboard','experiments','sources'];
 const uiRevision = document.querySelector('meta[name="mv-ui-revision"]')?.content;
@@ -33,11 +32,10 @@ function report(error) {
 function showObservation(experiment, loading = false) {
   const state = $('dashboard-state');
   const latest = experiment?.latest;
-  const time = latest == null ? null : new Date(latest);
   const status = statuses[experiment?.status] || 'Unknown status';
-  state.textContent = loading ? 'Loading experiment…' : time
-    ? status + ' · ' + observationTime.format(time) : 'No measurements';
-  state.title = !loading && time ? status + ' · ' + time.toLocaleString() : state.textContent;
+  state.textContent = loading ? 'Loading experiment…' : latest != null
+    ? status + ' · ' + formatTime(latest,undefined,true) : 'No measurements';
+  state.title = !loading && latest != null ? status + ' · ' + formatTime(latest) : state.textContent;
 }
 function renderLive(archive) {
   renderArchive(dashboard,archive.archive,{sinceMs:archive.since,latestMs:archive.latest,sharedTime:true,showOverview:false});
@@ -83,7 +81,7 @@ function renderExperiments() {
     title.append(el('strong',e.title),el('span',e.id,'mv-experiment-id'));
     const count = el('td',number.format(e.count),'tm-num');
     const status = el('td',statuses[e.status] || '—');
-    const latest = el('td',e.latest === null ? '—' : new Date(e.latest).toLocaleString());
+    const latest = el('td',e.latest === null ? '—' : formatTime(e.latest));
     const version = el('td','v' + e.version);
     const controls = document.createElement('td');
     controls.append(action('Open dashboard',() => openExperiment(e.id)));
@@ -199,7 +197,7 @@ function sources(items) {
     const state = !enabled ? ['Disabled','disabled'] : last_error ? ['Sync error','danger'] : last_success ? ['Synced','success'] : ['Waiting','pending'];
     head.append(el('strong',name,'tm-panel__title'),el('span',state[0],'tm-badge tm-badge--' + state[1]));
     const body = el('div','','tm-panel__body');
-    const status = last_success ? 'Last sync ' + new Date(last_success).toLocaleString() : 'Waiting for first sync';
+    const status = last_success ? 'Last sync ' + formatTime(last_success) : 'Waiting for first sync';
     const detail = el('div',enabled ? last_error || status : 'Collection paused','mv-source-status');
     detail.toggleAttribute('data-error',!!(enabled && last_error));
     body.append(el('div',url,'mv-source-url'),detail);
@@ -330,6 +328,15 @@ select.onchange = () => { selectedId = select.value; resetView(); refresh(true,l
 $('range').onchange = () => { prefetch?.controller.abort(); prefetch=null; resetView(); refresh(true,loaded); };
 document.addEventListener('mv:themechange', () => {
   if (view && currentPage === 'dashboard') renderLive(view);
+});
+document.addEventListener('mv:timezonechange', () => {
+  if (view) {
+    renderLive(view);
+    showObservation(experimentItems.find(experiment => experiment.id === selectedId));
+  }
+  renderExperiments();
+  sourceSignature = '';
+  sources(sourceItems);
 });
 form.onsubmit = async event => {
   event.preventDefault();

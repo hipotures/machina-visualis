@@ -6,5 +6,11 @@ body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
 .topbar-link{color:var(--tm-text-2);font-size:var(--tm-text-sm)}
 .mv-shell-spacer{flex:1}
 .mv-nav-count{margin-left:auto;font:var(--tm-text-xs)/1 var(--tm-font-mono);color:var(--tm-text-2)}
+.mv-settings-rail{align-self:stretch;justify-content:flex-start;margin-top:auto}
+.mv-settings-top{display:none}
+@media(max-width:899px){
+  .mv-settings-rail{display:none}
+  .mv-settings-top{display:inline-flex}
+}
 @media(max-width:760px){.hide-sm{display:none}}
 @media(max-width:560px){.brand-text{display:none}}
