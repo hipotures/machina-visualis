@@ -107,7 +107,7 @@ export function tick(value, precision=6) {
   return String(Number(value.toPrecision(precision)));
 }
 
-export function chartPresentation(width,height,option,timeSpan=0,magnitudes={},timeline,zone='UTC') {
+export function chartPresentation(width,height,option,timeSpan=0,magnitudes={},timeline,zone='UTC',categoryView) {
   const narrow=width<480, gap=narrow?8:16;
   const xAxes=list(option.xAxis), yAxes=list(option.yAxis);
   const xTime=xAxes.some(a=>a.type==='time');
@@ -129,7 +129,10 @@ export function chartPresentation(width,height,option,timeSpan=0,magnitudes={},t
     const minStep=valueAxis&&magnitude&&!axis.interval&&axis.min==null&&axis.max==null
       ?10**(Math.floor(Math.log10(magnitude))-5):0;
     if(time)Object.assign(axisLabel,{formatter:value=>date.format(value),showMinLabel:false,showMaxLabel:false});
-    else if(category)Object.assign(axisLabel,{interval:axisLabel.interval??'auto',width:horizontal?width/3:width*0.36,overflow:'truncate'});
+    else if(category)Object.assign(axisLabel,{
+      interval:axisLabel.interval??(categoryView&&!horizontal?0:'auto'),
+      width:horizontal?width/3:width*(categoryView&&narrow?0.53:0.36),overflow:'truncate'
+    });
     else axisLabel.formatter=value=>tick(value,axis.interval||axis.min!=null||axis.max!=null?12:6);
     return {
       ...axis, axisLabel,
@@ -137,7 +140,7 @@ export function chartPresentation(width,height,option,timeSpan=0,magnitudes={},t
         ?{min:timeline.bounds.startValue,max:timeline.bounds.endValue}:{}),
       ...(minStep?{minInterval:Math.max(axis.minInterval||0,minStep)}:{}),
       ...(category?{}:{splitNumber:axis.splitNumber??Math.max(2,Math.min(time?8:6,count))}),
-      nameLocation:axis.nameLocation??(horizontal?'middle':'end'),
+      nameLocation:axis.nameLocation??(horizontal?'middle':categoryView&&axis.inverse?'start':'end'),
       nameGap:axis.nameGap??(horizontal?26:10),
       nameTextStyle:{...(!horizontal?{align:right?'right':'left'}:{}),...axis.nameTextStyle,fontSize:11},
     };
@@ -156,6 +159,18 @@ export function chartPresentation(width,height,option,timeSpan=0,magnitudes={},t
         moveOnMouseWheel:false,moveOnMouseMove:false,preventDefaultMouseMove:false}];
       if(!timeline)result.dataZoom.push({type:'slider',filterMode:'none',bottom:6,height:18,
         showDetail:false,brushSelect:true,showDataShadow:false});
+    }
+    if(categoryView){
+      const {count,start}=categoryView;
+      const visible=Math.min(count,Math.max(1,Math.floor((height-result.grid.top-result.grid.bottom-30)/30)));
+      const first=Math.min(start,count-visible);
+      result.grid.outerBounds={left:16,right:gap,top:0,bottom:0};
+      if(count>visible)result.grid.right+=18;
+      result.dataZoom=[{
+        id:'category-window',type:'slider',yAxisIndex:0,orient:'vertical',filterMode:'none',
+        startValue:first,endValue:Math.max(0,first+visible-1),rangeMode:['value','value'],
+        show:count>visible,zoomLock:true,right:4,width:14,showDetail:false,brushSelect:false,showDataShadow:false
+      }];
     }
   }
   return result;
@@ -252,7 +267,6 @@ function chartWidget(host,widget,model,theme,timeline) {
   live.setAttribute('aria-live','polite');
   host.after(live);
   host.tabIndex=0;
-  host.setAttribute('aria-label',widget.title+'. Use left or right arrows to inspect data.');
   seriesOption(option,theme);
   const axisTrigger=option.series.every(s=>['line','bar','boxplot','candlestick'].includes(s.type));
   const readout=items=>list(items).flatMap(p=>{
@@ -278,6 +292,15 @@ function chartWidget(host,widget,model,theme,timeline) {
   const noData=el('span','mv-chart-empty tm-meta','No data in this window');
   noData.hidden=true;
   if(linked)host.append(noData);
+  const yAxes=list(option.yAxis), categoryAxis=yAxes[0];
+  const horizontalBars=yAxes.length===1&&categoryAxis.type==='category'&&
+    categoryAxis.min==null&&categoryAxis.max==null&&option.series.every(s=>{
+      const xAxis=list(option.xAxis)[s.xAxisIndex??0];
+      return s.type==='bar'&&xAxis&&[undefined,'value','log'].includes(xAxis.type);
+    });
+  host.setAttribute('aria-label',widget.title+(horizontalBars
+    ?'. Use up or down arrows to inspect categories.'
+    :'. Use left or right arrows to inspect data.'));
   const applyZoom=range=>chart.dispatchAction({type:'dataZoom',dataZoomIndex:0,...range},{silent:true});
   if(linked)chart.on('datazoom',()=>{
     const zoom=chart.getOption().dataZoom[0];
@@ -290,9 +313,12 @@ function chartWidget(host,widget,model,theme,timeline) {
   let lastRows=[];
   let lastBounds;
   let lastZone;
+  let orderedCategories=[];
+  const categoryZoom=()=>horizontalBars?chart.getOption()?.dataZoom?.[0]:undefined;
   const presentation=()=>{
-    const result=chartPresentation(width,height,option,span,magnitudes,linked?timeline:undefined,timeZone());
-    if(result.dataZoom?.[1])Object.assign(result.dataZoom[1],{
+    const categoryView=horizontalBars?{count:orderedCategories.length,start:categoryZoom()?.startValue??0}:undefined;
+    const result=chartPresentation(width,height,option,span,magnitudes,linked?timeline:undefined,timeZone(),categoryView);
+    for(const zoom of result.dataZoom||[])if(zoom.type==='slider')Object.assign(zoom,{
       borderColor:theme.css('chart-grid'),backgroundColor:theme.css('surface-alt'),
       fillerColor:theme.colors[0]+'33',handleStyle:{color:theme.css('ink'),borderColor:theme.css('ink')}
     });
@@ -332,6 +358,14 @@ function chartWidget(host,widget,model,theme,timeline) {
       }))};
     });
     span=max>=min?max-min:0;
+    if(horizontalBars){
+      const labels=new Set();
+      for(const {i,dims,channels} of bindings){
+        const col=dims.indexOf(channels.y[0]);
+        for(const row of dataset[i].source)if(row[col]!=null)labels.add(row[col]);
+      }
+      orderedCategories=[...labels];
+    }
     magnitudes={x:[],y:[]};
     bindings.forEach(({i,dims,channels},si)=>{
       for(const key of ['x','y']){
@@ -364,10 +398,21 @@ function chartWidget(host,widget,model,theme,timeline) {
   const hide=()=>chart.dispatchAction({type:'hideTip'});
   host.addEventListener('keydown',e=>{
     if(e.key==='Escape'){hide();return;}
-    const points=data[bindings[0].i].source;
-    if(!points.length||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    const points=data[bindings[0].i]?.source;
+    const directions=horizontalBars?['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']:['ArrowLeft','ArrowRight'];
+    if(!points?.length||![...directions,'Home','End'].includes(e.key))return;
     e.preventDefault();
-    cursor=e.key==='Home'?0:e.key==='End'?points.length-1:Math.max(0,Math.min(points.length-1,cursor+(e.key==='ArrowRight'?1:-1)));
+    cursor=e.key==='Home'?0:e.key==='End'?points.length-1:Math.max(0,Math.min(points.length-1,cursor+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)));
+    const zoom=categoryZoom();
+    if(zoom?.show){
+      const {dims,channels}=bindings[0];
+      const index=orderedCategories.indexOf(points[cursor][dims.indexOf(channels.y[0])]);
+      const size=zoom.endValue-zoom.startValue;
+      if(index<zoom.startValue||index>zoom.endValue){
+        const first=index<zoom.startValue?index:index-size;
+        if(first>=0)applyZoom({startValue:first,endValue:first+size});
+      }
+    }
     live.textContent=readout({seriesIndex:0,value:points[cursor]});
     chart.dispatchAction({type:'showTip',seriesIndex:0,dataIndex:cursor});
   });

@@ -16,6 +16,10 @@ The renderer applies chart colors and typography from the installed CSS
 tokens, uses SVG and confines rich-text tooltips. Focus a chart and use
 arrow keys or Home and End to inspect its first series. Expand opens a larger
 view. Time charts support a draggable slider and desktop Ctrl-wheel zoom.
+Long horizontal bar charts with one automatic category axis reserve space
+for every visible label. The vertical slider moves through categories in
+dataset order, and the expanded view fits more rows. Up and Down inspect
+category rows and bring the selected row into view.
 Tables show the latest 200 rows with a truncation notice. Numeric formatting
 never changes archived values. Last-value KPIs preserve missing values, while
 min, max and sum ignore nulls. Empty reductions display a dash.
