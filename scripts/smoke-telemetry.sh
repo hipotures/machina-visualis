@@ -35,7 +35,7 @@ start_server(){
   server_pid=$!
   wait_for server_health
 }
-MV_SOURCE_TOKEN="$source_token" MV_SPOOL="$work/spool" MV_SOURCE_BIND=127.0.0.1:18790 target/release/mv-source >"$work/source.log" 2>&1 &
+MV_HOST_MONITOR_SECONDS=0 MV_SOURCE_TOKEN="$source_token" MV_SPOOL="$work/spool" MV_SOURCE_BIND=127.0.0.1:18790 target/release/mv-source >"$work/source.log" 2>&1 &
 source_pid=$!
 wait_for source_health
 [[ "$(curl -s -o /dev/null -w '%{http_code}' "$source_url/api/v1/experiments")" == 401 ]]

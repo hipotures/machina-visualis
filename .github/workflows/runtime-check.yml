@@ -20,6 +20,13 @@ on:
       - 'scripts/smoke-telemetry.sh'
       - 'scripts/check-renderer.mjs'
       - '.github/workflows/runtime-check.yml'
+  pull_request:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'scripts/**'
+      - '.github/workflows/runtime-check.yml'
   workflow_dispatch:
 permissions:
   contents: read
