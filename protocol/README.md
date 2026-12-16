@@ -124,6 +124,14 @@ Only exact requested IDs in that experiment's pending directory may be deleted.
 A partial failure must not report failed deletions as successful. Return errors
 and retry; unknown IDs are harmless because producers never reuse them.
 
+The source may include optional `resources` on a measurement it serves. This
+contains `sampled_at` (UTC, no later than `observed_at`), host CPU and RAM
+percentages, one-minute load average, used RAM in GiB, and a map of observed
+NVIDIA devices with utilization percent and used VRAM in MiB. Missing readings
+are null or omitted as allowed by the schema. Producers do not need to
+declare resource datasets or widgets. The bundled source takes these readings
+from bounded in-memory history and never rewrites the producer's file.
+
 ## Collector transaction
 
 Poll registered source URLs independently. Discover definitions first; validate
@@ -132,9 +140,11 @@ Recheck every version even for a known source. If a version conflicts or is
 unavailable, retain its measurements while importing other verified versions.
 Validate each measurement independently. Never acknowledge a rejected item.
 Commit definitions and measurements to SQLite with UNIQUE(experiment_id,
-measurement_id). Retried identical payloads are successful; a reused ID with
-different content is an error, never ACK it. Only after durable SQLite commit
-(WAL + synchronous=FULL on local storage) send ACK for committed IDs. If ACK
+measurement_id). Retried identical producer payloads are successful. A reused
+ID with different producer content is an error that prevents ACK. Source
+resource readings are retained from the first successful commit.
+Send ACK for committed IDs only after durable SQLite commit
+(WAL + synchronous=FULL on local storage). If ACK
 is lost, repeat it after deduplication. No source-side deletion before commit.
 This is at-least-once delivery with idempotent storage, not exactly-once
 transport. Invalid data is retained at the source, surfaced as an error.

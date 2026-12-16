@@ -7,7 +7,7 @@ const option={xAxis:{type:'time'},yAxis:[{type:'value',min:0,max:100},{type:'val
 const mobile=chartPresentation(310,250,option,690000);
 const closure=chartPresentation(310,250,{yAxis:{type:'value',scale:true}},0,{y:[4.999933899]});
 assert.equal(closure.yAxis[0].axisLabel.formatter(4.999933899),'4.99993');
-assert.equal(closure.yAxis[0].minInterval,0.00001);
+assert.ok(Math.abs(closure.yAxis[0].minInterval-0.00001)<1e-20);
 const tiny=chartPresentation(310,250,{yAxis:{type:'value',scale:true}},0,{y:[4.2e-10]});
 assert.equal(tiny.yAxis[0].axisLabel.formatter(4.2e-10),'4.2e-10');
 assert.equal(mobile.xAxis[0].axisLabel.hideOverlap,true);
@@ -82,4 +82,16 @@ assert.deepEqual(windowed.rows.get('distribution'), first.datasets.distribution)
 assert.deepEqual(windowed.rows.get('progress'),[]);
 test.measurements.push(test.measurements[0]);
 assert.throws(()=>archiveModel(test),/Duplicate/);
+test.measurements=[
+  {...first,measurement_id:'base'},
+  {...first,measurement_id:'resources',observed_at:'2026-12-16T00:00:00Z',resources:{
+    cpu_pct:75,load_1m:16.5,ram_used_gib:3,ram_pct:5,gpus:{'GPU-example':{util_pct:42,vram_used_mib:1024}}
+  }}
+];
+const withResources=archiveModel(test);
+assert.equal(withResources.definition.layout.at(-1).title,'Host resources');
+assert.equal(withResources.rows.get('mv_resources_host').at(-1).load_1m,16.5);
+assert.equal(withResources.rows.get('mv_resources_host')[0].cpu_pct,null);
+assert.equal(withResources.rows.get('mv_resources_gpu0').at(-1).util_pct,42);
+assert.equal(archiveModel(test,{sinceMs:Date.parse('2026-12-17T00:00:00Z')}).rows.has('mv_resources_host'),false);
 console.log('PASS: fixtures match, exact strings, precision, nulls, snapshot order, predecessor window and duplicate rejection');

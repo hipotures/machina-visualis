@@ -181,7 +181,16 @@ async fn save_batch(
             .bind(mid)
             .fetch_one(&mut *tx)
             .await?;
-            if serde_json::from_str::<Value>(&raw)? != *v {
+            let mut stored: Value = serde_json::from_str(&raw)?;
+            let mut retry = v.clone();
+            // A retry can outlive the source's in-memory sensor history.
+            // Preserve the first committed enrichment and compare producer data.
+            for measurement in [&mut stored, &mut retry] {
+                if let Some(object) = measurement.as_object_mut() {
+                    object.remove("resources");
+                }
+            }
+            if stored != retry {
                 eprintln!(
                     "source {} retained {exp}/{mid}: measurement ID conflict",
                     s.id

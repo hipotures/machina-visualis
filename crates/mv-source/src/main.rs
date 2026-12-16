@@ -1,4 +1,4 @@
-//! Immutable-file spool transport with independent local host monitoring.
+//! Immutable-file spool transport with local experiment resource readings.
 mod host_monitor;
 use anyhow::{Result, ensure};
 use axum::{
@@ -17,6 +17,7 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     sync::Arc,
+    time::Duration,
 };
 #[derive(Parser)]
 struct Settings {
@@ -29,14 +30,13 @@ struct Settings {
     /// Host sampling interval; zero disables host monitoring.
     #[arg(long, env = "MV_HOST_MONITOR_SECONDS", default_value_t = 30)]
     host_monitor_seconds: u64,
-    /// Optional display name for this monitored host.
-    #[arg(long, env = "MV_HOST_MONITOR_NAME")]
-    host_monitor_name: Option<String>,
 }
 #[derive(Clone)]
 struct App {
     root: PathBuf,
     token: Arc<str>,
+    resources: host_monitor::History,
+    resource_period: Duration,
 }
 struct Error(StatusCode, String);
 impl IntoResponse for Error {
@@ -206,7 +206,7 @@ struct BatchQuery {
     after: Option<String>,
 }
 
-fn page(dir: &Path, exp: &str, limit: usize, after: Option<&str>) -> Result<Value> {
+fn page(a: &App, dir: &Path, exp: &str, limit: usize, after: Option<&str>) -> Result<Value> {
     use std::collections::BTreeSet;
     if !dir.try_exists()? {
         return Ok(json!({"measurements":[],"rejected":0}));
@@ -244,6 +244,7 @@ fn page(dir: &Path, exp: &str, limit: usize, after: Option<&str>) -> Result<Valu
     let mut size = 256;
     let mut last = None;
     let mut more = false;
+    let resources = a.resources.read().expect("resource history lock").clone();
     for (index, name) in names.into_iter().enumerate() {
         if index >= limit {
             more = true;
@@ -258,7 +259,8 @@ fn page(dir: &Path, exp: &str, limit: usize, after: Option<&str>) -> Result<Valu
             Ok(x)
         });
         match item {
-            Ok(x) => {
+            Ok(mut x) => {
+                host_monitor::attach(&resources, a.resource_period, &mut x);
                 size += serde_json::to_vec(&x)?.len() + 1;
                 if size > MAX_BATCH_BYTES.min(2 * 1024 * 1024) {
                     more = true;
@@ -291,6 +293,7 @@ async fn measurements(
     }
     blocking(move || {
         page(
+            &a,
             &experiment(&a, &id)?.join("pending"),
             &id,
             limit,
@@ -376,8 +379,11 @@ async fn main() -> Result<()> {
     let state = App {
         root: settings.spool.canonicalize()?,
         token: Arc::from(settings.token),
+        resources: Default::default(),
+        resource_period: Duration::from_secs(settings.host_monitor_seconds.max(5)),
     };
-    let monitor_root = state.root.clone();
+    let resources = state.resources.clone();
+    let resource_period = state.resource_period;
     let app = Router::new()
         .route("/health", get(health))
         .route("/api/v1/experiments", get(inventory))
@@ -391,9 +397,7 @@ async fn main() -> Result<()> {
     let listener = tokio::net::TcpListener::bind(settings.bind).await?;
     eprintln!("mv-source listening on {}", listener.local_addr()?);
     if settings.host_monitor_seconds != 0 {
-        let seconds = settings.host_monitor_seconds.max(5);
-        let name = settings.host_monitor_name;
-        std::thread::spawn(move || host_monitor::run(monitor_root, name, seconds));
+        std::thread::spawn(move || host_monitor::run(resources, resource_period));
     }
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown())

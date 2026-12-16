@@ -421,6 +421,43 @@ pub fn compatible(a: &Value, b: &Value) -> Result<()> {
     }
     Ok(())
 }
+fn validate_resources(v: &Value, observed_ms: i64) -> Result<()> {
+    let fields = ["cpu_pct", "load_1m", "ram_used_gib", "ram_pct"];
+    object(v, &["sampled_at", "gpus"], &fields)?;
+    ensure!(
+        time_ms(&v["sampled_at"])? <= observed_ms,
+        "resource reading is newer than observation"
+    );
+    let metric = |value: &Value, max: f64| -> Result<()> {
+        ensure!(
+            value.is_null() || value.as_f64().is_some_and(|n| (0.0..=max).contains(&n)),
+            "resource metric out of range"
+        );
+        Ok(())
+    };
+    for field in fields {
+        metric(
+            &v[field],
+            if field.ends_with("_pct") {
+                100.0
+            } else {
+                f64::MAX
+            },
+        )?;
+    }
+    let gpus = v["gpus"].as_object().context("expected GPU map")?;
+    ensure!(gpus.len() <= 64, "too many GPUs");
+    for (gpu, values) in gpus {
+        ensure!(
+            valid_id(gpu) && gpu.starts_with("GPU-"),
+            "invalid GPU identity"
+        );
+        object(values, &["util_pct", "vram_used_mib"], &[])?;
+        metric(&values["util_pct"], 100.0)?;
+        metric(&values["vram_used_mib"], f64::MAX)?;
+    }
+    Ok(())
+}
 pub fn validate_measurement(v: &Value, definition: &Value) -> Result<()> {
     object(
         v,
@@ -432,7 +469,7 @@ pub fn validate_measurement(v: &Value, definition: &Value) -> Result<()> {
             "observed_at",
             "datasets",
         ],
-        &["status"],
+        &["status", "resources"],
     )?;
     ensure!(
         v["protocol_version"].as_u64() == Some(VERSION),
@@ -445,7 +482,10 @@ pub fn validate_measurement(v: &Value, definition: &Value) -> Result<()> {
             && version(&v["definition_version"])? == version(&definition["version"])?,
         "definition mismatch"
     );
-    time_ms(&v["observed_at"])?;
+    let observed_ms = time_ms(&v["observed_at"])?;
+    if let Some(resources) = v.get("resources") {
+        validate_resources(resources, observed_ms)?;
+    }
     if let Some(s) = v.get("status") {
         one_of(s, &["running", "completed", "failed", "interrupted"])?;
     }

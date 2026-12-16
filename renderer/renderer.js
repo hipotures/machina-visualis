@@ -58,6 +58,47 @@ function canonical(v){return JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!A
 function uniqueMap(items,key) {
   const map=new Map();for(const x of items){if(map.has(x[key]))throw Error('Duplicate '+key);map.set(x[key],x);}return map;
 }
+function withResources(definition,datasets,rows,measurements,sinceMs) {
+  const visible=measurements.filter(m=>sinceMs===null||Date.parse(m.observed_at)>=sinceMs);
+  const readings=visible.filter(m=>m.resources);
+  if(!readings.length)return definition;
+  const widgets=[...definition.widgets];
+  const widgetIds=new Set(widgets.map(widget=>widget.id));
+  const panels=[];
+  const nextId=(ids,base)=>{
+    let id=base;
+    for(let n=1;ids.has(id);n++)id=base+'_'+n;
+    return id;
+  };
+  const addPanel=(key,title,fields,select)=>{
+    const dataset=nextId(datasets,'mv_resources_'+key);
+    datasets.set(dataset,{id:dataset,mode:'append',dimensions:[{id:'time',type:'time'},
+      ...fields.map(([id,label,unit])=>({id,label,unit,type:'number',nullable:true,precision:2}))]});
+    rows.set(dataset,visible.map(m=>{
+      const sample=select(m);
+      return {time:m.observed_at,...Object.fromEntries(fields.map(([id])=>[id,sample?.[id]??null]))};
+    }));
+    const chartIds=fields.map(([field,label,unit])=>{
+      const id=nextId(widgetIds,'mv_resources_'+key+'_'+field);
+      widgetIds.add(id);
+      widgets.push({id,title:label,kind:'chart',datasets:[dataset],option:{
+        xAxis:{type:'time'},yAxis:{type:'value',name:unit,min:0,...(unit==='%'&&{max:100})},
+        series:[{type:'line',name:label,symbolSize:4,connectNulls:false,encode:{x:'time',y:field}}]
+      }});
+      return id;
+    });
+    panels.push({title,columns:2,widgets:chartIds});
+  };
+  addPanel('host','Host',[
+    ['cpu_pct','CPU utilization','%'],['load_1m','Load average (1 min)',''],
+    ['ram_used_gib','RAM used','GiB'],['ram_pct','RAM utilization','%']
+  ],m=>m.resources);
+  const gpus=[...new Set(readings.flatMap(m=>Object.keys(m.resources.gpus||{})))].sort();
+  gpus.forEach((gpu,index)=>addPanel('gpu'+index,gpu,[
+    ['util_pct','GPU utilization','%'],['vram_used_mib','VRAM used','MiB']
+  ],m=>m.resources?.gpus?.[gpu]));
+  return {...definition,widgets,layout:[...definition.layout,{title:'Host resources',panels}]};
+}
 export function archiveModel(archive,{sinceMs=null}={}) {
   if(archive.protocol_version!==1)throw Error('Unsupported protocol version');
   const definitions=uniqueMap(archive.definitions,'version');
@@ -85,7 +126,7 @@ export function archiveModel(archive,{sinceMs=null}={}) {
       if(current.mode==='snapshot')rows.set(id,[...values]);else if(sinceMs===null||Date.parse(m.observed_at)>=sinceMs)values.forEach(row=>rows.get(id).push(row));
     }
   }
-  return {definition,datasets,rows,measurements};
+  return {definition:withResources(definition,datasets,rows,measurements,sinceMs),datasets,rows,measurements};
 }
 
 // Precision affects presentation only. Exact strings never pass through Number.

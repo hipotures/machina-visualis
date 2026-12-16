@@ -21,46 +21,42 @@ Run `cargo build --locked --release --workspace`, followed by
 from the repository root. Both tests use isolated temporary storage.
 
 
-## Continuous host monitoring
+## Experiment resource telemetry
 
-On Linux, the source automatically publishes a host dashboard every 30 seconds,
-even without scientific experiments or a connected central server. Set
-`MV_HOST_MONITOR_SECONDS=0` to disable it, or set a different interval (minimum
-5 seconds). Optionally set `MV_HOST_MONITOR_NAME` to override the hostname
-shown in the dashboard. Restart only the source service after updating its
-binary or environment. Existing experiment producers are independent.
+On Linux, mv-source reads host CPU, load average, RAM, and available NVIDIA
+utilization and VRAM every 30 seconds. Set `MV_HOST_MONITOR_SECONDS=0` to
+disable readings or set a different period (minimum five seconds). Linux CPU
+utilization is the interval average from /proc/stat and starts with the second
+reading. Load is the one-minute average from /proc/loadavg. Used RAM is MemTotal
+minus MemAvailable. NVIDIA readings require `timeout` and `nvidia-smi`; they
+use device IDs to keep series associated with the same GPU. The readings
+describe the whole host and concurrent experiments can share the same reading.
 
-Host CPU is the interval average from /proc/stat (idle and iowait excluded
-from busy time; guest time not counted twice). RAM used is MemTotal minus
-MemAvailable. The first CPU sample and invalid/reset counters are null.
-On NVIDIA hosts, the source uses bounded nvidia-smi queries (requires
-coreutils timeout and nvidia-smi on the service PATH). It records GPU utilization,
-VRAM used, GPU temperature, board power and limit, graphics and memory clocks,
-fan speed, current PCIe generation and width, and optional PCIe RX/TX in the
-driver-reported MB/s from dmon. Unsupported readings are null. No GPU tools
-are invoked on a host without the NVIDIA device/driver indicators. GPU probes
-are snapshots, not averages over the entire interval. This is host-wide,
-not per-process or per-campaign attribution. Other GPU vendors are not supported.
+When serving a producer measurement, the source includes the newest retained
+reading at or before its observed time, if it is at most one sampling period
+old. The producer's file and definition are immutable. Old backlogs or reports
+outside retained sensor history may have no readings. Source restarts reset
+sensor history. The SQLite measurement stores source readings and experiment
+datasets in a single payload. The live dashboard plots both on the experiment
+timeline. Previously collected host archives remain available. No new standalone
+host measurements or hardware inventory snapshots are generated.
 
-One host experiment uses a persistent identity in
-`.mv-host-monitor-state.json` in the existing spool. Keep this file and the
-experiment definitions across service upgrades and restarts; do not copy it to
-another host. A GPU UUID is resolved locally into a stable compact slot
-(`g0`, `g1`, etc.). Full device names, UUIDs, CPU model and capacities are
-published only in hardware snapshots on startup/change; the regular append
-samples contain only timestamps and numerical fields. GPU additions create a
-compatible immutable definition version; old slots are never reassigned.
-Unavailable or removed devices produce null gaps. The source publishes and
-validates complete immutable files via a no-replace hard link, file sync and
-directory sync. It does not contact the collector or delete pending samples
-outside the existing ACK route. Use a private local spool supporting hard links
-and one source process per spool. The central server needs no change and
-discovers the host experiment through its existing inventory API. Monitor
-spool free space during prolonged collector outages; history is not
-automatically deleted. A source restart leaves the host experiment running;
-an offline source is not proof of completion.
+Upgrade the central server before switching sources to an enrichment-capable
+binary. Older central versions reject the optional resources field.
 
-GPU sensing and file publication run on a dedicated thread, not an HTTP worker.
-Errors are logged, and missed intervals are not replayed. GPU query overhead
-and driver-specific field availability must be checked on the actual hosts;
-the tests use fixtures for NVIDIA values.
+### On-demand process-count test
+
+Run this as the spool owner on the source host after building the release
+workspace and updating the server and source:
+
+```sh
+MV_SPOOL=/path/to/source/spool scripts/test-experiment-telemetry.sh
+```
+
+The script publishes three observations 30 seconds apart under a fresh
+`test-sleeping-processes-…` ID with the dashboard title
+`[TEST] Sleeping processes`. An optional positional argument changes the sample
+count. The script counts process rows in state `S` (interruptible sleep), as
+shown in the state column of `top`. It needs Linux procps, jq, coreutils and
+the `mv-protocol` validator. Set `MV_VALIDATOR` to override the release binary
+path. The source and collector import it through their normal protocol.

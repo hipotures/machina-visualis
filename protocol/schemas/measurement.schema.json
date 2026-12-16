@@ -61,6 +61,74 @@
           }
         }
       }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sampled_at",
+        "gpus"
+      ],
+      "properties": {
+        "sampled_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "cpu_pct": {
+          "$ref": "#/$defs/percent"
+        },
+        "load_1m": {
+          "$ref": "#/$defs/nonnegative"
+        },
+        "ram_pct": {
+          "$ref": "#/$defs/percent"
+        },
+        "ram_used_gib": {
+          "$ref": "#/$defs/nonnegative"
+        },
+        "gpus": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "pattern": "^GPU-[A-Za-z0-9_-]*$",
+            "maxLength": 80
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "util_pct",
+              "vram_used_mib"
+            ],
+            "properties": {
+              "util_pct": {
+                "$ref": "#/$defs/percent"
+              },
+              "vram_used_mib": {
+                "$ref": "#/$defs/nonnegative"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "percent": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "nonnegative": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
     }
   }
 }

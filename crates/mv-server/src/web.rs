@@ -275,6 +275,9 @@ async fn archive(
     let compact = q.latest_snapshots.unwrap_or(false);
     let mut baseline = std::collections::BTreeSet::new();
     let mut append_paths = Vec::new();
+    if compact {
+        append_paths.push("$.resources".to_owned());
+    }
     if compact || q.since_ms.is_some() {
         let d: Value = serde_json::from_str(&latest)?;
         for ds in d["datasets"].as_array().into_iter().flatten() {
