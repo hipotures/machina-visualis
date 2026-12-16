@@ -35,7 +35,7 @@ publish() {
   mv "$1/pending/$2.tmp" "$1/pending/$2.json"
 }
 start_source() {
-  MV_SPOOL="$tmp/$1" MV_SOURCE_TOKEN="$token" MV_SOURCE_BIND="${2:-127.0.0.1:0}" \
+  MV_HOST_MONITOR_SECONDS=0 MV_SPOOL="$tmp/$1" MV_SOURCE_TOKEN="$token" MV_SOURCE_BIND="${2:-127.0.0.1:0}" \
     "$bin"/mv-source > "$tmp/$1.log" 2>&1 &
   printf -v "$1" '%d' "$!"
 }

@@ -1,4 +1,5 @@
-//! Immutable-file spool transport. No database or visualization dependencies.
+//! Immutable-file spool transport with independent local host monitoring.
+mod host_monitor;
 use anyhow::{Result, ensure};
 use axum::{
     Json, Router,
@@ -25,6 +26,12 @@ struct Settings {
     bind: std::net::SocketAddr,
     #[arg(long, env = "MV_SOURCE_TOKEN", hide_env_values = true)]
     token: String,
+    /// Host sampling interval; zero disables host monitoring.
+    #[arg(long, env = "MV_HOST_MONITOR_SECONDS", default_value_t = 30)]
+    host_monitor_seconds: u64,
+    /// Optional display name for this monitored host.
+    #[arg(long, env = "MV_HOST_MONITOR_NAME")]
+    host_monitor_name: Option<String>,
 }
 #[derive(Clone)]
 struct App {
@@ -370,6 +377,7 @@ async fn main() -> Result<()> {
         root: settings.spool.canonicalize()?,
         token: Arc::from(settings.token),
     };
+    let monitor_root = state.root.clone();
     let app = Router::new()
         .route("/health", get(health))
         .route("/api/v1/experiments", get(inventory))
@@ -382,6 +390,11 @@ async fn main() -> Result<()> {
         .with_state(state);
     let listener = tokio::net::TcpListener::bind(settings.bind).await?;
     eprintln!("mv-source listening on {}", listener.local_addr()?);
+    if settings.host_monitor_seconds != 0 {
+        let seconds = settings.host_monitor_seconds.max(5);
+        let name = settings.host_monitor_name;
+        std::thread::spawn(move || host_monitor::run(monitor_root, name, seconds));
+    }
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown())
         .await?;
