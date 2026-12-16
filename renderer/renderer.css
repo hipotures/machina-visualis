@@ -32,8 +32,9 @@ body.tm-root {margin:0}
 .mv-chart:focus-visible {outline-offset:calc(-1 * var(--tm-bw-1))}
 .mv-dialog {width:95vw;max-width:95vw;padding:0}
 .mv-dialog .mv-chart {height:75dvh}
-.mv-table-wrap {overflow:auto;max-height:22rem}
-.mv-table-wrap th {white-space:normal !important;width:1%;max-width:14ch;overflow-wrap:break-word;vertical-align:bottom;line-height:1.2}
+.mv-section > *, .mv-grid > *, .mv-table-details {min-width:0;max-width:100%}
+.mv-table-wrap {display:block;width:100%;max-width:100%;overflow:auto;max-height:22rem}
+.mv-table-wrap th {white-space:normal !important;width:1%;max-width:12ch;overflow-wrap:break-word;vertical-align:bottom;line-height:1.2}
 .mv-table-wrap td {white-space:nowrap}
 @media (max-width:75rem){
   .mv-grid:not(.mv-tiles):is([data-columns="3"],[data-columns="4"]) {--columns:2}
