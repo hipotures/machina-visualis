@@ -10,7 +10,7 @@ if [[ $# -gt 1 || ! "$samples" =~ ^[1-9][0-9]{0,2}$ || ! -d "$MV_SPOOL" ]]; then
 fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 validator=${MV_VALIDATOR:-"$root/target/release/mv-protocol"}
-experiment="test-sleeping-processes-$(cat /proc/sys/kernel/random/uuid)"
+experiment="test-process-states-$(cat /proc/sys/kernel/random/uuid)"
 run="$MV_SPOOL/$experiment"
 mkdir "$run" "$run/definitions" "$run/pending"
 sync "$run" "$MV_SPOOL"
@@ -29,18 +29,20 @@ publish() {
 }
 definition="$run/definitions/00000001.json"
 tmp=$(mktemp "$run/definitions/.definition.XXXXXXXX")
-jq -n --arg id "$experiment" '{
+labels='{"R":"R — Running","S":"S — Sleeping","D":"D — Uninterruptible sleep","Z":"Z — Zombie","T":"T — Stopped or traced","I":"I — Idle","other":"Other"}'
+jq -n --arg id "$experiment" --argjson labels "$labels" '{
   protocol_version:1, experiment_id:$id, version:1,
-  title:"[TEST] Sleeping processes",
-  description:"On-demand telemetry check. Counts Linux processes whose state is S (interruptible sleep), sampled every 30 seconds.",
+  title:"[TEST] Process states",
+  description:"On-demand count of Linux processes by the state shown in top, sampled every 30 seconds.",
   datasets:[{id:"processes",mode:"append",dimensions:[
     {id:"time",type:"time",domain:"temporal"},
-    {id:"sleeping",label:"Processes in state S",type:"integer",domain:"discrete",min:0}
+    ($labels | to_entries[] | {id:.key,label:.value,type:"integer",domain:"discrete",min:0})
   ]}],
-  widgets:[{id:"sleeping",title:"Processes in state S",kind:"chart",datasets:["processes"],
-    option:{xAxis:{type:"time"},yAxis:{type:"value",min:0,minInterval:1},
-      series:[{type:"line",name:"Processes in state S",encode:{x:"time",y:"sleeping"}}]}}],
-  layout:[{title:"Process count",panels:[{title:"Process count",columns:1,widgets:["sleeping"]}]}]
+  widgets:[{id:"states",title:"Processes by state",kind:"chart",datasets:["processes"],
+    option:{xAxis:{type:"time"},yAxis:{type:"value",min:0,minInterval:1,name:"Processes"},
+      series:[$labels | to_entries[] | {type:"line",name:.value,encode:{x:"time",y:.key}}]}
+  }],
+  layout:[{title:"Linux processes",panels:[{title:"30-second observations",columns:1,widgets:["states"]}]}]
 }' > "$tmp"
 "$validator" "$tmp" >/dev/null
 publish "$definition"
@@ -48,20 +50,26 @@ printf 'Publishing %s to %s\n' "$experiment" "$run"
 
 started=$SECONDS
 for ((step=1; step<=samples; step++)); do
-  count=$(LC_ALL=C ps -e -o s= | awk '$1 == "S" { count++ } END { print count+0 }')
+  # Capture the sampler PID before exec so ps does not count itself as running.
+  processes=$(printf '%s\n' "$BASHPID"; LC_ALL=C exec ps -e -o pid=,s=)
+  states=$(awk 'NR == 1 { sampler = $1; next } $1 != sampler && NF == 2 { print $2 }' <<<"$processes" |
+    jq -Rcn --argjson labels "$labels" '
+      reduce (inputs | if .=="t" then "T" else . end) as $state
+        ($labels | map_values(0); .[if $labels|has($state) then $state else "other" end] += 1)
+    ')
   time=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
   id=$(cat /proc/sys/kernel/random/uuid)
   status=running
   if ((step == samples)); then status=completed; fi
   tmp=$(mktemp "$run/pending/.sample.XXXXXXXX")
   jq -n --arg exp "$experiment" --arg id "$id" --arg time "$time" \
-    --arg status "$status" --argjson count "$count" '{
+    --arg status "$status" --argjson states "$states" '{
       protocol_version:1, experiment_id:$exp, measurement_id:$id, definition_version:1,
-      observed_at:$time,status:$status,datasets:{processes:[{time:$time,sleeping:$count}]}
+      observed_at:$time,status:$status,datasets:{processes:[{time:$time} + $states]}
     }' > "$tmp"
   "$validator" "$definition" "$tmp" >/dev/null
   publish "$run/pending/$id.json"
-  printf '%s  %s processes in state S\n' "$time" "$count"
+  printf '%s  %s\n' "$time" "$(jq -r 'to_entries | map("\(.key)=\(.value)") | join(" ")' <<<"$states")"
   if ((step < samples)); then
     remaining=$((started + 30 * step - SECONDS))
     if ((remaining > 0)); then sleep "$remaining"; fi

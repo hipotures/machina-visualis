@@ -54,9 +54,11 @@ MV_SPOOL=/path/to/source/spool scripts/test-experiment-telemetry.sh
 ```
 
 The script publishes three observations 30 seconds apart under a fresh
-`test-sleeping-processes-…` ID with the dashboard title
-`[TEST] Sleeping processes`. An optional positional argument changes the sample
-count. The script counts process rows in state `S` (interruptible sleep), as
-shown in the state column of `top`. It needs Linux procps, jq, coreutils and
+`test-process-states-…` ID with the dashboard title
+`[TEST] Process states`. An optional positional argument changes the sample
+count. It counts processes by the state column of `top`. One chart shows a
+series for each of `R`, `S`, `D`, `Z`, `T`, and `I`, with other codes
+counted in an additional series. Traced processes (`t`) count toward `T`.
+It needs Linux procps, jq, coreutils and
 the `mv-protocol` validator. Set `MV_VALIDATOR` to override the release binary
 path. The source and collector import it through their normal protocol.
