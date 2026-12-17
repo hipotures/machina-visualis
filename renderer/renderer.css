@@ -34,8 +34,13 @@ body.tm-root {margin:0}
 .mv-dialog .mv-chart {height:75dvh}
 .mv-section > *, .mv-grid > *, .mv-table-details {min-width:0;max-width:100%}
 .mv-table-wrap {display:block;width:100%;max-width:100%;overflow:auto;max-height:22rem}
-.mv-table-wrap th {white-space:normal !important;width:1%;max-width:12ch;overflow-wrap:break-word;vertical-align:bottom;line-height:1.2}
-.mv-table-wrap td {white-space:nowrap}
+/* Size data columns to their contents, not to the full panel width. Wide
+   datasets scroll inside the panel; header and body share the same table grid. */
+.mv-table-wrap .mv-data-table {width:max-content;table-layout:auto}
+.mv-table-wrap .mv-data-table th {white-space:normal;max-width:20ch;overflow-wrap:anywhere;vertical-align:bottom;line-height:1.2}
+.mv-table-wrap .mv-data-table td {white-space:nowrap}
+.mv-table-wrap .mv-data-table .mv-col-num {text-align:right}
+.mv-table-wrap .tm-meta {padding:var(--tm-space-1) var(--tm-cell-pad-x)}
 @media (max-width:75rem){
   .mv-grid:not(.mv-tiles):is([data-columns="3"],[data-columns="4"]) {--columns:2}
   .mv-grid:not(.mv-tiles)[data-columns] > :last-child:nth-child(n) {grid-column:auto}

@@ -530,10 +530,35 @@ function kpi(item,w,cols) {
     if(d.unit&&value!=null)number.append(el('span','tm-kpi__unit',' '+d.unit));
   }};
 }
+// A table preference belongs to the logical widget, not a particular run.
+// Use the title and dataset IDs as well as the widget ID to separate unrelated tables.
+const tablePreferences=new Map();
+const tablePreferenceKey=w=>'mv-table-open-v1:'+JSON.stringify([w.id,w.title,w.datasets]);
+function tableOpen(key){
+  try{
+    const saved=localStorage.getItem(key);
+    if(saved==='true'||saved==='false')return saved==='true';
+  }catch{}
+  return tablePreferences.get(key)??false;
+}
+function rememberTableOpen(key,open){
+  tablePreferences.set(key,open);
+  try{localStorage.setItem(key,String(open));}catch{}
+}
+const numericColumn=d=>d.type==='number'||d.type==='integer';
 function table(item,w,cols) {
+  const key=tablePreferenceKey(w);
+  item.open=tableOpen(key);
+  let savedOpen=item.open;
+  const saveOpen=()=>{
+    if(item.open!==savedOpen){savedOpen=item.open;rememberTableOpen(key,savedOpen);}
+  };
   const wrap=el('div','tm-table-wrap tm-table-wrap--flush mv-table-wrap');
-  const table=el('table','tm-table'),head=table.createTHead().insertRow(),body=table.createTBody();
-  for(const d of cols)head.append(el('th','',(d.label||d.id)+(d.unit?' ('+d.unit+')':'')));
+  const table=el('table','tm-table mv-data-table'),head=table.createTHead().insertRow(),body=table.createTBody();
+  for(const d of cols){
+    const th=el('th',numericColumn(d)?'mv-col-num':'',(d.label||d.id.replace(/_/g,' '))+(d.unit?' ('+d.unit+')':''));
+    th.setAttribute('scope','col');head.append(th);
+  }
   const note=el('div','tm-meta');
   wrap.append(table);item.append(wrap,note);
   const render=model=>{
@@ -542,14 +567,20 @@ function table(item,w,cols) {
     const fragment=document.createDocumentFragment();
     for(const row of rows.slice(-200)){
       const tr=el('tr');
-      for(const d of cols)tr.append(el('td',['number','integer'].includes(d.type)?'tm-num':'',display(row[d.id],d)));
+      for(const d of cols)tr.append(el('td',numericColumn(d)?'tm-num mv-col-num':'',display(row[d.id],d)));
       fragment.append(tr);
     }
     body.replaceChildren(fragment);
   };
   let model;
-  item.addEventListener('toggle',()=>{if(item.open&&model)render(model);});
-  return {update(next){model=next;if(item.open)render(next);}};
+  const onToggle=()=>{saveOpen();if(item.open&&model)render(model);};
+  item.addEventListener('toggle',onToggle);
+  return {
+    update(next){model=next;if(item.open)render(next);},
+    // Capture the synchronous open property even if a dashboard switch occurs
+    // before the browser delivers its asynchronous toggle event.
+    dispose(){saveOpen();item.removeEventListener('toggle',onToggle);}
+  };
 }
 
 function build(root,model,views,timeline,showOverview) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 // Load the browser ES module without requiring a Node package or build step.
 const source=await readFile(new URL('../renderer/renderer.js',import.meta.url),'utf8');
-const {chartPresentation,archiveModel,display,formatTime}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {chartPresentation,archiveModel,display,formatTime,renderTable}=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {table as renderTable};\n').toString('base64'));
 const option={xAxis:{type:'time'},yAxis:[{type:'value',min:0,max:100},{type:'value',position:'right',minInterval:1}],series:[{type:'line',step:'end'}]};
 const mobile=chartPresentation(310,250,option,690000);
 const closure=chartPresentation(310,250,{yAxis:{type:'value',scale:true}},0,{y:[4.999933899]});
@@ -95,3 +95,64 @@ assert.equal(withResources.rows.get('mv_resources_host')[0].cpu_pct,null);
 assert.equal(withResources.rows.get('mv_resources_gpu0').at(-1).util_pct,42);
 assert.equal(archiveModel(test,{sinceMs:Date.parse('2026-12-17T00:00:00Z')}).rows.has('mv_resources_host'),false);
 console.log('PASS: fixtures match, exact strings, precision, nulls, snapshot order, predecessor window and duplicate rejection');
+
+
+// Exercise the real table view lifecycle without a browser/build dependency.
+class TableNode {
+  constructor(tag){this.tagName=tag;this.children=[];this.listeners={};this.attributes={};this.open=false;this.className='';}
+  append(...nodes){this.children.push(...nodes);}
+  replaceChildren(...nodes){this.children=nodes;}
+  createTHead(){const h=new TableNode('thead');this.append(h);return h;}
+  insertRow(){const row=new TableNode('tr');this.append(row);return row;}
+  createTBody(){const body=new TableNode('tbody');this.append(body);return body;}
+  setAttribute(k,v){this.attributes[k]=v;}
+  addEventListener(k,f){this.listeners[k]=f;}
+  removeEventListener(k,f){if(this.listeners[k]===f)delete this.listeners[k];}
+  toggle(open){this.open=open;this.listeners.toggle?.();}
+}
+const prefs=new Map();
+globalThis.document={createElement:tag=>new TableNode(tag),createDocumentFragment:()=>new TableNode('fragment')};
+globalThis.localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v)};
+const widget={id:'summary',title:'Completed and current trials',datasets:['summary']};
+const columns=[{id:'policy',type:'string'},{id:'start_rank',type:'integer'},{id:'wall_s',type:'number',unit:'s',precision:3}];
+const firstTable=new TableNode('details');
+const tableView=renderTable(firstTable,widget,columns);
+assert.equal(firstTable.open,false);
+const node=firstTable.children[0].children[0];
+assert.match(node.className,/mv-data-table/);
+const headers=node.children[0].children[0].children;
+assert.equal(headers[1].textContent,'start rank');
+assert.equal(headers[1].className,'mv-col-num');
+assert.equal(headers[1].attributes.scope,'col');
+assert.equal(headers[2].className,'mv-col-num');
+assert.equal(headers[0].className,'');
+tableView.update({rows:new Map([['summary',[{policy:'frontier-ml',start_rank:41,wall_s:91.758}]]])});
+firstTable.toggle(true);
+const cells=node.children[1].children[0].children[0].children;
+assert.match(cells[1].className,/mv-col-num/);
+assert.match(cells[2].className,/mv-col-num/);
+assert.equal(cells[2].textContent,'91.758');
+tableView.dispose();
+const nextTable=new TableNode('details');
+const nextView=renderTable(nextTable,{...widget},columns);
+assert.equal(nextTable.open,true,'same table on another experiment remembers open');
+const unrelated=new TableNode('details');
+const unrelatedView=renderTable(unrelated,{...widget,title:'Other table'},columns);
+assert.equal(unrelated.open,false,'unrelated tables remain independent');
+unrelatedView.dispose();
+nextTable.open=false; // switch before the asynchronous toggle event arrives
+nextView.dispose();
+const third=new TableNode('details');
+const thirdView=renderTable(third,widget,columns);
+assert.equal(third.open,false,'closing a table persists before switching');
+third.toggle(true);thirdView.dispose();
+// A fresh module instance emulates a page reload, retaining only browser storage.
+const fresh=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {table as renderTable};\n// reload').toString('base64'));
+const reloaded=new TableNode('details');
+fresh.renderTable(reloaded,widget,columns).dispose();
+assert.equal(reloaded.open,true,'table preference survives a reload');
+const css=await readFile(new URL('../renderer/renderer.css',import.meta.url),'utf8');
+assert.match(css,/\.mv-data-table\s*\{width:max-content;table-layout:auto\}/);
+assert.match(css,/\.mv-data-table \.mv-col-num\s*\{text-align:right\}/);
+delete globalThis.document;delete globalThis.localStorage;
+console.log('PASS: compact table columns, aligned numeric headers, independent and durable expansion preferences');
