@@ -60,7 +60,20 @@ not merely reducing the initial rank. Green indicates a rank below the
 pinned ZT reference, not confirmation of publication or a new live record.
 The dashboard header uses the short label Rank for the latest reported lowest verified rank alongside
 start, target and pinned catalog ranks; no best rank is fabricated before
-an observation. The rank header is omitted for unrelated or incomparable trials. Session and group identity, experiment name and structured key settings are displayed separately. Session cells show compact signed differences to the pinned ZT rank, with full explanations in accessible button labels and tooltips; long comparison labels do not determine column width. Tensor columns use theme-aware alternating backgrounds and vertical separators across headers, reference rows, and results; numeric values and result links align to the right. Archive result cells place the target and catalog comparison on a smaller, wrapping second line below the primary rank result.
+an observation. The rank header is omitted for unrelated or incomparable trials. Session and group identity, experiment name and structured key settings are displayed separately. Session cells show compact signed differences to the pinned ZT rank, with full explanations in accessible button labels and tooltips; long comparison labels do not determine column width. Tensor columns use theme-aware alternating backgrounds and vertical separators across headers, reference rows, and results; numeric values and result links align to the right. The desktop rank overview distributes six metrics across the available width, with run status and progress alongside the experiment title; narrow screens retain the compact stacked layout. Archive rows separate verified result, target and signed reference delta. The current ATS adapter compares only against the pinned ZT rank, not an overall record from another ring. Missing references are unknown.
+
+The Sessions page has an Export summary action. GET /api/v1/session-exports/{id}
+returns one JSON document from a consistent database read snapshot, including
+session membership, statuses, first/last observations, dataset definitions,
+all append batches (e.g. rank trajectories), and the latest snapshot per
+dataset (e.g. identity, pinned references, results and model diagnostics).
+The export excludes host resource series, earlier replacement snapshots,
+local witness files and unpublished/unregistered jobs. It covers received
+telemetry only, and is suitable for analysis rather than independent proof
+verification. It works for existing session-aware archives. A single export
+at a time is limited to 1000 registered experiments, 64 MiB input and 16 MiB
+output; an oversized request fails explicitly rather than silently truncating
+data. For raw per-experiment history use the existing archive download.
 
 The six-hour window follows
 the latest observation. The SQLite arrival cursor includes out-of-order

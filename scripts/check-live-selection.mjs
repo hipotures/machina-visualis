@@ -70,8 +70,11 @@ assert.equal(ctx.rankComparison(null,null).compact,'—');
 assert.equal(ctx.rankComparison(trial.trial_summary[0],null).compact,'—');
 console.log('PASS: follow new, session grouping, compact ZT deltas, rank overview and structured header');
 
-assert.match(source,/block\.append\(line,note\)/);
-assert.match(source,/el\('span','Target '\+r\.target\+' · '\+comparison\.label/);
+assert.match(source,/row\.append\(title,session,tensor,result,target,delta,status/);
+assert.equal(ctx.referenceDelta(trial.trial_summary[0],trial.rank_reference[0]).text,'−1 ZT');
+assert.equal(ctx.referenceDelta({...trial.trial_summary[0],best_rank:41},trial.rank_reference[0]).text,'0 ZT');
+assert.equal(ctx.referenceDelta({...trial.trial_summary[0],best_rank:42},trial.rank_reference[0]).text,'+1 ZT');
+assert.equal(ctx.referenceDelta(trial.trial_summary[0],{catalog_overall:40}).text,'—');
 
 // The banding applies to every row, including reference rows, and remains scoped to session matrices.
 const liveHtml=readFileSync('live/index.html','utf8');
@@ -122,3 +125,8 @@ assert.equal(ctx.runProgress({...host,id:'ats-stale'},1921000).live,true);
 assert.equal(ctx.runProgress({...host,id:'ats-stale'},1921001).live,false);
 assert.equal(ctx.runProgress({...ats,budget_state:[budgetState]},900000).elapsed,240);
 assert.equal(ctx.runProgress({...host,latest:100000000},100001000).live,true);
+
+assert.match(liveHtml,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+assert.match(liveHtml,/id="session-export"/);
+assert.match(liveHtml,/<th class="tm-col-num">Result<\/th><th class="tm-col-num">Target<\/th>/);
+assert.match(source,/request\('session-exports\/'\+encodeURIComponent\(id\)\)/);

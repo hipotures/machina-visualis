@@ -216,6 +216,12 @@ function rankComparison(row,reference){
     delta===0?{label:'Pinned ZT matched',tone:'matched',compact:'='}:
     {label:delta+' above pinned ZT',tone:'neutral',compact:'+'+delta};
 }
+// The current producer reports a historical ZT reference explicitly.
+ // Do not infer the coefficient ring from an overall catalog record.
+function referenceDelta(row,reference){
+  const comparison=rankComparison(row,reference);
+  return {...comparison,text:comparison.compact==='—'?'—':(comparison.compact==='='?'0':comparison.compact)+' ZT'};
+}
 function rankOverview(item){
   if(!item||(!item.trial_identity?.length&&!rankRows(item).length))return null;
   const identities=item.trial_identity||[], identity=identities[0], rows=rankRows(item);
@@ -227,7 +233,7 @@ function rankOverview(item){
   const ref=item.rank_reference?.[0];
   return {start:positive(best?.start_rank??identity?.start_rank),best:positive(best?.best_rank),
     zt:positive(ref?.catalog_zt),overall:positive(ref?.catalog_overall),
-    target:positive(best?.target??identity?.target_rank),comparison:rankComparison(best,ref),
+    target:positive(best?.target??identity?.target_rank),comparison:referenceDelta(best,ref),
     policy:best?algorithmName(best.policy,identity):null};
 }
 function algorithmName(policy,identity){
@@ -299,8 +305,9 @@ function renderRankOverview(experiment){
     $('rank-'+key).textContent=summary[key]??'—';
   }
   $('rank-best').dataset.tone=summary.comparison.tone;
-  $('rank-comparison').textContent=summary.comparison.label;
+  $('rank-comparison').textContent=summary.comparison.text;
   $('rank-comparison').dataset.tone=summary.comparison.tone;
+  $('rank-comparison').title=summary.comparison.label;
   $('rank-best').title=summary.policy?'Best verified rank reported by '+summary.policy:'No verified rank reported yet';
 }
 function showObservation(experiment, loading = false) {
@@ -412,6 +419,7 @@ function renderSessions(){
   const options=sessions.map(s=>new Option(s.title,s.id));
   if(JSON.stringify([...picker.options].map(o=>[o.value,o.text]))!==JSON.stringify(options.map(o=>[o.value,o.text])))picker.replaceChildren(...options);
   picker.value=selectedSession;picker.disabled=!sessions.length;
+  $('session-export').disabled=!selectedSession;
   $('session-empty').hidden=!!sessions.length;
   const root=$('session-detail');root.replaceChildren();
   const session=sessions.find(s=>s.id===selectedSession);if(!session)return;
@@ -543,22 +551,25 @@ function renderExperiments() {
     controls.append(dashboardAction(e.id),archiveAction(e.id));
     const session=el('td',e.session?.title||'—');
     if(e.session)session.append(el('span',e.session.group_title,'mv-experiment-description'));
-    const result=el('td','');
+    const result=el('td','','tm-num mv-archive-metric');
+    const target=el('td','','tm-num mv-archive-metric');
+    const delta=el('td','','tm-num mv-archive-metric');
     const ranks=rankRows(e);
     for(const r of ranks){
-      const label=algorithmName(r.policy,e.trial_identity?.[0])+': '+r.start_rank+' → '+r.best_rank;
-      const comparison=rankComparison(r,e.rank_reference?.[0]);
-      const block=el('div','','mv-archive-result');
-      const line=el('strong',label,'mv-archive-rank');
-      const note=el('span','Target '+r.target+' · '+comparison.label,'mv-experiment-description');
-      line.dataset.tone=comparison.tone;
-      note.dataset.tone=comparison.tone;
-      block.append(line,note);
-      result.append(block);
+      const algorithm=algorithmName(r.policy,e.trial_identity?.[0]);
+      const comparison=referenceDelta(r,e.rank_reference?.[0]);
+      const line=el('span',(ranks.length>1?algorithm+': ':'')+r.start_rank+' → '+r.best_rank,'mv-archive-rank');
+      const goal=el('span',String(r.target));
+      const change=el('span',comparison.text);
+      line.dataset.tone=change.dataset.tone=comparison.tone;
+      line.title=algorithm+' · verified result';
+      goal.title=algorithm+' · target';
+      change.title=algorithm+' · '+comparison.label;
+      result.append(line);target.append(goal);delta.append(change);
     }
-    if(!ranks.length)result.textContent='—';
+    if(!ranks.length){result.textContent='—';target.textContent='—';delta.textContent='—';}
     const tensor=el('td',tensorName(e)||'—','mv-tensor-name');
-    row.append(title,session,tensor,result,status,count,started,latest,version,controls);
+    row.append(title,session,tensor,result,target,delta,status,count,started,latest,version,controls);
     return row;
   }));
 }
@@ -805,6 +816,20 @@ $('session-select').onchange=()=>{
   selectedSession=$('session-select').value;
   try{localStorage.setItem('mv-selected-session',selectedSession);}catch{}
   renderSessions();
+};
+$('session-export').onclick=async()=>{
+  const id=selectedSession,button=$('session-export');
+  if(!id||button.disabled)return;
+  button.disabled=true;
+  try{
+    if(!await confirmDialog({title:'Download session summary?',body:'Contains private research results and configuration. Review before sharing.',confirm:'Download'}))return;
+    const response=await request('session-exports/'+encodeURIComponent(id));
+    const url=URL.createObjectURL(await response.blob());
+    const link=el('a','Download');
+    link.href=url;link.download=id+'-summary.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(error){report(error);}
+  finally{button.disabled=!selectedSession;}
 };
 $('catalog-refresh').onclick=async()=>{
   const button=$('catalog-refresh');button.disabled=true;

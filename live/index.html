@@ -37,10 +37,19 @@
 .mv-header-field {display:flex;align-items:baseline;gap:var(--tm-space-1);font-size:var(--tm-text-sm)}
 .mv-header-field strong {font-family:var(--tm-font-mono);font-weight:500}
 .mv-experiment-description {display:block;max-width:70ch;color:var(--tm-text-2);font-size:var(--tm-text-xs);overflow-wrap:anywhere}
-.mv-rank-overview {display:grid;grid-template-columns:repeat(5,minmax(0,max-content)) minmax(0,1fr);align-items:center;gap:clamp(.65rem,2vw,2rem);margin:0 0 var(--tm-space-3);padding:var(--tm-space-2) 0;border-block:1px solid var(--tm-line-3)}
+.mv-rank-overview {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;gap:clamp(.65rem,2vw,2rem);margin:0 0 var(--tm-space-3);padding:var(--tm-space-2) 0;border-block:1px solid var(--tm-line-3)}
 .mv-rank-overview > div {display:grid;gap:var(--tm-space-1);min-width:0}
 .mv-rank-overview .tm-meta {white-space:nowrap}
-#rank-comparison {white-space:normal}
+#rank-comparison {white-space:nowrap}
+.mv-rank-overview > div + div {border-inline-start:1px solid var(--tm-line-2);padding-inline-start:clamp(.5rem,1.3vw,1.25rem)}
+.mv-dashboard-top {display:block}
+@media(min-width:1000px){
+  .mv-dashboard-top {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--tm-space-4)}
+  .mv-dashboard-top .mv-dashboard-state {justify-content:flex-end;margin-bottom:0}
+  .mv-dashboard-top .mv-elapsed {flex:1 1 12rem;max-width:28rem}
+  .mv-dashboard-controls .mv-selection {max-width:42rem}
+  .mv-header-settings {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--tm-space-3)}
+}
 .mv-rank-overview .mv-rank-value {font:500 1.4rem/1.2 var(--tm-font-mono);font-variant-numeric:tabular-nums}
 .mv-rank-overview #rank-best {font-size:2rem;font-weight:600}
 .mv-rank-overview [data-tone="record"],.mv-session-matrix [data-tone="record"],.mv-experiment-description[data-tone="record"] {color:var(--tm-success);font-weight:600}
@@ -108,11 +117,9 @@
 .mv-session-matrix .tm-link {display:block;width:max-content;max-width:100%;margin-inline-start:auto;text-align:right}
 .mv-rank-gain {color:var(--tm-success);font-weight:var(--tm-weight-semibold)}
 .mv-session-matrix .tm-meta {display:block;text-align:right}
-.mv-archive-result {display:grid;gap:2px;max-width:22ch;min-width:0}
-.mv-archive-result + .mv-archive-result {margin-top:var(--tm-space-2)}
-.mv-archive-result .mv-archive-rank {font-size:var(--tm-text-sm);font-weight:500;white-space:normal;overflow-wrap:anywhere}
-.mv-archive-result .mv-experiment-description {white-space:normal;overflow-wrap:anywhere;font-size:var(--tm-text-xs);line-height:1.35}
-.mv-archive-rank[data-tone="record"] {color:var(--tm-success);font-weight:600}
+.mv-archive-metric {white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv-archive-metric > span {display:block;font:var(--tm-text-sm)/1.5 var(--tm-font-mono)}
+.mv-archive-metric [data-tone="record"] {color:var(--tm-success);font-weight:600}
 .mv-cell-meta {display:flex;justify-content:flex-end;align-items:center;gap:.45rem;font:var(--tm-text-xs)/1.4 var(--tm-font-mono);margin-top:.15rem;color:var(--tm-text-2)}
 .mv-cell-status[data-tone="success"] {color:var(--tm-success)}
 .mv-cell-status[data-tone="danger"] {color:var(--tm-danger)}
@@ -135,7 +142,9 @@
   .mv-rank-overview .mv-rank-value {font-size:1.15rem}
   .mv-rank-overview #rank-best {font-size:1.65rem}
   .mv-rank-overview .tm-meta {font-size:var(--tm-text-2xs)}
-  #rank-comparison {grid-column:1/-1}
+  .mv-rank-overview > div + div {padding-inline-start:.35rem}
+  #rank-delta {grid-column:1/-1;border:0;padding:0;display:flex;align-items:baseline;gap:.45rem}
+  #rank-delta .mv-rank-value {font-size:var(--tm-text-sm)}
   .mv-dashboard-state {gap:.6rem}
   .mv-elapsed {flex:1 1 8rem}
   .mv-dashboard-identity {margin:var(--tm-space-2) 0}
@@ -165,6 +174,7 @@
             <button id="follow-new" class="tm-btn tm-btn--icon" type="button" aria-label="Follow new experiments" aria-pressed="true" title="Follow new experiments: on"><svg class="tm-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z"/></svg></button>
           </div>
         </div>
+        <div class="mv-dashboard-top">
         <header id="dashboard-identity" class="mv-dashboard-identity" hidden>
           <p id="dashboard-session-context" class="mv-dashboard-context" hidden></p>
           <h2 id="dashboard-heading"></h2>
@@ -184,13 +194,14 @@
           <span id="dashboard-samples" class="tm-meta"></span>
           <span id="dashboard-load" class="tm-meta" role="status"></span>
         </div>
+        </div>
         <section id="dashboard-rank-overview" class="mv-rank-overview" aria-label="Verified rank overview" hidden>
           <div><span class="tm-meta" title="Initial rank">Start</span><strong class="mv-rank-value" id="rank-start">—</strong></div>
           <div><span class="tm-meta" title="Lowest verified rank reported so far">Rank</span><strong class="mv-rank-value" id="rank-best">—</strong></div>
           <div><span class="tm-meta" title="Pinned catalog ZT rank">ZT</span><strong class="mv-rank-value" id="rank-zt">—</strong></div>
           <div><span class="tm-meta" title="Pinned overall catalog rank">Overall</span><strong class="mv-rank-value" id="rank-overall">—</strong></div>
           <div><span class="tm-meta" title="Target rank">Target</span><strong class="mv-rank-value" id="rank-target">—</strong></div>
-          <span id="rank-comparison" class="tm-meta"></span>
+          <div id="rank-delta"><span class="tm-meta" title="Difference from the pinned reference rank">Δref</span><strong id="rank-comparison" class="mv-rank-value">—</strong></div>
         </section>
         <div id="dashboard-settings-summary" class="mv-header-settings" aria-label="Experiment settings" hidden></div>
         <details id="dashboard-description" class="mv-description" hidden>
@@ -206,6 +217,7 @@
       <div class="mv-session-controls">
         <label class="tm-label" for="session-select">Session</label><select class="tm-select" id="session-select"></select>
         <button class="tm-btn" type="button" id="catalog-refresh">Refresh catalog</button>
+        <button class="tm-btn" type="button" id="session-export" disabled><svg class="tm-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8.5M4.5 7L8 10.5 11.5 7M2.5 13.5h11"/></svg> Export summary</button>
         <span class="tm-meta" id="catalog-state" role="status">Live catalog not loaded</span>
       </div>
       <div class="mv-empty" id="session-empty" hidden><h2>No sessions yet</h2><p>New session-aware producers will appear here. Earlier results remain in Experiments.</p><a class="tm-btn" href="#experiments">Open experiments</a></div>
@@ -214,7 +226,7 @@
     <section id="page-experiments" aria-labelledby="experiments-title" hidden>
       <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="experiments-title">Experiments</h1><p class="tm-subtitle">Browse collected experiments and open their dashboards. Archived results remain available when a source is removed.</p></div></header>
       <section class="tm-panel"><div class="tm-panel__head mv-section-head"><h2>Experiment archive <span id="experiment-count" class="tm-meta"></span></h2><input id="experiment-search" type="search" class="tm-input mv-search" placeholder="Search experiments" aria-label="Search experiments"></div>
-      <div id="experiment-table-wrap" class="mv-table" hidden><table class="tm-table"><thead><tr><th>Experiment</th><th>Session</th><th>Tensor</th><th>Verified result</th><th>Last reported status</th><th class="tm-col-num">Measurements</th><th>First observation</th><th>Last observation</th><th>Definition</th><th class="mv-experiment-actions"><span class="tm-meta">Actions</span></th></tr></thead><tbody id="experiment-list"></tbody></table></div>
+      <div id="experiment-table-wrap" class="mv-table" hidden><table class="tm-table"><thead><tr><th>Experiment</th><th>Session</th><th>Tensor</th><th class="tm-col-num">Result</th><th class="tm-col-num">Target</th><th class="tm-col-num" title="Difference from the historical reference in the indicated ring">Δref</th><th>Last reported status</th><th class="tm-col-num">Measurements</th><th>First observation</th><th>Last observation</th><th>Definition</th><th class="mv-experiment-actions"><span class="tm-meta">Actions</span></th></tr></thead><tbody id="experiment-list"></tbody></table></div>
       <div id="experiment-empty" class="mv-empty" hidden><h2 id="experiment-empty-title">No experiments yet</h2><p id="experiment-empty-note">Collected definitions and measurements will appear here.</p><a class="tm-btn" href="#sources">View sources</a></div>
       </section>
     </section>

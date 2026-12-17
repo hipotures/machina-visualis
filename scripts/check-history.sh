@@ -85,4 +85,20 @@ INSERT INTO definitions SELECT 'ats-session-test',version,json_set(payload,'$.ex
 FROM definitions WHERE experiment_id='demo-tensor';
 SQL
 api experiments | jq -e '(.experiments[]|select(.id=="ats-session-test")|.session.id=="s1") and (.experiments[]|select(.id=="demo-tensor")|.session==null)'
-echo 'PASS migration, late snapshots, bounded windows, streaming export, sessions, start ordering and private source edits'
+# A session summary includes only session members, all append batches and
+# the latest snapshot. Empty registrations and unrelated archives remain distinct.
+sqlite3 -bail "$db" <<'SQL'
+INSERT INTO definitions SELECT 'ats-session-other',version,json_set(payload,'$.experiment_id','ats-session-other'),source_id FROM definitions WHERE experiment_id='ats-session-test';
+INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)
+SELECT 'ats-session-test',id,version,observed_ms,json_set(payload,'$.experiment_id','ats-session-test'),source_id FROM measurements WHERE experiment_id='demo-tensor' AND id='m00001';
+INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)
+SELECT 'ats-session-test','summary-end',version,2000,json_set(payload,'$.experiment_id','ats-session-test','$.measurement_id','summary-end','$.observed_at','1970-01-01T00:00:02Z','$.status','completed','$.datasets.distribution[0].count',17),source_id FROM measurements WHERE experiment_id='demo-tensor' AND id='m00001';
+SQL
+api session-exports/s1 -o "$work/session.json"
+jq -e '.kind=="mv-session-summary" and .session.id=="s1" and (.experiments|length)==2 and
+  (.experiments[]|select(.id=="ats-session-test")|.measurement_count==2 and .status=="completed" and
+    (.append.progress|length)==2 and .snapshots.distribution.rows[0].count==17) and
+  (.experiments[]|select(.id=="ats-session-other")|.measurement_count==0 and .status==null)' "$work/session.json"
+! grep -q '"source_id"' "$work/session.json"
+[[ $(api session-exports/unknown -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 404 ]]
+echo 'PASS migration, late snapshots, bounded windows, streaming export, session summaries, start ordering and private source edits'
