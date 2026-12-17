@@ -72,3 +72,9 @@ console.log('PASS: follow new, session grouping, compact ZT deltas, rank overvie
 
 assert.match(source,/block\.append\(line,note\)/);
 assert.match(source,/el\('span','Target '\+r\.target\+' · '\+comparison\.label/);
+
+// The banding applies to every row, including reference rows, and remains scoped to session matrices.
+const liveHtml=readFileSync('live/index.html','utf8');
+assert.match(liveHtml,/\.mv-session-matrix tr > :nth-child\(even\) \{background:var\(--tm-surface-alt\)\}/);
+assert.match(liveHtml,/\.mv-session-matrix tr > :nth-child\(n\+2\) \{border-inline-start:1px solid var\(--tm-line-2\)/);
+assert.match(liveHtml,/\.mv-session-matrix \.tm-link \{[^}]*margin-inline-start:auto/);

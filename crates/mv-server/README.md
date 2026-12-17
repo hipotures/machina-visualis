@@ -55,7 +55,7 @@ not merely reducing the initial rank. Green indicates a rank below the
 pinned ZT reference, not confirmation of publication or a new live record.
 The dashboard header shows the latest reported verified best rank alongside
 start, target and pinned catalog ranks; no best rank is fabricated before
-an observation. The rank header is omitted for unrelated or incomparable trials. Session and group identity, experiment name and structured key settings are displayed separately. Session cells show compact signed differences to the pinned ZT rank, with full explanations in accessible button labels and tooltips; long comparison labels do not determine column width. Archive result cells place the target and catalog comparison on a smaller, wrapping second line below the primary rank result.
+an observation. The rank header is omitted for unrelated or incomparable trials. Session and group identity, experiment name and structured key settings are displayed separately. Session cells show compact signed differences to the pinned ZT rank, with full explanations in accessible button labels and tooltips; long comparison labels do not determine column width. Tensor columns use theme-aware alternating backgrounds and vertical separators across headers, reference rows, and results; numeric values and result links align to the right. Archive result cells place the target and catalog comparison on a smaller, wrapping second line below the primary rank result.
 
 The six-hour window follows
 the latest observation. The SQLite arrival cursor includes out-of-order

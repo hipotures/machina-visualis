@@ -77,11 +77,20 @@
 .mv-tensor-name {font-family:var(--tm-font-mono)}
 .mv-session-controls {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-bottom:var(--tm-space-3)}
 .mv-session-controls select {max-width:100%;width:auto}
-.mv-session-matrix {overflow:auto;max-width:100%;margin-bottom:var(--tm-space-4)}
+/* Column banding follows tensor columns through the header, references and results. */
+.mv-session-matrix {overflow:auto;width:max-content;max-width:100%;margin-bottom:var(--tm-space-4)}
 .mv-session-matrix table {width:max-content;min-width:0}
 .mv-session-matrix :is(th,td) {white-space:nowrap;vertical-align:top}
+.mv-session-matrix tr > :nth-child(n+2) {border-inline-start:1px solid var(--tm-line-2);min-width:8rem}
+.mv-session-matrix tr > :nth-child(even) {background:var(--tm-surface-alt)}
+.mv-session-matrix tr > :nth-child(odd):not(:first-child) {background:var(--tm-surface)}
+.mv-session-matrix thead tr > :nth-child(even) {background:color-mix(in srgb,var(--tm-head-2) 85%,var(--tm-text) 15%)}
+.mv-session-matrix thead tr > :nth-child(odd):not(:first-child) {background:var(--tm-head-2)}
 .mv-session-matrix :is(th,td):first-child {position:sticky;left:0;background:var(--tm-surface);z-index:2}
-.mv-session-matrix .tm-link {display:block;text-align:right}
+.mv-session-matrix thead th:first-child {background:var(--tm-head-2);z-index:3}
+.mv-session-matrix tbody tr:hover > :nth-child(n+2) {background:color-mix(in srgb,var(--tm-hover) 70%,var(--tm-surface) 30%)}
+.mv-session-matrix tbody tr:hover > :nth-child(even) {background:color-mix(in srgb,var(--tm-hover) 70%,var(--tm-surface-alt) 30%)}
+.mv-session-matrix .tm-link {display:block;width:max-content;max-width:100%;margin-inline-start:auto;text-align:right}
 .mv-rank-gain {color:var(--tm-success);font-weight:var(--tm-weight-semibold)}
 .mv-session-matrix .tm-meta {display:block;text-align:right}
 .mv-archive-result {display:grid;gap:2px;max-width:22ch;min-width:0}
