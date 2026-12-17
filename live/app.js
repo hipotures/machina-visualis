@@ -118,10 +118,17 @@ function budgetControl(experiment){
      !Number.isFinite(row.stagnation_s)||row.stagnation_s<0)return null;
   return row;
 }
+// A stale running report is not evidence that the process is still alive.
+function hasRecentReport(experiment,now=Date.now()){
+  if(experiment?.status!=='running'||!Number.isFinite(experiment.latest))return false;
+  const limit=String(experiment.id||'').startsWith('ats-')?120000:staleAfterMs;
+  return now-experiment.latest<=limit;
+}
 function runProgress(experiment,now=Date.now()){
   if(!experiment||!Number.isFinite(experiment.started)||!Number.isFinite(experiment.latest))return null;
   const running=experiment.status==='running';
-  const elapsed=Math.max(0,(running?now:experiment.latest)-experiment.started)/1000;
+  const live=hasRecentReport(experiment,now);
+  const elapsed=Math.max(0,(live?now:experiment.latest)-experiment.started)/1000;
   const identity=experiment.trial_identity?.[0];
   const single=experiment.trial_identity?.length===1&&typeof identity?.policies==='string'&&identity.policies.split(',').filter(p=>p.trim()).length===1;
   const budget=single&&Number.isFinite(identity.budget_s)&&identity.budget_s>0?identity.budget_s:null;
@@ -132,10 +139,10 @@ function runProgress(experiment,now=Date.now()){
   if(control&&control.mode!=='fixed'){
     const extending=control.elapsed_s>=control.minimum_s;
     const stagnation=Number.isFinite(control.stagnation_limit_s)&&control.stagnation_limit_s>0?control.stagnation_limit_s:null;
-    return {elapsed:running?elapsed:control.elapsed_s,budget:control.minimum_s,reported:control.elapsed_s,running,control,extending,
+    return {elapsed:live?elapsed:control.elapsed_s,budget:control.minimum_s,reported:control.elapsed_s,running,live,control,extending,
       ratio:extending?(stagnation!=null?Math.min(1,control.stagnation_s/stagnation):null):Math.min(1,control.elapsed_s/control.minimum_s)};
   }
-  return {elapsed,budget,reported,running,ratio:budget!=null&&reported!=null?Math.min(1,reported/budget):null};
+  return {elapsed,budget,reported,running,live,ratio:budget!=null&&reported!=null?Math.min(1,reported/budget):null};
 }
 function statusInfo(experiment, now = Date.now()) {
   if (!experiment || experiment.latest == null) return ['Waiting for first measurement','pending'];
@@ -306,15 +313,17 @@ function showObservation(experiment, loading = false) {
     select.dataset.tone=status.tone;
     const fresh=freshness(experiment,now);
     const mark=$('dashboard-freshness-mark'), indicator=$('dashboard-freshness');
-    mark.dataset.state=fresh.state;
+    const stale=experiment.status==='running'&&Number.isFinite(experiment.latest)&&!hasRecentReport(experiment,now);
+    mark.dataset.state=stale&&fresh.state==='none'?'warning':fresh.state;
     const terminal=experiment.status==='completed'||experiment.status==='failed'||experiment.status==='interrupted';
     // Terminal runs do not accrue freshness alarms.
     indicator.hidden=terminal;
+    $('dashboard-age').hidden=stale;
     $('dashboard-age').textContent=fresh.age==null?'—':ageText(fresh.age);
-    const description=fresh.label+(fresh.age==null?'':': '+ageText(fresh.age)+' ago');
+    const description=(stale?'No recent data; last sample':fresh.label)+(fresh.age==null?'':': '+ageText(fresh.age)+' ago');
     indicator.title=description;
     indicator.setAttribute('aria-label',description);
-    $('dashboard-freshness-label').textContent=fresh.state==='error'?'Stale':fresh.state==='warning'?'Delayed':fresh.age==null?'Waiting':'Data';
+    $('dashboard-freshness-label').textContent=stale?'No recent data':fresh.state==='warning'?'Delayed':fresh.age==null?'Waiting':'Data';
     const terminalStatus=$('dashboard-terminal');
     terminalStatus.hidden=!terminal;
     terminalStatus.textContent=terminal?status.label:'';
@@ -331,7 +340,7 @@ function showObservation(experiment, loading = false) {
     }
     meter.dataset.mode=extending?'stagnation':'minimum';
     $('dashboard-duration').textContent=progress?ageText(progress.elapsed*1000):'—';
-    $('dashboard-duration').title='Elapsed since first observation, not GPU kernel time';
+    $('dashboard-duration').title=stale?'Recorded duration through last observation; process status unconfirmed':'Elapsed since first observation, not GPU kernel time';
     $('dashboard-budget').textContent=progress?.budget!=null?(control?(extending?' +':' / min '+ageText(progress.budget*1000)):' / '+ageText(progress.budget*1000)):'';
     const note=$('dashboard-budget-note');
     note.hidden=!control;

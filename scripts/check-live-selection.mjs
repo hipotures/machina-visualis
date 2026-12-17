@@ -111,3 +111,14 @@ assert.equal(extended.extending,true);assert.equal(extended.ratio,0.2);
 assert.equal(ctx.runProgress({...ats,budget_state:[{...budgetState,elapsed_s:90,stagnation_s:10}]},100000).ratio,0.5);
 assert.equal(ctx.runProgress({...ats,status:'completed',budget_state:[budgetState]},900000).elapsed,240);
 assert.equal(ctx.budgetControl({...ats,budget_state:[{...budgetState,stagnation_s:-1}]}),null);
+
+const host={id:'host-monitor',status:'running',started:1000,latest:1801000};
+assert.equal(ctx.runProgress(host,1802000).elapsed,1801);
+assert.equal(ctx.hasRecentReport(host,1891000),true);
+assert.equal(ctx.runProgress(host,100000000).elapsed,1800);
+assert.equal(ctx.hasRecentReport(host,100000000),false);
+assert.equal(ctx.runProgress({...host,status:'completed'},100000000).elapsed,1800);
+assert.equal(ctx.runProgress({...host,id:'ats-stale'},1921000).live,true);
+assert.equal(ctx.runProgress({...host,id:'ats-stale'},1921001).live,false);
+assert.equal(ctx.runProgress({...ats,budget_state:[budgetState]},900000).elapsed,240);
+assert.equal(ctx.runProgress({...host,latest:100000000},100001000).live,true);
