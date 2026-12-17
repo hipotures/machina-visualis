@@ -161,7 +161,7 @@ async fn remove_source(State(a): State<App>, Path(id): Path<String>) -> Api {
 }
 async fn experiments(State(a): State<App>) -> Api {
     let rows = sqlx::query(
-        "SELECT d.experiment_id, d.version, d.payload->>'title' AS title,
+        "SELECT d.experiment_id, d.version, d.payload->>'title' AS title, d.payload->>'description' AS description,
                 coalesce(h.samples,0) AS count, h.latest,
                 (SELECT observed_ms FROM measurements m WHERE m.experiment_id=d.experiment_id
                  ORDER BY observed_ms,id LIMIT 1) AS started,
@@ -178,7 +178,7 @@ async fn experiments(State(a): State<App>) -> Api {
     for r in rows {
         result.push(json!({
             "id":r.get::<String,_>("experiment_id"),"version":r.get::<i64,_>("version"),
-            "title":r.get::<String,_>("title"),"count":r.get::<i64,_>("count"),
+            "title":r.get::<String,_>("title"),"description":r.get::<Option<String>,_>("description"),"count":r.get::<i64,_>("count"),
             "started":r.get::<Option<i64>,_>("started"),"latest":r.get::<Option<i64>,_>("latest"),"status":r.get::<Option<String>,_>("status")
         }));
     }

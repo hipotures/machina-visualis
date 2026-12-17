@@ -19,6 +19,16 @@
 .mv-dashboard-controls {align-items:center;margin-bottom:var(--tm-space-3);gap:var(--tm-space-2)}
 .mv-dashboard-controls .mv-selection {flex:1 1 14rem;max-width:26rem}
 .mv-dashboard-controls .tm-select.mv-selection {width:100%}
+.mv-selection[data-tone="success"],.mv-selection option[data-tone="success"] {color:var(--tm-success)}
+.mv-selection[data-tone="success"] {border-color:var(--tm-success)}
+.mv-selection[data-tone="danger"],.mv-selection option[data-tone="danger"] {color:var(--tm-danger)}
+.mv-selection[data-tone="danger"] {border-color:var(--tm-danger)}
+.mv-selection[data-tone="pending"],.mv-selection option[data-tone="pending"] {color:var(--tm-warning,var(--tm-text-2))}
+.mv-selection[data-tone="completed"],.mv-selection option[data-tone="completed"] {color:var(--tm-text-2)}
+.mv-description {margin:0 0 var(--tm-space-3);color:var(--tm-text-2);font-size:var(--tm-text-sm);overflow-wrap:anywhere;line-height:1.5}
+.mv-description p {margin:0}
+.mv-description p:empty {display:none}
+.mv-experiment-description {display:block;max-width:70ch;color:var(--tm-text-2);font-size:var(--tm-text-xs);overflow-wrap:anywhere}
 .mv-dashboard-state {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-bottom:var(--tm-space-4)}
 .mv-dashboard-state .tm-badge {font-size:var(--tm-text-sm);font-weight:var(--tm-weight-semibold);padding:var(--tm-space-1-5) var(--tm-space-3)}
 .mv-run-time {display:grid;gap:var(--tm-space-1);font:var(--tm-text-sm)/1.4 var(--tm-font-mono)}
@@ -91,7 +101,12 @@
           <div class="mv-run-time"><span>Last observation</span><span id="dashboard-latest">—</span></div>
           <div class="mv-run-time"><span>Data age</span><span id="dashboard-age">—</span></div>
           <div class="mv-run-time"><span>Elapsed since first observation</span><span id="dashboard-duration">—</span></div>
+          <span id="dashboard-samples" class="tm-meta"></span>
           <span id="dashboard-load" class="tm-meta"></span>
+        </div>
+        <div id="dashboard-description" class="mv-description" hidden>
+          <p id="dashboard-full-title"></p>
+          <p id="dashboard-description-text"></p>
         </div>
         <div id="dashboard"></div>
       </section>

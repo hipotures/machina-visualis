@@ -32,7 +32,7 @@ not the latest update. Follow new (enabled by default, stored in the browser)
 selects newly discovered running experiments while the dashboard is open;
 turn it off to inspect archives without automatic selection. First observation
 is the earliest recorded producer timestamp, not a reconstructed process start.
-The dashboard separately shows last observation, data age and elapsed time.
+The dashboard separately shows last observation, data age, elapsed time and sample count. The experiment selector uses compact titles and status symbols with theme colors (native option color support varies by browser). The selected experiment description and any shortened original title are shown beneath the controls. Legacy archived definitions remain immutable; search includes descriptions and original titles.
 A running report older than 90 seconds is marked as having no recent data;
 this is a freshness warning, not a fabricated failure or proof of process liveness. Each build publishes a fingerprint of its embedded UI assets.
 When the experiments endpoint reports a different fingerprint, the viewer

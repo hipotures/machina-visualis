@@ -60,6 +60,29 @@ function statusInfo(experiment, now = Date.now()) {
   if (experiment.status === 'interrupted') return ['Interrupted','pending'];
   return ['Unknown status','pending'];
 }
+// Keep historical titles intact in metadata; shorten only their selector presentation.
+function shortTitle(title) {
+  const legacy = title.match(/^ATS (\S+) \S+ \S+ reward dwell=\S+ cap=\d+ joint=(\S+) migration=\d+ repeat (\d+)$/);
+  if (legacy) {
+    const [,name,mode,repeat] = legacy;
+    const policy = mode === 'learned' ? 'Paired Ridge' : mode === 'random' ? 'Random Joint' : 'joint off';
+    return name+' · '+policy+' · #'+(Number(repeat)+1);
+  }
+  const chars = Array.from(title);
+  return chars.length > 58 ? chars.slice(0,55).join('')+'…' : title;
+}
+function selectorStatus(experiment, now = Date.now()) {
+  const [label,tone] = statusInfo(experiment,now);
+  if (experiment.status === 'completed' && experiment.latest != null) return {label,tone:'completed',symbol:'✓'};
+  return {label,tone,symbol:tone==='success'?'●':tone==='danger'?'×':'!'};
+}
+function updateOption(option, experiment, now = Date.now()) {
+  const {label,tone,symbol} = selectorStatus(experiment,now);
+  option.textContent = symbol+' '+shortTitle(experiment.title);
+  option.dataset.tone = tone;
+  option.title = label+' · '+experiment.title;
+  option.setAttribute('aria-label',label+' · '+experiment.title);
+}
 function showObservation(experiment, loading = false) {
   const state = $('dashboard-state'), badge = $('dashboard-status');
   const latest = experiment?.latest, started = experiment?.started;
@@ -75,6 +98,15 @@ function showObservation(experiment, loading = false) {
     ? ageText((experiment.status==='running'?now:latest)-started) : '—';
   $('dashboard-load').textContent = loading ? 'Loading charts…' : '';
   state.hidden = !experiment;
+  if(experiment) select.dataset.tone = selectorStatus(experiment,now).tone;
+  else delete select.dataset.tone;
+  const detail = $('dashboard-description');
+  const fullTitle = experiment?.title || '';
+  const desc = experiment?.description || '';
+  $('dashboard-full-title').textContent = shortTitle(fullTitle) !== fullTitle ? fullTitle : '';
+  $('dashboard-description-text').textContent = desc;
+  detail.hidden = !experiment || (!desc && shortTitle(fullTitle) === fullTitle);
+  $('dashboard-samples').textContent = experiment ? number.format(experiment.count)+' samples' : '';
 }
 function renderLive(archive) {
   renderArchive(dashboard,archive.archive,{sinceMs:archive.since,latestMs:archive.latest,sharedTime:true,showOverview:false});
@@ -108,7 +140,7 @@ function updateOverview() {
 }
 function renderExperiments() {
   const query = $('experiment-search').value.trim().toLowerCase();
-  const items = experimentItems.filter(e => (e.title + ' ' + e.id).toLowerCase().includes(query));
+  const items = experimentItems.filter(e => (e.title + ' ' + (e.description || '') + ' ' + e.id).toLowerCase().includes(query));
   $('experiment-count').textContent = number.format(items.length) + ' / ' + number.format(experimentItems.length);
   $('experiment-table-wrap').hidden = !items.length;
   $('experiment-empty').hidden = !!items.length;
@@ -117,7 +149,9 @@ function renderExperiments() {
   $('experiment-list').replaceChildren(...items.map(e => {
     const row = document.createElement('tr');
     const title = document.createElement('td');
-    title.append(el('strong',e.title),el('span',e.id,'mv-experiment-id'));
+    title.append(el('strong',shortTitle(e.title)),el('span',e.id,'mv-experiment-id'));
+    if(shortTitle(e.title)!==e.title) title.append(el('span',e.title,'mv-experiment-description'));
+    if(e.description) title.append(el('span',e.description,'mv-experiment-description'));
     const count = el('td',number.format(e.count),'tm-num');
     const status = el('td','');
     const [label,tone] = statusInfo(e);
@@ -302,10 +336,13 @@ async function refresh(force = false, selectionOnly = false) {
       sources(sourceItems);
       updateOverview();
       if (changed) {
-        select.replaceChildren(...experimentItems.map(x => new Option((statuses[x.status] || 'Waiting') + ' · ' + x.title + ' · ' + number.format(x.count) + ' samples',x.id)));
+        select.replaceChildren(...experimentItems.map(x => new Option('',x.id)));
         renderExperiments();
       }
     }
+    // Refresh status colors even if only the freshness deadline has changed.
+    const byId = new Map(experimentItems.map(x=>[x.id,x]));
+    for (const option of select.options) { const item=byId.get(option.value); if(item) updateOption(option,item); }
     const previous = nextSelection;
     pendingSelection = '';
     if (experimentItems.some(x => x.id === previous)) select.value = previous;
