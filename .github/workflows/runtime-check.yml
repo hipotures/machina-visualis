@@ -14,6 +14,7 @@ on:
       - 'assets/shell.js'
       - 'assets/shell.css'
       - 'scripts/check-shell.mjs'
+      - 'scripts/check-live-selection.mjs'
       - 'scripts/check-recovery.sh'
       - 'scripts/check-history.sh'
       - 'scripts/catalog.sh'
@@ -44,4 +45,5 @@ jobs:
       - run: bash scripts/catalog.sh
       - run: node scripts/check-renderer.mjs
       - run: node scripts/check-shell.mjs
+      - run: node scripts/check-live-selection.mjs
       - run: node --input-type=module --check < renderer/renderer.js && node --input-type=module --check < dashboards/gallery.js && node --input-type=module --check < live/app.js

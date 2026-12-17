@@ -23,7 +23,7 @@ struct Settings {
     require_persistence: bool,
     #[arg(long, env = "MV_BIND", default_value = "127.0.0.1:8080")]
     bind: std::net::SocketAddr,
-    #[arg(long, env = "MV_POLL_SECONDS", default_value_t = 30)]
+    #[arg(long, env = "MV_POLL_SECONDS", default_value_t = 5)]
     poll_seconds: u64,
     #[arg(long, env = "HOMESTACK_HEARTBEAT_SECONDS", default_value_t = 60)]
     heartbeat_seconds: u64,

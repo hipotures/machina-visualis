@@ -1,0 +1,25 @@
+// Exercise the live selection and status rules without a frontend dependency.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const source=readFileSync('live/app.js','utf8');
+const code=source.slice(source.indexOf('function chooseExperiment('),source.indexOf('function showObservation('));
+const ctx={staleAfterMs:90000,Date};
+runInNewContext(code,ctx);
+const choose=ctx.chooseExperiment;
+const a={id:'old',status:'completed',started:1000,latest:3000};
+const b={id:'active',status:'running',started:2000,latest:4000};
+const n={id:'new',status:'running',started:5000,latest:5000};
+assert.equal(choose([n,b,a],[b,a],'old','',true,true),'new');
+assert.equal(choose([n,b,a],[b,a],'old','',false,true),'old');
+assert.equal(choose([n,b,a],[b,a],'old','active',true,true),'active');
+assert.equal(choose([n,b,a],[n,b,a],'old','',true,true),'old');
+assert.equal(choose([n,b,a],[],'old','',true,false),'old');
+assert.equal(choose([n,b,a],[],'','',true,false),'new');
+assert.equal(choose([{...n,status:'completed'},b,a],[b,a],'old','',true,true),'old');
+assert.equal(ctx.statusInfo(n,6000)[1],'success');
+assert.equal(ctx.statusInfo(n,100000)[0],'Running · no recent data');
+assert.equal(ctx.statusInfo({...n,status:'failed'},100000)[1],'danger');
+assert.equal(ctx.statusInfo({...n,latest:null},100000)[0],'Waiting for first measurement');
+assert.equal(ctx.ageText(65000),'1m 5s');
+console.log('PASS: follow new, explicit selection, stable archive selection and freshness');

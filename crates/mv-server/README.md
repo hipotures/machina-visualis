@@ -4,7 +4,7 @@ Central Rust application using the Laravel Rust 0.2 application bootstrap,
 Axum 0.8 API routes, Tokio, SQLx SQLite WAL and the same browser renderer as
 the static gallery. Build with cargo build --release -p mv-server.
 Configure MV_DATA_DIR, MV_BIND,
-MV_POLL_SECONDS (default 30), HOMESTACK_HEARTBEAT_SECONDS (default 60).
+MV_POLL_SECONDS (default 5), HOMESTACK_HEARTBEAT_SECONDS (default 60).
 The data directory is private and stores source settings, credentials,
 definitions and measurements. SQLite WAL uses synchronous FULL before ACK.
 Do not place its database on a network filesystem. Back up using SQLite's
@@ -25,8 +25,16 @@ Changing an origin requires supplying a new token. Up to 64 sources are
 supported. Rejected files and failed connections appear in the source
 summary. Use the source and collector logs for individual file diagnostics.
 
-The viewer polls every 30 seconds while visible and checks again when the tab
-becomes visible. Each build publishes a fingerprint of its embedded UI assets.
+The viewer polls every five seconds while visible and checks again when the tab
+becomes visible. The collector defaults to five seconds unless MV_POLL_SECONDS
+is explicitly configured. The experiment list sorts by first observed timestamp,
+not the latest update. Follow new (enabled by default, stored in the browser)
+selects newly discovered running experiments while the dashboard is open;
+turn it off to inspect archives without automatic selection. First observation
+is the earliest recorded producer timestamp, not a reconstructed process start.
+The dashboard separately shows last observation, data age and elapsed time.
+A running report older than 90 seconds is marked as having no recent data;
+this is a freshness warning, not a fabricated failure or proof of process liveness. Each build publishes a fingerprint of its embedded UI assets.
 When the experiments endpoint reports a different fingerprint, the viewer
 reloads automatically and restores the experiment and window. Reload waits
 while the source editor is open. Pages loaded before this mechanism was

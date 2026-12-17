@@ -28,7 +28,7 @@ pid=$!
 for _ in {1..300}; do grep -q 'listening on' "$work/server.log" && break; sleep .1; done
 base=http://$(awk '/listening on/{print $NF;exit}' "$work/server.log")/api/v1
 api() { curl -fsS --max-time 30 "$base/$1" "${@:2}"; }
-api experiments | jq -e '.experiments[0] | .count==10001 and .latest==10001000 and .status=="running"'
+api experiments | jq -e '.experiments[0] | .count==10001 and .started==1000 and .latest==10001000 and .status=="running"'
 path=archives/demo-tensor
 [[ $(api "$path" -s -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 413 ]]
 api "$path?since_ms=10001000" -D "$work/headers" |
@@ -64,4 +64,19 @@ api "sources/$id" -X PATCH --json '{"enabled":false}' | jq -e .ok
 api "sources/$id" -X PUT --json '{"name":"Edited","url":"http://127.0.0.1:1"}' | jq -e .ok
 [[ $(api "sources/$id" -X PUT --json '{"name":"Moved","url":"http://127.0.0.1:2"}' -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 409 ]]
 api sources | jq -e '.sources[0] | .name=="Edited" and (.enabled|not) and (has("token")|not)'
-echo 'PASS migration, late snapshots, bounded windows, streaming export and private source edits'
+# A newly registered producer with an empty startup measurement is visible.
+sqlite3 -bail "$db" <<'SQL'
+INSERT INTO definitions SELECT 'new-run',version,json_set(payload,'$.experiment_id','new-run'),source_id FROM definitions WHERE experiment_id='demo-tensor';
+INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)
+SELECT 'new-run','startup',version,20000000,json_set(payload,'$.experiment_id','new-run','$.measurement_id','startup','$.observed_at','1970-01-01T05:33:20Z','$.status','running','$.datasets',json('{}')),source_id
+FROM measurements WHERE experiment_id='demo-tensor' AND id='m00001';
+SQL
+api experiments | jq -e '.experiments[0] | .id=="new-run" and .started==20000000 and .latest==20000000 and .status=="running" and .count==1'
+# A late update to an older run must not reorder the start-based archive.
+sqlite3 -bail "$db" <<'SQL'
+INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)
+SELECT experiment_id,'late-completion',version,30000000,json_set(payload,'$.measurement_id','late-completion','$.observed_at','1970-01-01T08:20:00Z','$.status','completed'),source_id
+FROM measurements WHERE experiment_id='demo-tensor' AND id='m00001';
+SQL
+api experiments | jq -e '.experiments[0].id=="new-run" and .experiments[1].started==1000 and .experiments[1].status=="completed"'
+echo 'PASS migration, late snapshots, bounded windows, streaming export, start ordering and private source edits'

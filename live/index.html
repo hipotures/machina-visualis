@@ -19,7 +19,11 @@
 .mv-dashboard-controls {align-items:center;margin-bottom:var(--tm-space-3);gap:var(--tm-space-2)}
 .mv-dashboard-controls .mv-selection {flex:1 1 14rem;max-width:26rem}
 .mv-dashboard-controls .tm-select.mv-selection {width:100%}
-.mv-dashboard-state {flex:0 0 11rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-dashboard-state {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-bottom:var(--tm-space-4)}
+.mv-dashboard-state .tm-badge {font-size:var(--tm-text-sm);font-weight:var(--tm-weight-semibold);padding:var(--tm-space-1-5) var(--tm-space-3)}
+.mv-run-time {display:grid;gap:var(--tm-space-1);font:var(--tm-text-sm)/1.4 var(--tm-font-mono)}
+.mv-run-time span:first-child {color:var(--tm-text-2);font:var(--tm-text-xs)/1.4 var(--tm-font-sans)}
+.mv-follow {display:inline-flex;gap:var(--tm-space-1-5);align-items:center;white-space:nowrap}
 #dashboard > .mv-section:first-of-type {margin-block-start:0}
 .mv-empty {padding:clamp(2rem,6vw,5rem) var(--tm-space-4);text-align:center;display:grid;justify-items:center;gap:var(--tm-space-3)}
 .mv-empty svg {width:48px;height:48px;color:var(--tm-text-3)}
@@ -79,7 +83,15 @@
           <button id="refresh" class="tm-btn" type="button">Refresh</button>
           <button id="reset-zoom" class="tm-btn tm-btn--ghost" type="button" data-tm-tip="Ctrl + scroll on a time chart to zoom all time charts">Reset zoom</button>
           <button id="export" class="tm-btn" type="button" disabled>Download archive</button>
-          <span id="dashboard-state" class="tm-meta mv-dashboard-state" role="status"></span>
+          <label class="mv-follow tm-label"><input id="follow-new" type="checkbox" checked> Follow new</label>
+        </div>
+        <div id="dashboard-state" class="mv-dashboard-state" hidden>
+          <strong id="dashboard-status" class="tm-badge" role="status"></strong>
+          <div class="mv-run-time"><span>First observation</span><span id="dashboard-start">—</span></div>
+          <div class="mv-run-time"><span>Last observation</span><span id="dashboard-latest">—</span></div>
+          <div class="mv-run-time"><span>Data age</span><span id="dashboard-age">—</span></div>
+          <div class="mv-run-time"><span>Elapsed since first observation</span><span id="dashboard-duration">—</span></div>
+          <span id="dashboard-load" class="tm-meta"></span>
         </div>
         <div id="dashboard"></div>
       </section>
@@ -87,7 +99,7 @@
     <section id="page-experiments" aria-labelledby="experiments-title" hidden>
       <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="experiments-title">Experiments</h1><p class="tm-subtitle">Browse collected experiments and open their dashboards. Archived results remain available when a source is removed.</p></div></header>
       <section class="tm-panel"><div class="tm-panel__head mv-section-head"><h2>Experiment archive <span id="experiment-count" class="tm-meta"></span></h2><input id="experiment-search" type="search" class="tm-input mv-search" placeholder="Search experiments" aria-label="Search experiments"></div>
-      <div id="experiment-table-wrap" class="mv-table" hidden><table class="tm-table"><thead><tr><th>Experiment</th><th>Last reported status</th><th class="tm-col-num">Measurements</th><th>Last observation</th><th>Definition</th><th><span class="tm-meta">Action</span></th></tr></thead><tbody id="experiment-list"></tbody></table></div>
+      <div id="experiment-table-wrap" class="mv-table" hidden><table class="tm-table"><thead><tr><th>Experiment</th><th>Last reported status</th><th class="tm-col-num">Measurements</th><th>First observation</th><th>Last observation</th><th>Definition</th><th><span class="tm-meta">Action</span></th></tr></thead><tbody id="experiment-list"></tbody></table></div>
       <div id="experiment-empty" class="mv-empty" hidden><h2 id="experiment-empty-title">No experiments yet</h2><p id="experiment-empty-note">Collected definitions and measurements will appear here.</p><a class="tm-btn" href="#sources">View sources</a></div>
       </section>
     </section>

@@ -13,6 +13,9 @@ const pages = ['dashboard','experiments','sources'];
 const uiRevision = document.querySelector('meta[name="mv-ui-revision"]')?.content;
 const restoreKey = 'mv-restore-workspace';
 let reloading = false;
+const staleAfterMs = 90000;
+const followKey = 'mv-follow-new-experiments';
+try { $('follow-new').checked = localStorage.getItem(followKey) !== 'false'; } catch {}
 try {
   const saved = JSON.parse(sessionStorage.getItem(restoreKey));
   sessionStorage.removeItem(restoreKey);
@@ -29,13 +32,49 @@ function report(error) {
   if (currentPage === 'dashboard') toast({title:error.message,timeout:6000});
   else message(error.message,true);
 }
+// Stable start order, independent of later samples or completion. New IDs alone
+// trigger auto-follow; an update to an already known experiment never does.
+function chooseExperiment(items, oldItems, previous, explicit, follow, initialized) {
+  const has = id => items.some(item => item.id === id);
+  if (explicit && has(explicit)) return explicit;
+  if (follow && initialized) {
+    const known = new Set(oldItems.map(item => item.id));
+    const next = items.find(item => !known.has(item.id) && (item.status === 'running' || item.status == null));
+    if (next) return next.id;
+  }
+  if (has(previous)) return previous;
+  return (items.find(item => item.status === 'running') || items[0])?.id || '';
+}
+function ageText(ms) {
+  if (ms == null) return '—';
+  const s = Math.max(0,Math.floor(ms/1000));
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60);
+  return h ? h+'h '+m+'m '+s%60+'s' : m ? m+'m '+s%60+'s' : s+'s';
+}
+function statusInfo(experiment, now = Date.now()) {
+  if (!experiment || experiment.latest == null) return ['Waiting for first measurement','pending'];
+  if (experiment.status === 'running') return now-experiment.latest > staleAfterMs
+    ? ['Running · no recent data','pending'] : ['Running','success'];
+  if (experiment.status === 'completed') return ['Completed','success'];
+  if (experiment.status === 'failed') return ['Failed','danger'];
+  if (experiment.status === 'interrupted') return ['Interrupted','pending'];
+  return ['Unknown status','pending'];
+}
 function showObservation(experiment, loading = false) {
-  const state = $('dashboard-state');
-  const latest = experiment?.latest;
-  const status = statuses[experiment?.status] || 'Unknown status';
-  state.textContent = loading ? 'Loading experiment…' : latest != null
-    ? status + ' · ' + formatTime(latest,undefined,true) : 'No measurements';
-  state.title = !loading && latest != null ? status + ' · ' + formatTime(latest) : state.textContent;
+  const state = $('dashboard-state'), badge = $('dashboard-status');
+  const latest = experiment?.latest, started = experiment?.started;
+  const now = Date.now();
+  const [label,tone] = statusInfo(experiment,now);
+  badge.textContent = label;
+  badge.className = 'tm-badge tm-badge--'+tone;
+  badge.title = 'Last reported status; recent observations do not prove the process is still alive.';
+  $('dashboard-start').textContent = started != null ? formatTime(started) : '—';
+  $('dashboard-latest').textContent = latest != null ? formatTime(latest) : '—';
+  $('dashboard-age').textContent = latest != null ? ageText(now-latest)+' ago' : '—';
+  $('dashboard-duration').textContent = started != null && latest != null
+    ? ageText((experiment.status==='running'?now:latest)-started) : '—';
+  $('dashboard-load').textContent = loading ? 'Loading charts…' : '';
+  state.hidden = !experiment;
 }
 function renderLive(archive) {
   renderArchive(dashboard,archive.archive,{sinceMs:archive.since,latestMs:archive.latest,sharedTime:true,showOverview:false});
@@ -80,12 +119,15 @@ function renderExperiments() {
     const title = document.createElement('td');
     title.append(el('strong',e.title),el('span',e.id,'mv-experiment-id'));
     const count = el('td',number.format(e.count),'tm-num');
-    const status = el('td',statuses[e.status] || '—');
-    const latest = el('td',e.latest === null ? '—' : formatTime(e.latest));
+    const status = el('td','');
+    const [label,tone] = statusInfo(e);
+    status.append(el('span',label,'tm-badge tm-badge--'+tone));
+    const started = el('td',e.started == null ? '—' : formatTime(e.started));
+    const latest = el('td',e.latest == null ? '—' : formatTime(e.latest));
     const version = el('td','v' + e.version);
     const controls = document.createElement('td');
     controls.append(action('Open dashboard',() => openExperiment(e.id)));
-    row.append(title,status,count,latest,version,controls);
+    row.append(title,status,count,started,latest,version,controls);
     return row;
   }));
 }
@@ -248,21 +290,23 @@ async function refresh(force = false, selectionOnly = false) {
   const active = refreshRequest;
   const get = path => request(path,'GET',undefined,signal);
   try {
+    let nextSelection = pendingSelection || selectedId || select.value;
     if (!selectionOnly) {
       const [s,e] = await Promise.all(['sources','experiments'].map(async path => (await get(path)).json()));
       signal.throwIfAborted();
       sourceItems = s.sources;
       const changed = !loaded || JSON.stringify(experimentItems) !== JSON.stringify(e.experiments);
+      nextSelection = chooseExperiment(e.experiments,experimentItems,nextSelection,pendingSelection,$('follow-new').checked && currentPage==='dashboard',loaded);
       experimentItems = e.experiments;
       loaded = true;
       sources(sourceItems);
       updateOverview();
       if (changed) {
-        select.replaceChildren(...experimentItems.map(x => new Option(x.title + ' · ' + number.format(x.count) + ' samples',x.id)));
+        select.replaceChildren(...experimentItems.map(x => new Option((statuses[x.status] || 'Waiting') + ' · ' + x.title + ' · ' + number.format(x.count) + ' samples',x.id)));
         renderExperiments();
       }
     }
-    const previous = pendingSelection || selectedId || select.value;
+    const previous = nextSelection;
     pendingSelection = '';
     if (experimentItems.some(x => x.id === previous)) select.value = previous;
     const selected = experimentItems.find(x => x.id === select.value);
@@ -304,8 +348,8 @@ async function refresh(force = false, selectionOnly = false) {
     preloadOther(id,span);
   } catch (error) {
     if (error.name !== 'AbortError' && currentPage === 'dashboard' && !view) {
-      $('dashboard-state').textContent = 'Could not load data';
-      $('dashboard-state').title = error.message;
+      $('dashboard-load').textContent = 'Could not load charts';
+      $('dashboard-load').title = error.message;
     }
     report(error);
   }
@@ -323,6 +367,7 @@ $('empty-source').onclick = () => {
 $('experiment-search').oninput = renderExperiments;
 window.addEventListener('hashchange',showPage);
 $('refresh').onclick = () => refresh(true);
+$('follow-new').onchange = () => { try { localStorage.setItem(followKey,String($('follow-new').checked)); } catch {} };
 $('reset-zoom').onclick = () => resetChartZoom(dashboard);
 select.onchange = () => { selectedId = select.value; resetView(); refresh(true,loaded); };
 $('range').onchange = () => { prefetch?.controller.abort(); prefetch=null; resetView(); refresh(true,loaded); };
@@ -362,7 +407,13 @@ $('export').onclick = async () => {
 };
 showPage();
 if (currentPage !== 'dashboard') refresh();
-setInterval(() => { if (!document.hidden && !refreshRequest) refresh(); },30000);
+setInterval(() => { if (!document.hidden && !refreshRequest) refresh(); },5000);
+setInterval(() => {
+  if (!document.hidden && currentPage === 'dashboard') {
+    const selected=experimentItems.find(e => e.id===selectedId);
+    if(selected) showObservation(selected,!view);
+  }
+},1000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !refreshRequest) refresh();
 });

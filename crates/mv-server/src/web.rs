@@ -163,12 +163,14 @@ async fn experiments(State(a): State<App>) -> Api {
     let rows = sqlx::query(
         "SELECT d.experiment_id, d.version, d.payload->>'title' AS title,
                 coalesce(h.samples,0) AS count, h.latest,
+                (SELECT observed_ms FROM measurements m WHERE m.experiment_id=d.experiment_id
+                 ORDER BY observed_ms,id LIMIT 1) AS started,
                 (SELECT m.payload->>'status' FROM measurements m
                  WHERE m.experiment_id=d.experiment_id AND m.observed_ms=h.latest
                  ORDER BY m.id DESC LIMIT 1) AS status
          FROM definitions d LEFT JOIN history h USING(experiment_id)
          WHERE d.version=(SELECT MAX(x.version) FROM definitions x WHERE x.experiment_id=d.experiment_id)
-         ORDER BY latest DESC,d.experiment_id",
+         ORDER BY started DESC,d.experiment_id",
     )
     .fetch_all(&a.db)
     .await?;
@@ -177,7 +179,7 @@ async fn experiments(State(a): State<App>) -> Api {
         result.push(json!({
             "id":r.get::<String,_>("experiment_id"),"version":r.get::<i64,_>("version"),
             "title":r.get::<String,_>("title"),"count":r.get::<i64,_>("count"),
-            "latest":r.get::<Option<i64>,_>("latest"),"status":r.get::<Option<String>,_>("status")
+            "started":r.get::<Option<i64>,_>("started"),"latest":r.get::<Option<i64>,_>("latest"),"status":r.get::<Option<String>,_>("status")
         }));
     }
     Ok(Json(json!({"experiments":result})))
