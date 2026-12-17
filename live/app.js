@@ -112,13 +112,13 @@ function rankRows(item) {
 // A reduction from the input is not a catalog record. Compare only with
 // the historical, pinned ZT reference, never a later refreshed catalog.
 function rankComparison(row,reference){
-  if(!row)return {label:'No observation',tone:'neutral'};
+  if(!row)return {label:'No observation',tone:'neutral',compact:'—'};
   const zt=reference?.catalog_zt;
-  if(!Number.isSafeInteger(zt)||zt<=0)return {label:'ZT reference unknown',tone:'neutral'};
+  if(!Number.isSafeInteger(zt)||zt<=0)return {label:'ZT reference unknown',tone:'neutral',compact:'—'};
   const delta=row.best_rank-zt;
-  return delta<0?{label:Math.abs(delta)+' below pinned ZT',tone:'record'}:
-    delta===0?{label:'Pinned ZT matched',tone:'matched'}:
-    {label:delta+' above pinned ZT',tone:'neutral'};
+  return delta<0?{label:Math.abs(delta)+' below pinned ZT',tone:'record',compact:'−'+Math.abs(delta)}:
+    delta===0?{label:'Pinned ZT matched',tone:'matched',compact:'='}:
+    {label:delta+' above pinned ZT',tone:'neutral',compact:'+'+delta};
 }
 function rankOverview(item){
   if(!item||(!item.trial_identity?.length&&!rankRows(item).length))return null;
@@ -158,6 +158,43 @@ function comparisonRows(items) {
   }
   return {columns,algorithms,other};
 }
+function headerIdentity(item){
+  if(!item)return null;
+  const rows=Array.isArray(item.trial_identity)?item.trial_identity:[];
+  const identity=rows.length===1?rows[0]:null;
+  const tensor=tensorName(item);
+  const policies=typeof identity?.policies==='string'?identity.policies.split(',').map(p=>p.trim()).filter(Boolean):[];
+  const policy=policies.map(p=>algorithmName(p,identity)).join(' / ');
+  const title=tensor&&policy?tensor+' · '+policy:shortTitle(item.title);
+  const settings=[];
+  if(identity){
+    if(Number.isFinite(identity.budget_s)&&identity.budget_s>0)settings.push(['Budget',identity.budget_s+' s']);
+    if(Number.isSafeInteger(identity.walkers)&&identity.walkers>0)settings.push(['Walkers',String(identity.walkers)]);
+    if(typeof identity.seed==='string')settings.push(['Seed',identity.seed]);
+    if(typeof identity.walker_state==='string')settings.push(['State',identity.walker_state]);
+    if(Number.isSafeInteger(identity.repeat)&&identity.repeat>=0)settings.push(['Repeat','#'+(identity.repeat+1)]);
+  }
+  return {title,session:item.session?.title||'',group:item.session?.group_title||'',settings};
+}
+function renderHeaderIdentity(experiment){
+  const header=$('dashboard-identity'), info=headerIdentity(experiment);
+  header.hidden=!info;
+  if(!info)return;
+  $('dashboard-heading').textContent=info.title;
+  const context=$('dashboard-session-context');
+  context.textContent=[info.session,info.group].filter(Boolean).join(' / ');
+  context.hidden=!context.textContent;
+  const settings=$('dashboard-settings-summary');
+  const signature=JSON.stringify(info.settings);
+  if(settings.dataset.signature!==signature){
+    settings.replaceChildren(...info.settings.map(([label,value])=>{
+      const field=el('div','','mv-header-field');
+      field.append(el('span',label,'tm-meta'),el('strong',value));return field;
+    }));
+    settings.dataset.signature=signature;
+  }
+  settings.hidden=!info.settings.length;
+}
 function renderRankOverview(experiment){
   const summary=rankOverview(experiment),bar=$('dashboard-rank-overview');
   bar.hidden=!summary;
@@ -171,6 +208,7 @@ function renderRankOverview(experiment){
   $('rank-best').title=summary.policy?'Best verified rank reported by '+summary.policy:'No verified rank reported yet';
 }
 function showObservation(experiment, loading = false) {
+  renderHeaderIdentity(experiment);
   renderRankOverview(experiment);
   const state = $('dashboard-state'), badge = $('dashboard-status');
   const latest = experiment?.latest, started = experiment?.started;
@@ -270,19 +308,30 @@ function renderSessions(){
           const td=el('td','','tm-num');const entries=cells.get(tensor)||[];
           if(!entries.length)td.textContent='—';
           for(const {item,identity,ref,row} of entries){
-            const result=row?row.start_rank+' → '+row.best_rank:'Pending result';
+            const result=row?row.start_rank+' → '+row.best_rank:'—';
             const comparison=rankComparison(row,ref);
             const button=el('button',result,'tm-link'+(comparison.tone==='record'?' mv-rank-gain':''));
             button.type='button';button.onclick=()=>openExperiment(item.id);
-            const status=el('span',selectorStatus(item).symbol+' #'+(Number(identity.repeat)+1)+' · '+comparison.label,'tm-meta');
-            status.dataset.tone=comparison.tone;
-            status.title='Repeat '+(Number(identity.repeat)+1)+'; '+comparison.label+'; '+selectorStatus(item).label;
-            td.append(button,status);
+            const runStatus=selectorStatus(item);
+            const repeat=Number(identity.repeat)+1;
+            const detail='Repeat '+repeat+'; '+comparison.label+'; '+runStatus.label;
+            button.title=detail;
+            button.setAttribute('aria-label',tensor+' '+name+': '+result+'; '+detail);
+            const meta=el('div','','mv-cell-meta');
+            const status=el('span',runStatus.symbol+' #'+repeat,'mv-cell-status');
+            status.dataset.tone=runStatus.tone;
+            status.title=runStatus.label;
+            const delta=el('span',comparison.compact,'mv-cell-delta');
+            delta.dataset.tone=comparison.tone;
+            delta.title=comparison.label;
+            meta.append(status,delta);
+            td.append(button,meta);
           }
           tr.append(td);
         }
       }
       wrap.append(table);section.append(wrap);
+      section.append(el('p','ΔZT: + above reference, = matched, − below reference; — unknown.','tm-meta mv-matrix-legend'));
     }
     for(const item of other){
       const line=el('div','','mv-session-controls');
@@ -339,11 +388,15 @@ function renderExperiments() {
     const result=el('td','');
     const ranks=rankRows(e);
     for(const r of ranks){
-      const label=algorithmName(r.policy,e.trial_identity?.[0])+': '+r.start_rank+' → '+r.best_rank+' (target '+r.target+')';
+      const label=algorithmName(r.policy,e.trial_identity?.[0])+': '+r.start_rank+' → '+r.best_rank;
       const comparison=rankComparison(r,e.rank_reference?.[0]);
-      const line=el('span',label+' · '+comparison.label,'mv-experiment-description'+(comparison.tone==='record'?' mv-rank-gain':''));
+      const block=el('div','','mv-archive-result');
+      const line=el('strong',label,'mv-archive-rank');
+      const note=el('span','Target '+r.target+' · '+comparison.label,'mv-experiment-description');
       line.dataset.tone=comparison.tone;
-      result.append(line);
+      note.dataset.tone=comparison.tone;
+      block.append(line,note);
+      result.append(block);
     }
     if(!ranks.length)result.textContent='—';
     const tensor=el('td',tensorName(e)||'—','mv-tensor-name');
@@ -588,6 +641,8 @@ $('empty-source').onclick = () => {
   showPage();
   if (!sourceItems.length) edit();
 };
+try { $('dashboard-description').open=localStorage.getItem('mv-description-open')==='true'; } catch {}
+$('dashboard-description').addEventListener('toggle',()=>{try{localStorage.setItem('mv-description-open',String($('dashboard-description').open));}catch{}});
 $('experiment-search').oninput = renderExperiments;
 $('session-select').onchange=()=>{
   selectedSession=$('session-select').value;
