@@ -16,8 +16,9 @@ assert.equal(mobile.xAxis[0].axisLabel.formatter(Date.UTC(2026,11,11,12,5)),'12:
 const warsaw=chartPresentation(310,250,option,690000,{},undefined,'Europe/Warsaw').xAxis[0].axisLabel.formatter;
 assert.equal(warsaw(Date.UTC(2026,11,11,12,5)),'13:05');
 assert.equal(warsaw(Date.UTC(2026,6,11,12,5)),'14:05');
-assert.match(formatTime('2026-10-25T00:30:00Z','Europe/Warsaw'),/02:30:00 GMT\+2$/);
-assert.match(formatTime('2026-10-25T01:30:00Z','Europe/Warsaw'),/02:30:00 GMT\+1$/);
+assert.match(formatTime('2026-10-25T00:30:00Z','Europe/Warsaw'),/02:30:00$/);
+assert.match(formatTime('2026-10-25T01:30:00Z','Europe/Warsaw',false,true),/02:30:00 GMT\+1$/);
+assert.match(formatTime('2026-10-25T00:30:00Z','Europe/Warsaw',false,true),/02:30:00 GMT\+2$/);
 assert.equal(mobile.yAxis[0].min,0);
 assert.equal(mobile.yAxis[0].max,100);
 assert.equal(mobile.yAxis[1].position,'right');

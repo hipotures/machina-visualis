@@ -63,6 +63,15 @@ function statusInfo(experiment, now = Date.now()) {
   return ['Unknown status','pending'];
 }
 // Keep historical titles intact in metadata; shorten only their selector presentation.
+function tensorName(item) {
+  const values=[...new Set((Array.isArray(item.trial_identity)?item.trial_identity:[]).map(r=>r.tensor).filter(s=>typeof s==='string'&&s.trim()))];
+  if(values.length)return values.join(', ');
+  // Older named benchmark definitions encode the format in the case ID.
+  // Never infer a tensor from rank alone or from a generic custom case.
+  if(typeof item.title!=='string')return '';
+  const known=item.title.match(/^ATS ([a-z]{2}\d+)(?:[- ]|$)/);
+  return known?.[1]||'';
+}
 function shortTitle(title) {
   const legacy = title.match(/^ATS (\S+) \S+ \S+ reward dwell=\S+ cap=\d+ joint=(\S+) migration=\d+ repeat (\d+)$/);
   if (legacy) {
@@ -133,7 +142,9 @@ function showObservation(experiment, loading = false) {
   badge.className = 'tm-badge tm-badge--'+tone;
   badge.title = 'Last reported status; recent observations do not prove the process is still alive.';
   $('dashboard-start').textContent = started != null ? formatTime(started) : '—';
+  $('dashboard-start').title = started != null ? formatTime(started,undefined,false,true) : '';
   $('dashboard-latest').textContent = latest != null ? formatTime(latest) : '—';
+  $('dashboard-latest').title = latest != null ? formatTime(latest,undefined,false,true) : '';
   $('dashboard-age').textContent = latest != null ? ageText(now-latest)+' ago' : '—';
   $('dashboard-duration').textContent = started != null && latest != null
     ? ageText((experiment.status==='running'?now:latest)-started) : '—';
@@ -239,9 +250,28 @@ function renderSessions(){
     root.append(section);
   }
 }
+function timestampCell(value){
+  const cell=el('td',value==null?'—':formatTime(value),'mv-timestamp');
+  if(value!=null)cell.title=formatTime(value,undefined,false,true);
+  return cell;
+}
+function dashboardAction(id){
+  const button=action('Open dashboard',()=>openExperiment(id));
+  button.classList.add('tm-btn--icon');
+  button.textContent='';
+  button.setAttribute('aria-label','Open dashboard');
+  button.title='Open dashboard';
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');
+  for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'18',height:'18',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
+  const path=document.createElementNS(ns,'path');
+  path.setAttribute('d','M3 3v18h18M7 16l4-5 4 3 6-7');
+  svg.append(path);button.append(svg);
+  return button;
+}
 function renderExperiments() {
   const query = $('experiment-search').value.trim().toLowerCase();
-  const items = experimentItems.filter(e => (e.title + ' ' + (e.description || '') + ' ' + (e.session?.title || '') + ' ' + (e.session?.group_title || '') + ' ' + e.id).toLowerCase().includes(query));
+  const items = experimentItems.filter(e => (e.title + ' ' + tensorName(e) + ' ' + (e.description || '') + ' ' + (e.session?.title || '') + ' ' + (e.session?.group_title || '') + ' ' + e.id).toLowerCase().includes(query));
   $('experiment-count').textContent = number.format(items.length) + ' / ' + number.format(experimentItems.length);
   $('experiment-table-wrap').hidden = !items.length;
   $('experiment-empty').hidden = !!items.length;
@@ -251,17 +281,18 @@ function renderExperiments() {
     const row = document.createElement('tr');
     const title = document.createElement('td');
     title.append(el('strong',shortTitle(e.title)),el('span',e.id,'mv-experiment-id'));
-    if(shortTitle(e.title)!==e.title) title.append(el('span',e.title,'mv-experiment-description'));
-    if(e.description) title.append(el('span',e.description,'mv-experiment-description'));
+    // Detailed descriptions remain on the dashboard and searchable in the archive.
+    title.title=[e.title,e.description].filter(Boolean).join('\n');
     const count = el('td',number.format(e.count),'tm-num');
     const status = el('td','');
     const [label,tone] = statusInfo(e);
     status.append(el('span',label,'tm-badge tm-badge--'+tone));
-    const started = el('td',e.started == null ? '—' : formatTime(e.started));
-    const latest = el('td',e.latest == null ? '—' : formatTime(e.latest));
+    const started=timestampCell(e.started);
+    const latest=timestampCell(e.latest);
     const version = el('td','v' + e.version);
     const controls = document.createElement('td');
-    controls.append(action('Open dashboard',() => openExperiment(e.id)));
+    controls.className='mv-experiment-actions';
+    controls.append(dashboardAction(e.id));
     const session=el('td',e.session?.title||'—');
     if(e.session)session.append(el('span',e.session.group_title,'mv-experiment-description'));
     const result=el('td','');
@@ -272,7 +303,8 @@ function renderExperiments() {
       result.append(el('span',label+(Number.isSafeInteger(reference)&&r.best_rank<reference?' (below start record)':''),'mv-experiment-description'+(r.best_rank<r.start_rank?' mv-rank-gain':'')));
     }
     if(!ranks.length)result.textContent='—';
-    row.append(title,session,result,status,count,started,latest,version,controls);
+    const tensor=el('td',tensorName(e)||'—','mv-tensor-name');
+    row.append(title,session,tensor,result,status,count,started,latest,version,controls);
     return row;
   }));
 }

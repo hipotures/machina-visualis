@@ -5,12 +5,13 @@ const forbidden = new Set(['__proto__','prototype','constructor']);
 
 const timeZone=()=>document.documentElement.dataset.mvTimeZone||'UTC';
 const timeFormats=new Map();
-export function formatTime(value, zone=timeZone(), clockOnly=false) {
-  const key=zone+(clockOnly?' clock':'');
+export function formatTime(value, zone=timeZone(), clockOnly=false, showOffset=false) {
+  const key=JSON.stringify([zone,clockOnly,showOffset]);
   if(!timeFormats.has(key)){
     timeFormats.set(key,new Intl.DateTimeFormat('en-GB',{
       timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23',
-      ...(!clockOnly&&{year:'numeric',month:'short',day:'2-digit',second:'2-digit',timeZoneName:'shortOffset'})
+      ...(!clockOnly&&{year:'numeric',month:'short',day:'2-digit',second:'2-digit'}),
+      ...(showOffset&&{timeZoneName:'shortOffset'})
     }));
   }
   return timeFormats.get(key).format(typeof value==='string'?Date.parse(value):value);

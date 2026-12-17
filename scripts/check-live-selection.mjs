@@ -38,6 +38,10 @@ const session={id:'s',title:'ML Engine Evaluation',group_id:'g',group_title:'Inc
 const trial={...n,session,trial_identity:[{tensor:'wt5',policies:'frontier-ml',joint_mode:'learned',repeat:0}],
   rank_reference:[{naive_rank:75,catalog_zt:41}],trial_summary:[{policy:'frontier-ml',start_rank:41,best_rank:40,target:40}]};
 const sessions=ctx.groupSessions([trial,a]);assert.equal(sessions.length,1);assert.equal(sessions[0].groups.get('g').items.length,1);
+assert.equal(ctx.tensorName(trial),'wt5');
+assert.equal(ctx.tensorName({title:'ATS custom persistent local reward dwell=fixed/1 cap=32 joint=random migration=0 repeat 0'}),'');
+assert.equal(ctx.tensorName({title:'ATS ww5-naive persistent local reward dwell=fixed/1 cap=32 joint=off migration=0 repeat 0'}),'ww5');
+assert.equal(ctx.tensorName({trial_identity:[{tensor:'wt5'},{tensor:'kt6'},{tensor:'wt5'}]}),'wt5, kt6');
 const matrix=ctx.comparisonRows([trial]);assert.equal(matrix.algorithms.get('Paired Ridge').get('wt5')[0].row.best_rank,40);
 const pending=ctx.comparisonRows([{...trial,trial_summary:null}]);assert.equal(pending.algorithms.get('Paired Ridge').get('wt5')[0].row,undefined);
 assert.equal(ctx.rankRows({...trial,trial_summary:[{policy:'x',start_rank:41,best_rank:42,target:40}]}).length,0);
