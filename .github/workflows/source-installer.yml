@@ -1,0 +1,21 @@
+name: Source installer checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/install-mv-source.sh'
+      - 'scripts/check-source-installer.sh'
+      - '.github/workflows/source-installer.yml'
+  pull_request:
+    paths:
+      - 'scripts/install-mv-source.sh'
+      - 'scripts/check-source-installer.sh'
+      - '.github/workflows/source-installer.yml'
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-source-installer.sh

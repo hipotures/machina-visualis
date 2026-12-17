@@ -26,6 +26,14 @@ run [mv-source](crates/mv-source/README.md) beside the experiment and connect
 it to [mv-server](crates/mv-server/README.md). Only the central application
 uses the [HomeStack image](.homestack/README.md).
 
+On Linux compute hosts, install or update the source daemon with:
+
+```bash
+./scripts/install-mv-source.sh
+```
+
+See the [source installation instructions](crates/mv-source/README.md#install-on-a-compute-host).
+
 ## Layout
 
 ```text

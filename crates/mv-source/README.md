@@ -21,6 +21,34 @@ Run `cargo build --locked --release --workspace`, followed by
 from the repository root. Both tests use isolated temporary storage.
 
 
+## Install on a compute host
+
+Run as the user that runs experiments (not root):
+
+```bash
+git clone https://github.com/hipotures/machina-visualis.git
+cd machina-visualis
+./scripts/install-mv-source.sh
+```
+
+On first install, enter the private LAN IP and port reachable from the central
+server, or pass `--bind 192.168.1.10:8790` with your actual address. The
+installer builds only mv-source, creates the user-owned spool and protected
+configuration, installs and starts the systemd user unit, checks its HTTP
+health, and attempts to enable user lingering for startup after reboot.
+It prints the registration URL and a command to read the token privately.
+Register the source once in the central Sources page; do not expose the port
+on the Internet. `--no-linger` skips the lingering step.
+
+To update, run `git pull --ff-only` and the same installer again. Existing
+configuration, token, spool, pending data and compatible unit are preserved;
+the executable is replaced atomically and the service restarted. The
+installer does not install or modify the central server. It requires Linux,
+systemd user services, Rust/Cargo, OpenSSL and curl.
+
+`systemctl --user status mv-source.service` and
+`journalctl --user -u mv-source.service -n 50` show service status and logs.
+
 ## Experiment resource telemetry
 
 On Linux, mv-source reads host CPU, load average, RAM, and available NVIDIA

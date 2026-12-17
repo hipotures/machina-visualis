@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# Install or update only mv-source on a Linux systemd compute host.
+set -euo pipefail
+
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+usage() {
+    cat <<'EOF'
+Usage: scripts/install-mv-source.sh [--bind IP:PORT] [--no-linger]
+
+Build and install mv-source as a systemd user service. On first install,
+choose the private LAN listener interactively or pass --bind. On updates,
+preserve the existing listener, token and spool. Run as the experiment user,
+not root. The central server is not installed or configured by this script.
+EOF
+}
+
+bind_arg=
+linger=1
+while (($#)); do
+    case "$1" in
+        --bind) (($# >= 2)) || die "--bind requires IP:PORT"; bind_arg=$2; shift 2 ;;
+        --no-linger) linger=0; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) die "unknown argument: $1" ;;
+    esac
+done
+[[ $(uname -s) == Linux ]] || die "Linux with systemd is required"
+(( EUID != 0 )) || die "run as the experiment user, not root"
+for cmd in cargo systemctl curl install mktemp openssl; do
+    command -v "$cmd" >/dev/null || die "missing command: $cmd"
+done
+systemctl --user show-environment >/dev/null || die "systemd user manager is unavailable; log in as the experiment user"
+if systemctl is-active --quiet mv-source.service; then
+    die "a system-wide mv-source service is already running; do not install a second consumer"
+fi
+
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+config_dir="$HOME/.config/machina-visualis"
+config="$config_dir/source.env"
+unit_dir="$HOME/.config/systemd/user"
+unit="$unit_dir/mv-source.service"
+bin_dir="$HOME/.local/bin"
+bin="$bin_dir/mv-source"
+spool="$HOME/.local/share/machina-visualis/spool"
+fresh=0
+read_setting() {
+    # Never source a service environment file as shell code.
+    local key=$1 value
+    value=$(sed -n "s/^$key=//p" "$config")
+    [[ -n $value && $value != *$'\n'* ]] || die "missing or duplicate $key in $config"
+    printf '%s' "$value"
+}
+check_bind() {
+    local address=$1 port
+    [[ $address =~ ^([0-9.]+|\[[0-9a-fA-F:]+\]):([0-9]{1,5})$ ]] || die "use a numeric IP:PORT (IPv6 in brackets)"
+    port=${BASH_REMATCH[2]}
+    (( 10#$port >= 1 && 10#$port <= 65535 )) || die "invalid port"
+    [[ $address != 0.0.0.0:* && $address != '[::]:'* ]] || die "bind to a specific private interface, not all interfaces"
+}
+
+if [[ -f $config ]]; then
+    spool=$(read_setting MV_SPOOL)
+    bind=$(read_setting MV_SOURCE_BIND)
+    token=$(read_setting MV_SOURCE_TOKEN)
+    [[ -z $bind_arg || $bind_arg == "$bind" ]] || die "existing listener is $bind; edit the service configuration explicitly to change it"
+    [[ $spool == /* && $spool != *$'\r'* ]] || die "MV_SPOOL must be an absolute unquoted path"
+    [[ ${#token} -ge 32 && ${#token} -le 256 && $token != *[![:graph:]]* ]] || die "invalid existing source token"
+    unset token
+    [[ -d $spool && -w $spool ]] || die "existing spool is missing or not writable: $spool"
+else
+    [[ ! -e $config && ! -L $config ]] || die "unexpected configuration path: $config"
+    fresh=1
+    bind=$bind_arg
+    if [[ -z $bind ]]; then
+        [[ -t 0 ]] || die "first noninteractive install requires --bind IP:PORT"
+        printf 'Choose the private interface reachable from the central server.\n'
+        if command -v ip >/dev/null; then ip -brief address; else hostname -I || true; fi
+        read -r -p 'Listener (IP:PORT, default 127.0.0.1:8790): ' bind
+        bind=${bind:-127.0.0.1:8790}
+    fi
+fi
+check_bind "$bind"
+
+printf 'Building mv-source only (locked release)...\n'
+cargo build --manifest-path "$repo/Cargo.toml" --target-dir "$repo/target" --release --locked -p mv-source
+
+umask 077
+mkdir -p -- "$config_dir" "$unit_dir" "$bin_dir"
+if (( fresh )); then
+    mkdir -p -- "$spool"
+    (
+        set -o noclobber
+        printf 'MV_SPOOL=%s\nMV_SOURCE_BIND=%s\nMV_SOURCE_TOKEN=%s\nMV_HOST_MONITOR_SECONDS=30\n' \
+            "$spool" "$bind" "$(openssl rand -hex 32)" > "$config"
+    )
+fi
+chmod 600 "$config"
+
+# Replace the executable atomically, retaining configuration and pending files.
+tmp=$(mktemp "$bin_dir/.mv-source.XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+install -m 755 "$repo/target/release/mv-source" "$tmp"
+mv -f -- "$tmp" "$bin"
+
+if [[ ! -e $unit && ! -L $unit ]]; then
+    (
+        set -o noclobber
+        cat > "$unit" <<'EOF'
+[Unit]
+Description=Machina Visualis Source
+After=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/machina-visualis/source.env
+ExecStart=%h/.local/bin/mv-source
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+    )
+else
+    # Keep operator overrides, but refuse to update an unrelated unit.
+    grep -Fxq 'EnvironmentFile=%h/.config/machina-visualis/source.env' "$unit" \
+        && grep -Fxq 'ExecStart=%h/.local/bin/mv-source' "$unit" \
+        || die "existing unit uses a different configuration or executable: $unit"
+fi
+
+systemctl --user daemon-reload
+systemctl --user enable mv-source.service
+systemctl --user restart mv-source.service
+healthy=0
+for ((i=0;i<20;i++)); do
+    if systemctl --user is-active --quiet mv-source.service \
+        && curl --noproxy '*' --fail --silent --max-time 2 "http://$bind/health" >/dev/null; then
+        healthy=1; break
+    fi
+    sleep 1
+done
+if (( ! healthy )); then
+    journalctl --user -u mv-source.service -n 30 --no-pager >&2 || true
+    die "service health check failed"
+fi
+
+if (( linger )); then
+    if [[ $(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null || true) != yes ]]; then
+        if ! loginctl enable-linger "$(id -un)" 2>/dev/null; then
+            if [[ -t 0 ]] && command -v sudo >/dev/null; then
+                sudo loginctl enable-linger "$(id -un)" || printf 'Warning: could not enable linger.\n' >&2
+            else
+                printf 'Warning: linger not enabled; run sudo loginctl enable-linger %s if needed.\n' "$(id -un)" >&2
+            fi
+        fi
+    fi
+fi
+
+printf '\nmv-source installed and healthy.\nSource URL: http://%s\nSpool: %s\nConfiguration: %s\n' "$bind" "$spool" "$config"
+printf 'Register the URL in the central Machina Visualis Sources page if not already registered.\n'
+printf 'Read the token privately with: sed -n '\''s/^MV_SOURCE_TOKEN=//p'\'' %q\n' "$config"
+if [[ $bind == 127.* || $bind == '[::1]:'* ]]; then
+    printf 'Warning: loopback listener is not reachable from a remote central server.\n' >&2
+fi
