@@ -1,4 +1,4 @@
-//! Immutable-file spool transport with local experiment resource readings.
+//! Immutable-file spool transport and independent host monitoring.
 mod host_monitor;
 use anyhow::{Result, ensure};
 use axum::{
@@ -30,6 +30,9 @@ struct Settings {
     /// Host sampling interval; zero disables host monitoring.
     #[arg(long, env = "MV_HOST_MONITOR_SECONDS", default_value_t = 30)]
     host_monitor_seconds: u64,
+    /// Optional display name for this monitored host.
+    #[arg(long, env = "MV_HOST_MONITOR_NAME")]
+    host_monitor_name: Option<String>,
 }
 #[derive(Clone)]
 struct App {
@@ -383,6 +386,7 @@ async fn main() -> Result<()> {
         resource_period: Duration::from_secs(settings.host_monitor_seconds.max(5)),
     };
     let resources = state.resources.clone();
+    let monitor_root = state.root.clone();
     let resource_period = state.resource_period;
     let app = Router::new()
         .route("/health", get(health))
@@ -397,7 +401,14 @@ async fn main() -> Result<()> {
     let listener = tokio::net::TcpListener::bind(settings.bind).await?;
     eprintln!("mv-source listening on {}", listener.local_addr()?);
     if settings.host_monitor_seconds != 0 {
-        std::thread::spawn(move || host_monitor::run(resources, resource_period));
+        std::thread::spawn(move || {
+            host_monitor::run(
+                monitor_root,
+                settings.host_monitor_name,
+                resource_period,
+                resources,
+            )
+        });
     }
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown())

@@ -2,7 +2,8 @@
 
 The producer is language-independent. It publishes immutable JSON files; it never
 contacts the collector and does not depend on a running source daemon. The source
-daemon is a read-only HTTP transport except for acknowledged-file deletion.
+daemon transports immutable files and deletes acknowledged files. Its built-in
+Linux host monitor also publishes independent measurements through this spool.
 The central server owns history and source configuration. Static publication
 uses the same definitions, measurements and browser renderer.
 
@@ -138,6 +139,8 @@ NVIDIA devices with utilization percent and used VRAM in MiB. Missing readings
 are null or omitted as allowed by the schema. Producers do not need to
 declare resource datasets or widgets. The bundled source takes these readings
 from bounded in-memory history and never rewrites the producer's file.
+GPU map keys may be compact slots such as `GPU-g0` or GPU UUIDs found in
+older archives.
 
 ## Collector transaction
 
