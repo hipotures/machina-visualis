@@ -109,6 +109,31 @@ function rankRows(item) {
   if(!Array.isArray(item.trial_summary))return [];
   return item.trial_summary.filter(r=>typeof r.policy==='string'&&Number.isSafeInteger(r.start_rank)&&Number.isSafeInteger(r.best_rank)&&Number.isSafeInteger(r.target)&&r.best_rank>0&&r.best_rank<=r.start_rank);
 }
+// A reduction from the input is not a catalog record. Compare only with
+// the historical, pinned ZT reference, never a later refreshed catalog.
+function rankComparison(row,reference){
+  if(!row)return {label:'No observation',tone:'neutral'};
+  const zt=reference?.catalog_zt;
+  if(!Number.isSafeInteger(zt)||zt<=0)return {label:'ZT reference unknown',tone:'neutral'};
+  const delta=row.best_rank-zt;
+  return delta<0?{label:Math.abs(delta)+' below pinned ZT',tone:'record'}:
+    delta===0?{label:'Pinned ZT matched',tone:'matched'}:
+    {label:delta+' above pinned ZT',tone:'neutral'};
+}
+function rankOverview(item){
+  if(!item||(!item.trial_identity?.length&&!rankRows(item).length))return null;
+  const identities=item.trial_identity||[], identity=identities[0], rows=rankRows(item);
+  if(new Set(identities.map(x=>x.tensor)).size>1)return null;
+  const starts=new Set(rows.map(r=>r.start_rank)),targets=new Set(rows.map(r=>r.target));
+  if(starts.size>1||targets.size>1)return null;
+  const positive=v=>Number.isSafeInteger(v)&&v>0?v:null;
+  const best=rows.reduce((a,b)=>a==null||b.best_rank<a.best_rank?b:a,null);
+  const ref=item.rank_reference?.[0];
+  return {start:positive(best?.start_rank??identity?.start_rank),best:positive(best?.best_rank),
+    zt:positive(ref?.catalog_zt),overall:positive(ref?.catalog_overall),
+    target:positive(best?.target??identity?.target_rank),comparison:rankComparison(best,ref),
+    policy:best?algorithmName(best.policy,identity):null};
+}
 function algorithmName(policy,identity){
   return policy==='frontier-ml'&&identity?.joint_mode==='learned'?'Paired Ridge':
     policy==='frontier-ml'&&identity?.joint_mode==='random'?'Random Joint':policy;
@@ -133,7 +158,20 @@ function comparisonRows(items) {
   }
   return {columns,algorithms,other};
 }
+function renderRankOverview(experiment){
+  const summary=rankOverview(experiment),bar=$('dashboard-rank-overview');
+  bar.hidden=!summary;
+  if(!summary)return;
+  for(const key of ['start','best','zt','overall','target']){
+    $('rank-'+key).textContent=summary[key]??'—';
+  }
+  $('rank-best').dataset.tone=summary.comparison.tone;
+  $('rank-comparison').textContent=summary.comparison.label;
+  $('rank-comparison').dataset.tone=summary.comparison.tone;
+  $('rank-best').title=summary.policy?'Best verified rank reported by '+summary.policy:'No verified rank reported yet';
+}
 function showObservation(experiment, loading = false) {
+  renderRankOverview(experiment);
   const state = $('dashboard-state'), badge = $('dashboard-status');
   const latest = experiment?.latest, started = experiment?.started;
   const now = Date.now();
@@ -233,10 +271,13 @@ function renderSessions(){
           if(!entries.length)td.textContent='—';
           for(const {item,identity,ref,row} of entries){
             const result=row?row.start_rank+' → '+row.best_rank:'Pending result';
-            const hitRecord=row&&Number.isSafeInteger(ref?.catalog_zt)&&row.best_rank<ref.catalog_zt;
-            const button=el('button',result,'tm-link'+(hitRecord?' mv-rank-gain':''));
+            const comparison=rankComparison(row,ref);
+            const button=el('button',result,'tm-link'+(comparison.tone==='record'?' mv-rank-gain':''));
             button.type='button';button.onclick=()=>openExperiment(item.id);
-            td.append(button,el('span',selectorStatus(item).symbol+' #'+(Number(identity.repeat)+1)+' · '+(hitRecord?'Below start record':row?row.best_rank<row.start_rank?'rank improved':'no rank gain':'no observation'),'tm-meta'));
+            const status=el('span',selectorStatus(item).symbol+' #'+(Number(identity.repeat)+1)+' · '+comparison.label,'tm-meta');
+            status.dataset.tone=comparison.tone;
+            status.title='Repeat '+(Number(identity.repeat)+1)+'; '+comparison.label+'; '+selectorStatus(item).label;
+            td.append(button,status);
           }
           tr.append(td);
         }
@@ -299,8 +340,10 @@ function renderExperiments() {
     const ranks=rankRows(e);
     for(const r of ranks){
       const label=algorithmName(r.policy,e.trial_identity?.[0])+': '+r.start_rank+' → '+r.best_rank+' (target '+r.target+')';
-      const reference=e.rank_reference?.[0]?.catalog_zt;
-      result.append(el('span',label+(Number.isSafeInteger(reference)&&r.best_rank<reference?' (below start record)':''),'mv-experiment-description'+(r.best_rank<r.start_rank?' mv-rank-gain':'')));
+      const comparison=rankComparison(r,e.rank_reference?.[0]);
+      const line=el('span',label+' · '+comparison.label,'mv-experiment-description'+(comparison.tone==='record'?' mv-rank-gain':''));
+      line.dataset.tone=comparison.tone;
+      result.append(line);
     }
     if(!ranks.length)result.textContent='—';
     const tensor=el('td',tensorName(e)||'—','mv-tensor-name');

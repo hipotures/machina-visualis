@@ -45,4 +45,15 @@ assert.equal(ctx.tensorName({trial_identity:[{tensor:'wt5'},{tensor:'kt6'},{tens
 const matrix=ctx.comparisonRows([trial]);assert.equal(matrix.algorithms.get('Paired Ridge').get('wt5')[0].row.best_rank,40);
 const pending=ctx.comparisonRows([{...trial,trial_summary:null}]);assert.equal(pending.algorithms.get('Paired Ridge').get('wt5')[0].row,undefined);
 assert.equal(ctx.rankRows({...trial,trial_summary:[{policy:'x',start_rank:41,best_rank:42,target:40}]}).length,0);
-console.log('PASS: follow new, compact names, visual status, session grouping and rank matrix');
+assert.equal(ctx.rankComparison(trial.trial_summary[0],trial.rank_reference[0]).label,'1 below pinned ZT');
+assert.equal(ctx.rankComparison({...trial.trial_summary[0],best_rank:41},trial.rank_reference[0]).label,'Pinned ZT matched');
+assert.equal(ctx.rankComparison({...trial.trial_summary[0],best_rank:42},trial.rank_reference[0]).label,'1 above pinned ZT');
+assert.equal(ctx.rankComparison(trial.trial_summary[0],null).tone,'neutral');
+assert.equal(ctx.rankComparison(null,trial.rank_reference[0]).label,'No observation');
+const overview=ctx.rankOverview(trial);
+assert.equal(overview.best,40);assert.equal(overview.start,41);assert.equal(overview.zt,41);assert.equal(overview.target,40);
+assert.equal(overview.comparison.tone,'record');
+assert.equal(ctx.rankOverview({...trial,trial_summary:null}).best,null);
+assert.equal(ctx.rankOverview({...trial,trial_summary:[trial.trial_summary[0],{...trial.trial_summary[0],start_rank:75}]}),null);
+assert.equal(ctx.rankOverview(a),null);
+console.log('PASS: follow new, session grouping, pinned ZT comparison and verified rank overview');

@@ -50,6 +50,12 @@ planned trial. Refresh catalog makes a manual credential-free request to
 the fixed public RaD catalog endpoint; a failure retains the previous
 in-page snapshot. Historical reference ranks come only from the producer's
 pinned catalog snapshot; missing historical ranks remain unknown.
+Rank labels distinguish matching, exceeding or beating the pinned ZT rank,
+not merely reducing the initial rank. Green indicates a rank below the
+pinned ZT reference, not confirmation of publication or a new live record.
+The dashboard header shows the latest reported verified best rank alongside
+start, target and pinned catalog ranks; no best rank is fabricated before
+an observation. The header is omitted for unrelated or incomparable trials.
 
 The six-hour window follows
 the latest observation. The SQLite arrival cursor includes out-of-order

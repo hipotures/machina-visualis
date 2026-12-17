@@ -29,6 +29,12 @@
 .mv-description p {margin:0}
 .mv-description p:empty {display:none}
 .mv-experiment-description {display:block;max-width:70ch;color:var(--tm-text-2);font-size:var(--tm-text-xs);overflow-wrap:anywhere}
+.mv-rank-overview {display:flex;align-items:center;gap:clamp(1rem,3vw,2.5rem);flex-wrap:wrap;margin:0 0 var(--tm-space-3);padding:var(--tm-space-2) 0;border-block:1px solid var(--tm-border)}
+.mv-rank-overview > div {display:grid;gap:var(--tm-space-1);min-width:5rem}
+.mv-rank-overview .mv-rank-value {font:500 1.4rem/1.2 var(--tm-font-mono);font-variant-numeric:tabular-nums}
+.mv-rank-overview #rank-best {font-size:2rem;font-weight:600}
+.mv-rank-overview [data-tone="record"],.mv-session-matrix [data-tone="record"],.mv-experiment-description[data-tone="record"] {color:var(--tm-success);font-weight:600}
+.mv-rank-overview [data-tone="matched"],.mv-session-matrix [data-tone="matched"],.mv-experiment-description[data-tone="matched"] {color:var(--tm-text);font-weight:500}
 .mv-dashboard-state {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-bottom:var(--tm-space-4)}
 .mv-dashboard-state .tm-badge {font-size:var(--tm-text-sm);font-weight:var(--tm-weight-semibold);padding:var(--tm-space-1-5) var(--tm-space-3)}
 .mv-run-time {display:grid;gap:var(--tm-space-1);font:var(--tm-text-sm)/1.4 var(--tm-font-mono)}
@@ -118,6 +124,14 @@
           <span id="dashboard-samples" class="tm-meta"></span>
           <span id="dashboard-load" class="tm-meta"></span>
         </div>
+        <section id="dashboard-rank-overview" class="mv-rank-overview" aria-label="Verified rank overview" hidden>
+          <div><span class="tm-meta">Start rank</span><strong class="mv-rank-value" id="rank-start">—</strong></div>
+          <div><span class="tm-meta">Best rank</span><strong class="mv-rank-value" id="rank-best">—</strong></div>
+          <div><span class="tm-meta">Pinned ZT</span><strong class="mv-rank-value" id="rank-zt">—</strong></div>
+          <div><span class="tm-meta">Pinned overall</span><strong class="mv-rank-value" id="rank-overall">—</strong></div>
+          <div><span class="tm-meta">Target rank</span><strong class="mv-rank-value" id="rank-target">—</strong></div>
+          <span id="rank-comparison" class="tm-meta"></span>
+        </section>
         <div id="dashboard-description" class="mv-description" hidden>
           <p id="dashboard-full-title"></p>
           <p id="dashboard-description-text"></p>
