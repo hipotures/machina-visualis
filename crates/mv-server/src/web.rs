@@ -175,6 +175,14 @@ async fn experiments(State(a): State<App>) -> Api {
                  FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
                  WHERE s.experiment_id=d.experiment_id AND s.dataset='rank-reference'
                  ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS rank_reference,
+                (SELECT m.payload->'datasets'->'plan-progress'
+                 FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
+                 WHERE s.experiment_id=d.experiment_id AND s.dataset='plan-progress'
+                 ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS plan_progress,
+                (SELECT m.payload->'datasets'->'budget-state'
+                 FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
+                 WHERE s.experiment_id=d.experiment_id AND s.dataset='budget-state'
+                 ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS budget_state,
                 coalesce(h.samples,0) AS count, h.latest,
                 (SELECT observed_ms FROM measurements m WHERE m.experiment_id=d.experiment_id
                  ORDER BY observed_ms,id LIMIT 1) AS started,
@@ -204,6 +212,8 @@ async fn experiments(State(a): State<App>) -> Api {
             "trial_identity":if is_ats {json_field("trial_identity")?}else{Value::Null},
             "trial_summary":if is_ats {json_field("trial_summary")?}else{Value::Null},
             "rank_reference":if is_ats {json_field("rank_reference")?}else{Value::Null},
+            "plan_progress":if is_ats {json_field("plan_progress")?}else{Value::Null},
+            "budget_state":if is_ats {json_field("budget_state")?}else{Value::Null},
             "started":r.get::<Option<i64>,_>("started"),"latest":r.get::<Option<i64>,_>("latest"),"status":r.get::<Option<String>,_>("status")
         }));
     }

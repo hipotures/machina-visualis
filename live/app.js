@@ -75,6 +75,49 @@ function freshness(experiment,now=Date.now()){
   if(age>60000)return {state:'warning',label:'Data delayed',age};
   return {state:'complete',label:'Data fresh',age};
 }
+// The producer assigns disjoint slot ranges before search. Merge ranges
+// defensively to prevent retries or duplicate archives inflating completion.
+function planRow(item){
+  const r=item?.plan_progress?.[0];
+  if(!r||typeof r.plan_id!=='string'||!r.plan_id||
+      ![r.total,r.offset,r.slots,r.completed].every(Number.isSafeInteger)||
+      r.total<1||r.total>1000000||r.offset<0||r.slots<1||r.completed<0||
+      r.completed>r.slots||r.offset+r.slots>r.total)return null;
+  return r;
+}
+function plannedProgress(items,onlyId=null){
+  const plans=new Map();let legacy=0;
+  for(const item of items){
+    const row=planRow(item);
+    if(!row){legacy++;continue;}
+    if(onlyId!==null&&row.plan_id!==onlyId)continue;
+    if(!plans.has(row.plan_id))plans.set(row.plan_id,{total:row.total,ranges:[],invalid:false});
+    const p=plans.get(row.plan_id);
+    if(p.total!==row.total)p.invalid=true;
+    if(row.completed>0)p.ranges.push([row.offset,row.offset+row.completed]);
+  }
+  let total=0,completed=0;
+  for(const p of plans.values()){
+    if(p.invalid)return null;
+    total+=p.total;
+    let end=0;
+    for(const [a,b] of p.ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1])){
+      completed+=Math.max(0,b-Math.max(a,end));end=Math.max(end,b);
+    }
+  }
+  return total?{completed,total,legacy,plans:plans.size}:null;
+}
+function budgetControl(experiment){
+  const rows=experiment?.budget_state;
+  if(!Array.isArray(rows)||!rows.length)return null;
+  const policy=experiment.trial_summary?.at(-1)?.policy;
+  const row=rows.find(r=>r.policy===policy)??(rows.length===1?rows[0]:null);
+  if(!row||!['fixed','plateau','adaptive'].includes(row.mode)||
+     !Number.isFinite(row.minimum_s)||row.minimum_s<=0||
+     !Number.isFinite(row.elapsed_s)||row.elapsed_s<0||
+     !Number.isFinite(row.stagnation_s)||row.stagnation_s<0)return null;
+  return row;
+}
 function runProgress(experiment,now=Date.now()){
   if(!experiment||!Number.isFinite(experiment.started)||!Number.isFinite(experiment.latest))return null;
   const running=experiment.status==='running';
@@ -85,6 +128,13 @@ function runProgress(experiment,now=Date.now()){
   // Use measured trial wall time for the meter, not a guessed process start.
   const row=single?rankRows(experiment).find(r=>r.policy===identity.policies.trim()):null;
   const reported=Number.isFinite(row?.wall_s)&&row.wall_s>=0?row.wall_s:null;
+  const control=budgetControl(experiment);
+  if(control&&control.mode!=='fixed'){
+    const extending=control.elapsed_s>=control.minimum_s;
+    const stagnation=Number.isFinite(control.stagnation_limit_s)&&control.stagnation_limit_s>0?control.stagnation_limit_s:null;
+    return {elapsed:running?elapsed:control.elapsed_s,budget:control.minimum_s,reported:control.elapsed_s,running,control,extending,
+      ratio:extending?(stagnation!=null?Math.min(1,control.stagnation_s/stagnation):null):Math.min(1,control.elapsed_s/control.minimum_s)};
+  }
   return {elapsed,budget,reported,running,ratio:budget!=null&&reported!=null?Math.min(1,reported/budget):null};
 }
 function statusInfo(experiment, now = Date.now()) {
@@ -270,15 +320,40 @@ function showObservation(experiment, loading = false) {
     terminalStatus.textContent=terminal?status.label:'';
     terminalStatus.dataset.tone=status.tone;
     const progress=runProgress(experiment,now), meter=$('dashboard-progress');
+    const control=progress?.control,extending=progress?.extending===true;
     meter.hidden=progress?.ratio==null;
     if(progress?.ratio!=null){
       meter.value=progress.ratio;
-      meter.title='Reported trial wall time '+ageText(progress.reported*1000)+' / '+ageText(progress.budget*1000);
+      meter.title=extending
+        ?'Reported stagnation '+ageText(control.stagnation_s*1000)+' / '+ageText(control.stagnation_limit_s*1000)
+        :'Reported trial wall time '+ageText(progress.reported*1000)+' / '+ageText(progress.budget*1000);
       meter.setAttribute('aria-label',meter.title);
     }
+    meter.dataset.mode=extending?'stagnation':'minimum';
     $('dashboard-duration').textContent=progress?ageText(progress.elapsed*1000):'—';
     $('dashboard-duration').title='Elapsed since first observation, not GPU kernel time';
-    $('dashboard-budget').textContent=progress?.budget!=null?' / '+ageText(progress.budget*1000):'';
+    $('dashboard-budget').textContent=progress?.budget!=null?(control?(extending?' +':' / min '+ageText(progress.budget*1000)):' / '+ageText(progress.budget*1000)):'';
+    const note=$('dashboard-budget-note');
+    note.hidden=!control;
+    if(control){
+      const reason=String(control.reason||'');
+      const probability=Number.isFinite(control.probability)?Math.round(control.probability*100)+'%':null;
+      const label=terminal?({'model-stop':'ML stop','max-time':'Max time','stagnation':'Stagnation'}[reason]||reason)
+        :extending?('Plateau '+ageText(control.stagnation_s*1000)+' / '+ageText(control.stagnation_limit_s*1000)+(probability!=null?' · ML '+probability:''))
+        :control.mode==='adaptive'?'Adaptive':'Plateau';
+      note.textContent=label;
+      note.title='Budget: '+control.mode+'; decision: '+reason+'; model '+(control.model_active?'validated':'inactive / plateau fallback')+
+        (probability!=null?'; next-window gain probability '+probability:'')+
+        (Number.isSafeInteger(control.rank_at_minimum)?'; rank at minimum '+control.rank_at_minimum:'');
+    }
+    const plan=planRow(experiment), tally=plan?plannedProgress(experimentItems,plan.plan_id):null;
+    const planDisplay=$('dashboard-plan');
+    planDisplay.hidden=!tally;
+    if(tally){
+      planDisplay.textContent=tally.completed+'/'+tally.total;
+      planDisplay.title=tally.completed+' of '+tally.total+' trials completed'+(plan.completed<plan.slots?'; current slot '+(plan.offset+plan.completed+1):'');
+      planDisplay.setAttribute('aria-label',planDisplay.title);
+    }
     $('dashboard-samples').textContent=number.format(experiment.count)+' samples';
     $('dashboard-samples').title='First: '+(experiment.started==null?'—':formatTime(experiment.started,undefined,false,true))+'; last: '+(experiment.latest==null?'—':formatTime(experiment.latest,undefined,false,true));
   } else delete select.dataset.tone;
@@ -333,10 +408,28 @@ function renderSessions(){
   const session=sessions.find(s=>s.id===selectedSession);if(!session)return;
   const active=session.items.filter(e=>e.status==='running').length;
   const completed=session.items.filter(e=>e.status==='completed').length;
-  root.append(el('p',session.groups.size+' experiment groups · '+session.items.length+' registered dashboards · '+completed+' completed · '+active+' reporting running','tm-meta'));
+  const tally=plannedProgress(session.items);
+  const overview=el('div','','mv-plan-line');
+  if(tally){
+    const count=el('strong',tally.completed+'/'+tally.total,'mv-plan-count');
+    count.title='Completed / planned trials across registered plans';
+    overview.append(count);
+    if(tally.legacy)overview.append(el('span',tally.legacy+' unplanned','tm-meta'));
+  }else overview.append(el('span',completed+'/'+session.items.length+' observed','tm-meta'));
+  overview.append(el('span',active+' active','tm-meta'));
+  root.append(overview);
   for(const group of session.groups.values()){
     const section=el('section','','mv-session-block');
-    section.append(el('h3',group.title));
+    const heading=el('div','','mv-plan-line mv-plan-heading');
+    heading.append(el('h3',group.title));
+    const progress=plannedProgress(group.items);
+    if(progress){
+      const count=el('strong',progress.completed+'/'+progress.total,'mv-plan-count');
+      count.title='Completed / planned trials';
+      heading.append(count);
+      if(progress.legacy)heading.append(el('span',progress.legacy+' unplanned','tm-meta'));
+    }
+    section.append(heading);
     const {columns,algorithms,other}=comparisonRows(group.items);
     const tensors=[...columns.keys()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
     if(tensors.length){

@@ -51,6 +51,12 @@
 .mv-elapsed {display:flex;align-items:center;gap:.4rem;min-width:8rem;flex:0 1 17rem}
 .mv-elapsed .tm-progress {flex:1;min-width:2rem;width:auto}
 .mv-elapsed-time {white-space:nowrap;font-family:var(--tm-font-mono)}
+.mv-plan-line {display:flex;align-items:baseline;gap:var(--tm-space-2);flex-wrap:wrap}
+.mv-plan-heading {justify-content:flex-start}
+.mv-plan-count {font:600 var(--tm-text-sm)/1.4 var(--tm-font-mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+#dashboard-plan {padding-inline-end:var(--tm-space-2);border-inline-end:1px solid var(--tm-line-2)}
+#dashboard-budget-note {white-space:normal}
+#dashboard-progress[data-mode="stagnation"] {color:var(--tm-warning)}
 #dashboard-terminal[data-tone="danger"] {color:var(--tm-danger)}
 #dashboard-terminal[data-tone="pending"] {color:var(--tm-warning)}
 .mv-dashboard-controls .tm-btn-group {flex:none}
@@ -164,6 +170,7 @@
           <h2 id="dashboard-heading"></h2>
         </header>
         <div id="dashboard-state" class="mv-dashboard-state" hidden>
+          <strong id="dashboard-plan" class="mv-plan-count" hidden></strong>
           <span id="dashboard-freshness" class="mv-freshness" role="img" aria-label="Waiting for data">
             <span id="dashboard-freshness-mark" class="tm-mark" data-state="pending" aria-hidden="true"></span>
             <span id="dashboard-freshness-label">Data</span><span id="dashboard-age" class="tm-mono">—</span>
@@ -173,6 +180,7 @@
             <span class="mv-elapsed-time"><span id="dashboard-duration">—</span><span id="dashboard-budget"></span></span>
             <progress id="dashboard-progress" class="tm-progress" max="1" value="0" aria-label="Reported trial progress" hidden></progress>
           </div>
+          <span id="dashboard-budget-note" class="tm-meta" hidden></span>
           <span id="dashboard-samples" class="tm-meta"></span>
           <span id="dashboard-load" class="tm-meta" role="status"></span>
         </div>
