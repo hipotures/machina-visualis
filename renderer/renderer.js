@@ -557,7 +557,9 @@ function table(item,w,cols) {
   const wrap=el('div','tm-table-wrap tm-table-wrap--flush mv-table-wrap');
   const table=el('table','tm-table mv-data-table'),head=table.createTHead().insertRow(),body=table.createTBody();
   for(const d of cols){
-    const th=el('th',numericColumn(d)?'mv-col-num':'',(d.label||d.id.replace(/_/g,' '))+(d.unit?' ('+d.unit+')':''));
+    const isRank=w.id==='summary'&&w.datasets[0]==='summary'&&d.id==='best_rank';
+    const th=el('th',numericColumn(d)?'mv-col-num':'',(isRank?'Rank':d.label||d.id.replace(/_/g,' '))+(d.unit?' ('+d.unit+')':''));
+    if(isRank)th.title='Lowest verified rank reported so far';
     th.setAttribute('scope','col');head.append(th);
   }
   const note=el('div','tm-meta');

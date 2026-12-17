@@ -16,8 +16,18 @@ const uiRevision = document.querySelector('meta[name="mv-ui-revision"]')?.conten
 const restoreKey = 'mv-restore-workspace';
 let reloading = false;
 const staleAfterMs = 90000;
-const followKey = 'mv-follow-new-experiments';
-try { $('follow-new').checked = localStorage.getItem(followKey) !== 'false'; } catch {}
+const followKey = 'mv-follow-new-experiments', rangeKey='mv-dashboard-range';
+function following(){return $('follow-new').getAttribute('aria-pressed')==='true';}
+function setFollowing(on){
+  const button=$('follow-new');
+  button.setAttribute('aria-pressed',String(on));
+  button.title=on?'Follow new experiments: on':'Follow new experiments: off';
+}
+try {
+  setFollowing(localStorage.getItem(followKey)!=='false');
+  const range=localStorage.getItem(rangeKey);
+  if([...$('range').options].some(o=>o.value===range))$('range').value=range;
+} catch {}
 try {
   const saved = JSON.parse(sessionStorage.getItem(restoreKey));
   sessionStorage.removeItem(restoreKey);
@@ -53,10 +63,39 @@ function ageText(ms) {
   const h = Math.floor(s/3600), m = Math.floor(s%3600/60);
   return h ? h+'h '+m+'m '+s%60+'s' : m ? m+'m '+s%60+'s' : s+'s';
 }
+// ATS reports at roughly 30 s intervals. Allow two intervals plus
+// collector latency before treating data as delayed; age is not liveness.
+function freshness(experiment,now=Date.now()){
+  const latest=experiment?.latest;
+  if(!Number.isFinite(latest))return {state:'pending',label:'Waiting for data',age:null};
+  const age=Math.max(0,now-latest);
+  if(experiment.status!=='running')return {state:'none',label:'Last sample',age};
+  if(!String(experiment.id||'').startsWith('ats-'))return {state:'none',label:'Last sample',age};
+  if(age>120000)return {state:'error',label:'Data stale',age};
+  if(age>60000)return {state:'warning',label:'Data delayed',age};
+  return {state:'complete',label:'Data fresh',age};
+}
+function runProgress(experiment,now=Date.now()){
+  if(!experiment||!Number.isFinite(experiment.started)||!Number.isFinite(experiment.latest))return null;
+  const running=experiment.status==='running';
+  const elapsed=Math.max(0,(running?now:experiment.latest)-experiment.started)/1000;
+  const identity=experiment.trial_identity?.[0];
+  const single=experiment.trial_identity?.length===1&&typeof identity?.policies==='string'&&identity.policies.split(',').filter(p=>p.trim()).length===1;
+  const budget=single&&Number.isFinite(identity.budget_s)&&identity.budget_s>0?identity.budget_s:null;
+  // Use measured trial wall time for the meter, not a guessed process start.
+  const row=single?rankRows(experiment).find(r=>r.policy===identity.policies.trim()):null;
+  const reported=Number.isFinite(row?.wall_s)&&row.wall_s>=0?row.wall_s:null;
+  return {elapsed,budget,reported,running,ratio:budget!=null&&reported!=null?Math.min(1,reported/budget):null};
+}
 function statusInfo(experiment, now = Date.now()) {
   if (!experiment || experiment.latest == null) return ['Waiting for first measurement','pending'];
-  if (experiment.status === 'running') return now-experiment.latest > staleAfterMs
-    ? ['Running · no recent data','pending'] : ['Running','success'];
+  if (experiment.status === 'running') {
+    const f=freshness(experiment,now);
+    if(f.state==='error')return ['Running · data stale','danger'];
+    if(f.state==='warning')return ['Running · data delayed','pending'];
+    return !String(experiment.id||'').startsWith('ats-')&&now-experiment.latest>staleAfterMs
+      ? ['Running · no recent data','pending'] : ['Running','success'];
+  }
   if (experiment.status === 'completed') return ['Completed','success'];
   if (experiment.status === 'failed') return ['Failed','danger'];
   if (experiment.status === 'interrupted') return ['Interrupted','pending'];
@@ -85,7 +124,7 @@ function shortTitle(title) {
 function selectorStatus(experiment, now = Date.now()) {
   const [label,tone] = statusInfo(experiment,now);
   if (experiment.status === 'completed' && experiment.latest != null) return {label,tone:'completed',symbol:'✓'};
-  return {label,tone,symbol:tone==='success'?'●':tone==='danger'?'×':'!'};
+  return {label,tone,symbol:tone==='success'?'●':experiment.status==='failed'?'×':'!'};
 }
 function updateOption(option, experiment, now = Date.now()) {
   const {label,tone,symbol} = selectorStatus(experiment,now);
@@ -210,31 +249,46 @@ function renderRankOverview(experiment){
 function showObservation(experiment, loading = false) {
   renderHeaderIdentity(experiment);
   renderRankOverview(experiment);
-  const state = $('dashboard-state'), badge = $('dashboard-status');
-  const latest = experiment?.latest, started = experiment?.started;
-  const now = Date.now();
-  const [label,tone] = statusInfo(experiment,now);
-  badge.textContent = label;
-  badge.className = 'tm-badge tm-badge--'+tone;
-  badge.title = 'Last reported status; recent observations do not prove the process is still alive.';
-  $('dashboard-start').textContent = started != null ? formatTime(started) : '—';
-  $('dashboard-start').title = started != null ? formatTime(started,undefined,false,true) : '';
-  $('dashboard-latest').textContent = latest != null ? formatTime(latest) : '—';
-  $('dashboard-latest').title = latest != null ? formatTime(latest,undefined,false,true) : '';
-  $('dashboard-age').textContent = latest != null ? ageText(now-latest)+' ago' : '—';
-  $('dashboard-duration').textContent = started != null && latest != null
-    ? ageText((experiment.status==='running'?now:latest)-started) : '—';
-  $('dashboard-load').textContent = loading ? 'Loading charts…' : '';
-  state.hidden = !experiment;
-  if(experiment) select.dataset.tone = selectorStatus(experiment,now).tone;
-  else delete select.dataset.tone;
+  const state=$('dashboard-state'), now=Date.now();
+  state.hidden=!experiment;
+  if(experiment){
+    const status=selectorStatus(experiment,now);
+    select.dataset.tone=status.tone;
+    const fresh=freshness(experiment,now);
+    const mark=$('dashboard-freshness-mark'), indicator=$('dashboard-freshness');
+    mark.dataset.state=fresh.state;
+    const terminal=experiment.status==='completed'||experiment.status==='failed'||experiment.status==='interrupted';
+    // Terminal runs do not accrue freshness alarms.
+    indicator.hidden=terminal;
+    $('dashboard-age').textContent=fresh.age==null?'—':ageText(fresh.age);
+    const description=fresh.label+(fresh.age==null?'':': '+ageText(fresh.age)+' ago');
+    indicator.title=description;
+    indicator.setAttribute('aria-label',description);
+    $('dashboard-freshness-label').textContent=fresh.state==='error'?'Stale':fresh.state==='warning'?'Delayed':fresh.age==null?'Waiting':'Data';
+    const terminalStatus=$('dashboard-terminal');
+    terminalStatus.hidden=!terminal;
+    terminalStatus.textContent=terminal?status.label:'';
+    terminalStatus.dataset.tone=status.tone;
+    const progress=runProgress(experiment,now), meter=$('dashboard-progress');
+    meter.hidden=progress?.ratio==null;
+    if(progress?.ratio!=null){
+      meter.value=progress.ratio;
+      meter.title='Reported trial wall time '+ageText(progress.reported*1000)+' / '+ageText(progress.budget*1000);
+      meter.setAttribute('aria-label',meter.title);
+    }
+    $('dashboard-duration').textContent=progress?ageText(progress.elapsed*1000):'—';
+    $('dashboard-duration').title='Elapsed since first observation, not GPU kernel time';
+    $('dashboard-budget').textContent=progress?.budget!=null?' / '+ageText(progress.budget*1000):'';
+    $('dashboard-samples').textContent=number.format(experiment.count)+' samples';
+    $('dashboard-samples').title='First: '+(experiment.started==null?'—':formatTime(experiment.started,undefined,false,true))+'; last: '+(experiment.latest==null?'—':formatTime(experiment.latest,undefined,false,true));
+  } else delete select.dataset.tone;
+  $('dashboard-load').textContent=loading?'Loading charts…':'';
   const detail = $('dashboard-description');
   const fullTitle = experiment?.title || '';
   const desc = experiment?.description || '';
   $('dashboard-full-title').textContent = shortTitle(fullTitle) !== fullTitle ? fullTitle : '';
   $('dashboard-description-text').textContent = desc;
   detail.hidden = !experiment || (!desc && shortTitle(fullTitle) === fullTitle);
-  $('dashboard-samples').textContent = experiment ? number.format(experiment.count)+' samples' : '';
 }
 function renderLive(archive) {
   renderArchive(dashboard,archive.archive,{sinceMs:archive.since,latestMs:archive.latest,sharedTime:true,showOverview:false});
@@ -345,20 +399,22 @@ function timestampCell(value){
   if(value!=null)cell.title=formatTime(value,undefined,false,true);
   return cell;
 }
-function dashboardAction(id){
-  const button=action('Open dashboard',()=>openExperiment(id));
+function iconAction(label,fn,pathData){
+  const button=action(label,fn);
   button.classList.add('tm-btn--icon');
   button.textContent='';
-  button.setAttribute('aria-label','Open dashboard');
-  button.title='Open dashboard';
+  button.setAttribute('aria-label',label);
+  button.title=label;
   const ns='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(ns,'svg');
-  for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'18',height:'18',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
+  for(const [key,value] of Object.entries({viewBox:'0 0 16 16',class:'tm-icon','aria-hidden':'true',focusable:'false'}))svg.setAttribute(key,value);
   const path=document.createElementNS(ns,'path');
-  path.setAttribute('d','M3 3v18h18M7 16l4-5 4 3 6-7');
+  path.setAttribute('d',pathData);
   svg.append(path);button.append(svg);
   return button;
 }
+function dashboardAction(id){return iconAction('Open dashboard',()=>openExperiment(id),'M2 14V9M6 14V4M10 14V7M14 14V2M1 14.5h14');}
+function archiveAction(id){return iconAction('Download archive',()=>downloadArchive(id),'M8 2v8.5M4.5 7L8 10.5 11.5 7M2.5 13.5h11');}
 function renderExperiments() {
   const query = $('experiment-search').value.trim().toLowerCase();
   const items = experimentItems.filter(e => (e.title + ' ' + tensorName(e) + ' ' + (e.description || '') + ' ' + (e.session?.title || '') + ' ' + (e.session?.group_title || '') + ' ' + e.id).toLowerCase().includes(query));
@@ -382,7 +438,7 @@ function renderExperiments() {
     const version = el('td','v' + e.version);
     const controls = document.createElement('td');
     controls.className='mv-experiment-actions';
-    controls.append(dashboardAction(e.id));
+    controls.append(dashboardAction(e.id),archiveAction(e.id));
     const session=el('td',e.session?.title||'—');
     if(e.session)session.append(el('span',e.session.group_title,'mv-experiment-description'));
     const result=el('td','');
@@ -569,7 +625,7 @@ async function refresh(force = false, selectionOnly = false) {
       signal.throwIfAborted();
       sourceItems = s.sources;
       const changed = !loaded || JSON.stringify(experimentItems) !== JSON.stringify(e.experiments);
-      nextSelection = chooseExperiment(e.experiments,experimentItems,nextSelection,pendingSelection,$('follow-new').checked && currentPage==='dashboard',loaded);
+      nextSelection = chooseExperiment(e.experiments,experimentItems,nextSelection,pendingSelection,following() && currentPage==='dashboard',loaded);
       experimentItems = e.experiments;
       loaded = true;
       sources(sourceItems);
@@ -588,8 +644,7 @@ async function refresh(force = false, selectionOnly = false) {
     if (experimentItems.some(x => x.id === previous)) select.value = previous;
     const selected = experimentItems.find(x => x.id === select.value);
     selectedId = selected?.id || '';
-    $('export').disabled = !selected;
-    if (currentPage !== 'dashboard') {
+     if (currentPage !== 'dashboard') {
       message('');
       return;
     }
@@ -662,10 +717,10 @@ $('catalog-refresh').onclick=async()=>{
 };
 window.addEventListener('hashchange',showPage);
 $('refresh').onclick = () => refresh(true);
-$('follow-new').onchange = () => { try { localStorage.setItem(followKey,String($('follow-new').checked)); } catch {} };
+$('follow-new').onclick=()=>{setFollowing(!following());try{localStorage.setItem(followKey,String(following()));}catch{}};
 $('reset-zoom').onclick = () => resetChartZoom(dashboard);
 select.onchange = () => { selectedId = select.value; resetView(); refresh(true,loaded); };
-$('range').onchange = () => { prefetch?.controller.abort(); prefetch=null; resetView(); refresh(true,loaded); };
+$('range').onchange = () => { try{localStorage.setItem(rangeKey,$('range').value);}catch{} prefetch?.controller.abort(); prefetch=null; resetView(); refresh(true,loaded); };
 document.addEventListener('mv:themechange', () => {
   if (view && currentPage === 'dashboard') renderLive(view);
 });
@@ -687,8 +742,7 @@ form.onsubmit = async event => {
   catch (error) { report(error); }
   finally { $('submit').disabled = false; }
 };
-$('export').onclick = async () => {
-  const id = select.value;
+async function downloadArchive(id) {
   if (!id || !await confirmDialog({title:'Download complete history?',body:'Review and redact this private archive before publishing.',confirm:'Download'})) return;
   try {
     const response = await request('exports/' + encodeURIComponent(id));
@@ -699,7 +753,7 @@ $('export').onclick = async () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url),60000);
   } catch (error) { report(error); }
-};
+}
 showPage();
 if (currentPage !== 'dashboard') refresh();
 setInterval(() => { if (!document.hidden && !refreshRequest) refresh(); },5000);

@@ -45,6 +45,7 @@ for(const [mode,page,base] of [['public','bilinear/records','..'],['public','hom
     assert.equal(event,'mv:timezonechange');
   }
   if(mode==='live'){
+    assert.match(elements.topbar.innerHTML,/id="range"[^>]*aria-label="Chart time window"/);
     assert.match(elements.rail.innerHTML,/data-view="dashboard"/);
     assert.match(elements.rail.innerHTML,/id="nav-sessions"/);
     assert.ok(elements.rail.innerHTML.indexOf('nav-sessions')<elements.rail.innerHTML.indexOf('nav-experiments'));
@@ -52,6 +53,7 @@ for(const [mode,page,base] of [['public','bilinear/records','..'],['public','hom
     assert.match(elements.rail.innerHTML,/id="nav-sources"/);
     assert.doesNotMatch(elements.topbar.innerHTML,/conjectures/);
   }
+  if(mode!=='live')assert.doesNotMatch(elements.topbar.innerHTML,/id="range"/);
   if(page==='bilinear/records')assert.match(elements.rail.innerHTML,/records\.html" aria-current="page"/);
 }
 for(const file of ['live/index.html','dashboards/index.html','bilinear/records.html']){

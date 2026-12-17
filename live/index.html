@@ -37,17 +37,26 @@
 .mv-header-field {display:flex;align-items:baseline;gap:var(--tm-space-1);font-size:var(--tm-text-sm)}
 .mv-header-field strong {font-family:var(--tm-font-mono);font-weight:500}
 .mv-experiment-description {display:block;max-width:70ch;color:var(--tm-text-2);font-size:var(--tm-text-xs);overflow-wrap:anywhere}
-.mv-rank-overview {display:flex;align-items:center;gap:clamp(1rem,3vw,2.5rem);flex-wrap:wrap;margin:0 0 var(--tm-space-3);padding:var(--tm-space-2) 0;border-block:1px solid var(--tm-line-3)}
-.mv-rank-overview > div {display:grid;gap:var(--tm-space-1);min-width:5rem}
+.mv-rank-overview {display:grid;grid-template-columns:repeat(5,minmax(0,max-content)) minmax(0,1fr);align-items:center;gap:clamp(.65rem,2vw,2rem);margin:0 0 var(--tm-space-3);padding:var(--tm-space-2) 0;border-block:1px solid var(--tm-line-3)}
+.mv-rank-overview > div {display:grid;gap:var(--tm-space-1);min-width:0}
+.mv-rank-overview .tm-meta {white-space:nowrap}
+#rank-comparison {white-space:normal}
 .mv-rank-overview .mv-rank-value {font:500 1.4rem/1.2 var(--tm-font-mono);font-variant-numeric:tabular-nums}
 .mv-rank-overview #rank-best {font-size:2rem;font-weight:600}
 .mv-rank-overview [data-tone="record"],.mv-session-matrix [data-tone="record"],.mv-experiment-description[data-tone="record"] {color:var(--tm-success);font-weight:600}
 .mv-rank-overview [data-tone="matched"],.mv-session-matrix [data-tone="matched"],.mv-experiment-description[data-tone="matched"] {color:var(--tm-text);font-weight:500}
-.mv-dashboard-state {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-bottom:var(--tm-space-4)}
-.mv-dashboard-state .tm-badge {font-size:var(--tm-text-sm);font-weight:var(--tm-weight-semibold);padding:var(--tm-space-1-5) var(--tm-space-3)}
-.mv-run-time {display:grid;gap:var(--tm-space-1);font:var(--tm-text-sm)/1.4 var(--tm-font-mono)}
-.mv-run-time span:first-child {color:var(--tm-text-2);font:var(--tm-text-xs)/1.4 var(--tm-font-sans)}
-.mv-follow {display:inline-flex;gap:var(--tm-space-1-5);align-items:center;white-space:nowrap}
+.mv-dashboard-state {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-bottom:var(--tm-space-2);font-size:var(--tm-text-xs)}
+.mv-freshness {display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}
+.mv-freshness .tm-mark {width:.875rem;height:.875rem}
+.mv-elapsed {display:flex;align-items:center;gap:.4rem;min-width:8rem;flex:0 1 17rem}
+.mv-elapsed .tm-progress {flex:1;min-width:2rem;width:auto}
+.mv-elapsed-time {white-space:nowrap;font-family:var(--tm-font-mono)}
+#dashboard-terminal[data-tone="danger"] {color:var(--tm-danger)}
+#dashboard-terminal[data-tone="pending"] {color:var(--tm-warning)}
+.mv-dashboard-controls .tm-btn-group {flex:none}
+#follow-new[aria-pressed="true"] {background:var(--tm-select-bg);color:var(--tm-text);border-color:var(--tm-select-line)}
+.mv-dashboard-controls .tm-btn--icon {min-width:2rem}
+.mv-experiment-actions .tm-btn {vertical-align:middle}
 #dashboard > .mv-section:first-of-type {margin-block-start:0}
 .mv-empty {padding:clamp(2rem,6vw,5rem) var(--tm-space-4);text-align:center;display:grid;justify-items:center;gap:var(--tm-space-3)}
 .mv-empty svg {width:48px;height:48px;color:var(--tm-text-3)}
@@ -113,8 +122,17 @@
   .mv-source-layout:has(#source-editor:not([hidden])) {grid-template-columns:minmax(0,1fr)}
   #source-editor {grid-row:1}
 }
-@media(max-width:520px) {
-  .mv-selection {flex-basis:100%}
+@media(max-width:620px) {
+  .mv-dashboard-controls .mv-selection {flex:1 1 10rem;max-width:none;min-width:0}
+  .mv-dashboard-controls .tm-btn-group .tm-btn--icon {min-height:2.5rem;min-width:2.5rem}
+  .mv-rank-overview {grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem}
+  .mv-rank-overview .mv-rank-value {font-size:1.15rem}
+  .mv-rank-overview #rank-best {font-size:1.65rem}
+  .mv-rank-overview .tm-meta {font-size:var(--tm-text-2xs)}
+  #rank-comparison {grid-column:1/-1}
+  .mv-dashboard-state {gap:.6rem}
+  .mv-elapsed {flex:1 1 8rem}
+  .mv-dashboard-identity {margin:var(--tm-space-2) 0}
 }
 </style>
 <script src="./renderer/vendor/echarts.min.js"></script>
@@ -135,32 +153,35 @@
         <div class="mv-controls mv-dashboard-controls" aria-label="Experiment controls">
           <label class="tm-sr-only" for="experiments">Experiment</label>
           <select id="experiments" class="tm-select mv-selection"></select>
-          <label class="tm-label" for="range">Window</label>
-          <select id="range" class="tm-select"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="360" selected>6 hours</option><option value="1440">24 hours</option><option value="0">All</option></select>
-          <button id="refresh" class="tm-btn" type="button">Refresh</button>
-          <button id="reset-zoom" class="tm-btn tm-btn--ghost" type="button" data-tm-tip="Ctrl + scroll on a time chart to zoom all time charts">Reset zoom</button>
-          <button id="export" class="tm-btn" type="button" disabled>Download archive</button>
-          <label class="mv-follow tm-label"><input id="follow-new" type="checkbox" checked> Follow new</label>
+          <div class="tm-btn-group" role="group" aria-label="Dashboard controls">
+            <button id="refresh" class="tm-btn tm-btn--icon" type="button" aria-label="Refresh" title="Refresh"><svg class="tm-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v3.5H9.5M12.6 6.5A5 5 0 1 0 13 9"/></svg></button>
+            <button id="reset-zoom" class="tm-btn tm-btn--icon" type="button" aria-label="Reset zoom" title="Reset zoom"><svg class="tm-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+            <button id="follow-new" class="tm-btn tm-btn--icon" type="button" aria-label="Follow new experiments" aria-pressed="true" title="Follow new experiments: on"><svg class="tm-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z"/></svg></button>
+          </div>
         </div>
         <header id="dashboard-identity" class="mv-dashboard-identity" hidden>
           <p id="dashboard-session-context" class="mv-dashboard-context" hidden></p>
           <h2 id="dashboard-heading"></h2>
         </header>
         <div id="dashboard-state" class="mv-dashboard-state" hidden>
-          <strong id="dashboard-status" class="tm-badge" role="status"></strong>
-          <div class="mv-run-time"><span>First observation</span><span id="dashboard-start">—</span></div>
-          <div class="mv-run-time"><span>Last observation</span><span id="dashboard-latest">—</span></div>
-          <div class="mv-run-time"><span>Data age</span><span id="dashboard-age">—</span></div>
-          <div class="mv-run-time"><span>Elapsed since first observation</span><span id="dashboard-duration">—</span></div>
+          <span id="dashboard-freshness" class="mv-freshness" role="img" aria-label="Waiting for data">
+            <span id="dashboard-freshness-mark" class="tm-mark" data-state="pending" aria-hidden="true"></span>
+            <span id="dashboard-freshness-label">Data</span><span id="dashboard-age" class="tm-mono">—</span>
+          </span>
+          <span id="dashboard-terminal" class="tm-meta" hidden></span>
+          <div class="mv-elapsed">
+            <span class="mv-elapsed-time"><span id="dashboard-duration">—</span><span id="dashboard-budget"></span></span>
+            <progress id="dashboard-progress" class="tm-progress" max="1" value="0" aria-label="Reported trial progress" hidden></progress>
+          </div>
           <span id="dashboard-samples" class="tm-meta"></span>
-          <span id="dashboard-load" class="tm-meta"></span>
+          <span id="dashboard-load" class="tm-meta" role="status"></span>
         </div>
         <section id="dashboard-rank-overview" class="mv-rank-overview" aria-label="Verified rank overview" hidden>
-          <div><span class="tm-meta">Start rank</span><strong class="mv-rank-value" id="rank-start">—</strong></div>
-          <div><span class="tm-meta">Best rank</span><strong class="mv-rank-value" id="rank-best">—</strong></div>
-          <div><span class="tm-meta">Pinned ZT</span><strong class="mv-rank-value" id="rank-zt">—</strong></div>
-          <div><span class="tm-meta">Pinned overall</span><strong class="mv-rank-value" id="rank-overall">—</strong></div>
-          <div><span class="tm-meta">Target rank</span><strong class="mv-rank-value" id="rank-target">—</strong></div>
+          <div><span class="tm-meta" title="Initial rank">Start</span><strong class="mv-rank-value" id="rank-start">—</strong></div>
+          <div><span class="tm-meta" title="Lowest verified rank reported so far">Rank</span><strong class="mv-rank-value" id="rank-best">—</strong></div>
+          <div><span class="tm-meta" title="Pinned catalog ZT rank">ZT</span><strong class="mv-rank-value" id="rank-zt">—</strong></div>
+          <div><span class="tm-meta" title="Pinned overall catalog rank">Overall</span><strong class="mv-rank-value" id="rank-overall">—</strong></div>
+          <div><span class="tm-meta" title="Target rank">Target</span><strong class="mv-rank-value" id="rank-target">—</strong></div>
           <span id="rank-comparison" class="tm-meta"></span>
         </section>
         <div id="dashboard-settings-summary" class="mv-header-settings" aria-label="Experiment settings" hidden></div>

@@ -14,3 +14,7 @@ body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
 }
 @media(max-width:760px){.hide-sm{display:none}}
 @media(max-width:560px){.brand-text{display:none}}
+
+/* The live time window is a workspace preference, beside theme settings. */
+body[data-shell="live"] .mv-global-range {width:auto;flex:none;min-width:3.75rem;max-width:5rem}
+@media(max-width:560px){body[data-shell="live"] .tm-topbar {gap:.35rem;padding-inline:.35rem}body[data-shell="live"] .mv-shell-spacer {min-width:0}body[data-shell="live"] .mv-global-range {min-width:3.4rem;max-width:4.25rem;padding-inline-start:.35rem}}
