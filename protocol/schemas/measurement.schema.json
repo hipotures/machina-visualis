@@ -107,6 +107,105 @@
               },
               "vram_used_mib": {
                 "$ref": "#/$defs/nonnegative"
+              },
+              "temp_c": {
+                "$ref": "#/$defs/nonnegative"
+              },
+              "power_w": {
+                "$ref": "#/$defs/nonnegative"
+              },
+              "power_limit_w": {
+                "$ref": "#/$defs/nonnegative"
+              },
+              "gpu_mhz": {
+                "$ref": "#/$defs/nonnegative"
+              },
+              "memory_mhz": {
+                "$ref": "#/$defs/nonnegative"
+              },
+              "fan_pct": {
+                "$ref": "#/$defs/percent"
+              },
+              "pcie_gen": {
+                "$ref": "#/$defs/nonnegative"
+              },
+              "pcie_width": {
+                "$ref": "#/$defs/nonnegative"
+              },
+              "pcie_rx_mb_s": {
+                "$ref": "#/$defs/nonnegative"
+              },
+              "pcie_tx_mb_s": {
+                "$ref": "#/$defs/nonnegative"
+              }
+            }
+          }
+        },
+        "inventory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cpu_model",
+            "physical_cores",
+            "logical_cpus",
+            "ram_total_gib",
+            "gpus"
+          ],
+          "properties": {
+            "cpu_model": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "physical_cores": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "logical_cpus": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "ram_total_gib": {
+              "$ref": "#/$defs/nonnegative"
+            },
+            "gpus": {
+              "type": "object",
+              "maxProperties": 64,
+              "propertyNames": {
+                "pattern": "^GPU-[A-Za-z0-9_-]*$",
+                "maxLength": 80
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "model",
+                  "vram_total_mib"
+                ],
+                "properties": {
+                  "model": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "vram_total_mib": {
+                    "$ref": "#/$defs/nonnegative"
+                  }
+                }
               }
             }
           }

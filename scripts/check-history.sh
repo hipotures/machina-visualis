@@ -72,6 +72,13 @@ SELECT 'new-run','startup',version,20000000,json_set(payload,'$.experiment_id','
 FROM measurements WHERE experiment_id='demo-tensor' AND id='m00001';
 SQL
 api experiments | jq -e '.experiments[0] | .id=="new-run" and .started==20000000 and .latest==20000000 and .status=="running" and .count==1'
+sqlite3 -bail "$db" <<'SQL'
+UPDATE measurements SET payload=json_set(payload,'$.resources',
+  json('{"sampled_at":"1970-01-01T05:33:20Z","gpus":{},"inventory":{"cpu_model":"Fixture CPU","logical_cpus":16,"physical_cores":8,"ram_total_gib":64,"gpus":{}}}'))
+WHERE experiment_id='new-run' AND id='startup';
+SQL
+api 'archives/new-run?since_ms=20000001&latest_snapshots=true' |
+  jq -e '.measurements|length==1 and .[0].resources.inventory.cpu_model=="Fixture CPU"'
 # A late update to an older run must not reorder the start-based archive.
 sqlite3 -bail "$db" <<'SQL'
 INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)

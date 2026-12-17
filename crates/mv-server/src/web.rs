@@ -345,6 +345,16 @@ async fn archive(
         append_paths.push("$.resources".to_owned());
     }
     if compact || q.since_ms.is_some() {
+        let cutoff = if compact { before } else { since.saturating_sub(1) };
+        let previous_inventory = sqlx::query_scalar::<_, String>(
+            "SELECT id FROM measurements INDEXED BY measurement_inventory WHERE experiment_id=?
+             AND observed_ms<=? AND json_type(payload,'$.resources.inventory')='object'
+             ORDER BY observed_ms DESC,id DESC LIMIT 1",
+        )
+        .bind(&id).bind(cutoff).fetch_optional(&mut *tx).await?;
+        baseline.extend(previous_inventory);
+    }
+    if compact || q.since_ms.is_some() {
         let d: Value = serde_json::from_str(&latest)?;
         for ds in d["datasets"].as_array().into_iter().flatten() {
             if ds["mode"] == "append" {

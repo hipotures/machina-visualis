@@ -431,9 +431,15 @@ pub fn compatible(a: &Value, b: &Value) -> Result<()> {
     }
     Ok(())
 }
+pub const GPU_METRICS: [&str; 12] = [
+    "util_pct", "vram_used_mib", "temp_c", "power_w", "power_limit_w",
+    "gpu_mhz", "memory_mhz", "fan_pct", "pcie_gen", "pcie_width",
+    "pcie_rx_mb_s", "pcie_tx_mb_s",
+];
+
 fn validate_resources(v: &Value, observed_ms: i64) -> Result<()> {
     let fields = ["cpu_pct", "load_1m", "ram_used_gib", "ram_pct"];
-    object(v, &["sampled_at", "gpus"], &fields)?;
+    object(v, &["sampled_at", "gpus"], &["cpu_pct", "load_1m", "ram_used_gib", "ram_pct", "inventory"])?;
     ensure!(
         time_ms(&v["sampled_at"])? <= observed_ms,
         "resource reading is newer than observation"
@@ -462,9 +468,32 @@ fn validate_resources(v: &Value, observed_ms: i64) -> Result<()> {
             valid_id(gpu) && gpu.starts_with("GPU-"),
             "invalid GPU identity"
         );
-        object(values, &["util_pct", "vram_used_mib"], &[])?;
-        metric(&values["util_pct"], 100.0)?;
-        metric(&values["vram_used_mib"], f64::MAX)?;
+        object(values, &GPU_METRICS[..2], &GPU_METRICS[2..])?;
+        for field in GPU_METRICS {
+            metric(&values[field], if field.ends_with("_pct") { 100.0 } else { f64::MAX })?;
+        }
+    }
+    if let Some(inventory) = v.get("inventory") {
+        object(inventory, &["cpu_model", "physical_cores", "logical_cpus", "ram_total_gib", "gpus"], &[])?;
+        let label = |value: &Value| -> Result<()> {
+            ensure!(value.is_null() || value.as_str().is_some_and(|s| !s.is_empty() && s.len() <= 256),
+                "invalid hardware label");
+            Ok(())
+        };
+        label(&inventory["cpu_model"])?;
+        for field in ["physical_cores", "logical_cpus"] {
+            ensure!(inventory[field].is_null() || inventory[field].as_u64().is_some_and(|n| n <= 1_000_000),
+                "invalid CPU count");
+        }
+        metric(&inventory["ram_total_gib"], f64::MAX)?;
+        let cards = inventory["gpus"].as_object().context("expected inventory GPU map")?;
+        ensure!(cards.len() <= 64, "too many inventory GPUs");
+        for (gpu, card) in cards {
+            ensure!(valid_id(gpu) && gpu.starts_with("GPU-"), "invalid GPU identity");
+            object(card, &["model", "vram_total_mib"], &[])?;
+            label(&card["model"])?;
+            metric(&card["vram_total_mib"], f64::MAX)?;
+        }
     }
     Ok(())
 }

@@ -45,7 +45,12 @@ async fn request(
     } else {
         a.client.get(url)
     };
-    let mut response = req.bearer_auth(&s.token).send().await?.error_for_status()?;
+    let mut response = req
+        .bearer_auth(&s.token)
+        .header("X-MV-Resource-Telemetry", "2")
+        .send()
+        .await?
+        .error_for_status()?;
     ensure!(response.status().is_success(), "unexpected HTTP status");
     ensure!(
         response.content_length().is_none_or(|n| n <= limit as u64),
@@ -121,7 +126,7 @@ async fn save_batch(
     s: &Source,
     p: &Pending<'_>,
     values: &[Value],
-) -> Result<Vec<String>> {
+) -> Result<(Vec<String>, Vec<String>)> {
     let exp = p.exp;
     let mut definitions = HashMap::<u64, Value>::new();
     let mut seen = BTreeSet::new();
@@ -165,12 +170,15 @@ async fn save_batch(
         }
     }
     let mut ack = Vec::new();
+    let mut inventory_ack = Vec::new();
     if valid.is_empty() {
-        return Ok(ack);
+        return Ok((ack, inventory_ack));
     }
     s.current(db).await?;
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     for (mid, ver, observed, payload, v) in valid {
+        let inventory = v["resources"].get("inventory");
+        let mut stored_inventory = inventory.is_some();
         let inserted=sqlx::query("INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id) VALUES(?,?,?,?,?,?) ON CONFLICT(experiment_id,id) DO NOTHING")
             .bind(exp).bind(mid).bind(ver as i64).bind(observed).bind(payload).bind(&s.id).execute(&mut *tx).await?;
         if inserted.rows_affected() == 0 {
@@ -182,6 +190,8 @@ async fn save_batch(
             .fetch_one(&mut *tx)
             .await?;
             let mut stored: Value = serde_json::from_str(&raw)?;
+            stored_inventory = inventory
+                .is_some_and(|snapshot| stored["resources"].get("inventory") == Some(snapshot));
             let mut retry = v.clone();
             // A retry can outlive the source's in-memory sensor history.
             // Preserve the first committed enrichment and compare producer data.
@@ -198,11 +208,14 @@ async fn save_batch(
                 continue;
             }
         }
+        if stored_inventory {
+            inventory_ack.push(mid.to_owned());
+        }
         ack.push(mid.to_owned());
     }
     // Only the successful FULL synchronous WAL commit releases the IDs.
     tx.commit().await?;
-    Ok(ack)
+    Ok((ack, inventory_ack))
 }
 
 async fn page(a: &App, s: &Source, p: &mut Pending<'_>) -> Result<bool> {
@@ -225,20 +238,17 @@ async fn page(a: &App, s: &Source, p: &mut Pending<'_>) -> Result<bool> {
     .await?;
     let rows = b["measurements"].as_array().context("invalid batch")?;
     ensure!(rows.len() <= 100, "batch too large");
-    let ids = save_batch(&a.db, s, p, rows).await?;
+    let (ids, inventory_ids) = save_batch(&a.db, s, p, rows).await?;
     let rejected = ids.len() != rows.len() || b["rejected"].as_u64().unwrap_or_default() != 0;
     let next_after = b["next_after"].clone();
     drop(b);
     drop(slot);
     if !ids.is_empty() {
-        let response = request(
-            a,
-            s,
-            &format!("{base}/ack"),
-            Some(json!({"ids":ids})),
-            MAX_FILE_BYTES,
-        )
-        .await?;
+        let mut ack = json!({"ids":ids});
+        if !inventory_ids.is_empty() {
+            ack["inventory_ids"] = json!(inventory_ids);
+        }
+        let response = request(a, s, &format!("{base}/ack"), Some(ack), MAX_FILE_BYTES).await?;
         let got = response["acknowledged"]
             .as_array()
             .context("invalid ACK response")?;

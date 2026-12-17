@@ -91,6 +91,8 @@ async fn open_db(dir: &std::path::Path) -> Result<SqlitePool> {
         1 => {}
         _ => anyhow::bail!("unsupported database schema"),
     }
+    sqlx::query("CREATE INDEX IF NOT EXISTS measurement_inventory ON measurements(experiment_id, observed_ms, id) WHERE json_type(payload,'$.resources.inventory')='object'")
+        .execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(db)
 }

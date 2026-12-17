@@ -95,6 +95,23 @@ assert.equal(withResources.rows.get('mv_resources_host').at(-1).load_1m,16.5);
 assert.equal(withResources.rows.get('mv_resources_host')[0].cpu_pct,null);
 assert.equal(withResources.rows.get('mv_resources_gpu0').at(-1).util_pct,42);
 assert.equal(archiveModel(test,{sinceMs:Date.parse('2026-12-17T00:00:00Z')}).rows.has('mv_resources_host'),false);
+const fullGpu='GPU-6c849b47-7111-9265-9d42-ff8eddc05a2d', shortGpu='GPU-9d42ff8eddc05a2d';
+test.measurements=[
+  {...first,measurement_id:'inventory',observed_at:'2026-12-16T00:00:00Z',resources:{
+    inventory:{cpu_model:'Fixture CPU',physical_cores:8,logical_cpus:16,ram_total_gib:64,
+      gpus:{[shortGpu]:{model:'Fixture GPU',vram_total_mib:24576}}},
+    gpus:{[fullGpu]:{util_pct:80,vram_used_mib:1024}}
+  }},
+  {...first,measurement_id:'extended',observed_at:'2026-12-16T00:00:30Z',resources:{
+    gpus:{[shortGpu]:{util_pct:90,vram_used_mib:2048,power_w:350,fan_pct:42,gpu_mhz:2775}}
+  }}
+];
+const extended=archiveModel(test);
+assert.deepEqual(extended.rows.get('mv_resources_gpu0').map(row=>row.power_w),[null,350]);
+assert.equal(extended.rows.has('mv_resources_gpu1'),false);
+const extendedWindow=archiveModel(test,{sinceMs:Date.parse('2026-12-16T00:00:30Z')});
+assert.equal(extendedWindow.definition.layout.at(-1).panels.at(-1).title,'Fixture GPU · 24 GiB VRAM');
+assert.equal(extendedWindow.rows.get('mv_resources_gpu0')[0].gpu_mhz,2775);
 console.log('PASS: fixtures match, exact strings, precision, nulls, snapshot order, predecessor window and duplicate rejection');
 
 

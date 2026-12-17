@@ -130,12 +130,24 @@ ACK is idempotent: already absent IDs are acknowledged as absent/removed.
 Only exact requested IDs in that experiment's pending directory may be deleted.
 A partial failure must not report failed deletions as successful. Return errors
 and retry; unknown IDs are harmless because producers never reuse them.
+For extended telemetry, the ACK request may include `inventory_ids`, a subset
+of `ids` whose inventory snapshots the collector verified in committed storage.
 
 The source may include optional `resources` on a measurement it serves. This
 contains `sampled_at` (UTC, no later than `observed_at`), host CPU and RAM
 percentages, one-minute load average, used RAM in GiB, and a map of observed
-NVIDIA devices with utilization percent and used VRAM in MiB. Missing readings
-are null or omitted as allowed by the schema. Producers do not need to
+NVIDIA devices with utilization percent and used VRAM in MiB. A collector
+advertises extended support with `X-MV-Resource-Telemetry: 2` on the measurement
+request. Such responses can additionally include temperature in °C, board
+power and limit in W, graphics and memory clocks in MHz, fan speed in percent,
+current PCIe generation and width, RX/TX in driver-reported MB/s, and a sparse
+hardware inventory object. Extended GPU keys derived from NVIDIA UUIDs
+are stable across index changes. The inventory includes CPU model, physical
+cores, logical CPUs, RAM capacity in GiB, and GPU models and VRAM capacity in
+MiB. Sources can resend inventory after a restart or if delivery needs to be
+retried. Windowed archives carry the inventory predecessor alongside
+the other snapshots. Missing readings are null or omitted as allowed by the
+schema. Producers do not need to
 declare resource datasets or widgets. The bundled source takes these readings
 from bounded in-memory history and never rewrites the producer's file.
 

@@ -16,7 +16,7 @@ use std::{
     fs,
     io::Read,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 #[derive(Parser)]
@@ -37,6 +37,12 @@ struct App {
     token: Arc<str>,
     resources: host_monitor::History,
     resource_period: Duration,
+    inventory_delivery: Arc<Mutex<std::collections::BTreeMap<String, InventoryDelivery>>>,
+}
+#[derive(Default)]
+struct InventoryDelivery {
+    confirmed: Option<Value>,
+    offered: Option<(String, Value)>,
 }
 struct Error(StatusCode, String);
 impl IntoResponse for Error {
@@ -206,7 +212,14 @@ struct BatchQuery {
     after: Option<String>,
 }
 
-fn page(a: &App, dir: &Path, exp: &str, limit: usize, after: Option<&str>) -> Result<Value> {
+fn page(
+    a: &App,
+    dir: &Path,
+    exp: &str,
+    limit: usize,
+    after: Option<&str>,
+    extended: bool,
+) -> Result<Value> {
     use std::collections::BTreeSet;
     if !dir.try_exists()? {
         return Ok(json!({"measurements":[],"rejected":0}));
@@ -245,6 +258,7 @@ fn page(a: &App, dir: &Path, exp: &str, limit: usize, after: Option<&str>) -> Re
     let mut last = None;
     let mut more = false;
     let resources = a.resources.read().expect("resource history lock").clone();
+    let mut sent_inventory = false;
     for (index, name) in names.into_iter().enumerate() {
         if index >= limit {
             more = true;
@@ -260,11 +274,54 @@ fn page(a: &App, dir: &Path, exp: &str, limit: usize, after: Option<&str>) -> Re
         });
         match item {
             Ok(mut x) => {
-                host_monitor::attach(&resources, a.resource_period, &mut x);
-                size += serde_json::to_vec(&x)?.len() + 1;
+                let enriched = x.get("resources").is_none();
+                host_monitor::attach(&resources, a.resource_period, extended, &mut x);
+                let inventory = enriched
+                    .then(|| {
+                        x.get_mut("resources")
+                            .and_then(Value::as_object_mut)
+                            .and_then(|resource| resource.remove("inventory"))
+                    })
+                    .flatten();
+                let mut delivery = inventory.as_ref().filter(|_| !sent_inventory).map(|_| {
+                    a.inventory_delivery
+                        .lock()
+                        .expect("inventory delivery lock")
+                });
+                if let (Some(inventory), Some(delivery)) = (inventory, delivery.as_mut()) {
+                    if delivery.get(exp).and_then(|state| state.confirmed.as_ref())
+                        != Some(&inventory)
+                    {
+                        x["resources"]["inventory"] = inventory;
+                    }
+                }
+                let mut bytes = serde_json::to_vec(&x)?.len();
+                if enriched && bytes > MAX_FILE_BYTES {
+                    if let Some(resources) = x.get_mut("resources").and_then(Value::as_object_mut) {
+                        resources.remove("inventory");
+                    }
+                    bytes = serde_json::to_vec(&x)?.len();
+                    if bytes > MAX_FILE_BYTES {
+                        x.as_object_mut()
+                            .expect("measurement object")
+                            .remove("resources");
+                        bytes = serde_json::to_vec(&x)?.len();
+                    }
+                }
+                size += bytes + 1;
                 if size > MAX_BATCH_BYTES.min(2 * 1024 * 1024) {
                     more = true;
                     break;
+                }
+                if let (Some(inventory), Some(delivery)) =
+                    (x["resources"].get("inventory"), delivery.as_mut())
+                {
+                    if !delivery.contains_key(exp) && delivery.len() >= 1024 {
+                        delivery.pop_first();
+                    }
+                    delivery.entry(exp.to_owned()).or_default().offered =
+                        Some((name.clone(), inventory.clone()));
+                    sent_inventory = true;
                 }
                 out.push(x);
             }
@@ -284,6 +341,9 @@ async fn measurements(
     h: HeaderMap,
 ) -> Api {
     authorize(&a, &h)?;
+    let extended = h
+        .get("X-MV-Resource-Telemetry")
+        .is_some_and(|version| version == "2");
     let limit = q.limit.unwrap_or(100);
     if !valid_id(&id)
         || !(1..=MAX_BATCH_FILES).contains(&limit)
@@ -298,6 +358,7 @@ async fn measurements(
             &id,
             limit,
             q.after.as_deref(),
+            extended,
         )
     })
     .await
@@ -306,6 +367,8 @@ async fn measurements(
 #[serde(deny_unknown_fields)]
 struct Ack {
     ids: Vec<String>,
+    #[serde(default)]
+    inventory_ids: Vec<String>,
 }
 async fn ack(
     State(a): State<App>,
@@ -320,6 +383,8 @@ async fn ack(
         || q.ids.len() > MAX_BATCH_FILES
         || unique.len() != q.ids.len()
         || q.ids.iter().any(|x| !valid_id(x))
+        || q.inventory_ids.len() > q.ids.len()
+        || q.inventory_ids.iter().any(|id| !unique.contains(id))
     {
         return Err(bad("invalid ACK"));
     }
@@ -349,6 +414,19 @@ async fn ack(
         #[cfg(unix)]
         if p.try_exists()? {
             fs::File::open(&p)?.sync_all()?;
+        }
+        let mut delivery = a
+            .inventory_delivery
+            .lock()
+            .expect("inventory delivery lock");
+        if let Some(state) = delivery.get_mut(&id)
+            && state
+                .offered
+                .as_ref()
+                .is_some_and(|(mid, _)| q.inventory_ids.contains(mid))
+            && let Some((_, inventory)) = state.offered.take()
+        {
+            state.confirmed = Some(inventory);
         }
         Ok(json!({"acknowledged":q.ids}))
     })
@@ -381,6 +459,7 @@ async fn main() -> Result<()> {
         token: Arc::from(settings.token),
         resources: Default::default(),
         resource_period: Duration::from_secs(settings.host_monitor_seconds.max(5)),
+        inventory_delivery: Default::default(),
     };
     let resources = state.resources.clone();
     let resource_period = state.resource_period;

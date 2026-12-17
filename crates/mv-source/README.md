@@ -52,12 +52,16 @@ systemd user services, Rust/Cargo, OpenSSL and curl.
 ## Experiment resource telemetry
 
 On Linux, mv-source reads host CPU, load average, RAM, and available NVIDIA
-utilization and VRAM every 30 seconds. Set `MV_HOST_MONITOR_SECONDS=0` to
+utilization, used VRAM, temperature, board power and limit, graphics and memory
+clocks, fan speed, PCIe generation and width, and optional PCIe RX/TX every
+30 seconds. Set `MV_HOST_MONITOR_SECONDS=0` to
 disable readings or set a different period (minimum five seconds). Linux CPU
 utilization is the interval average from /proc/stat and starts with the second
 reading. Load is the one-minute average from /proc/loadavg. Used RAM is MemTotal
 minus MemAvailable. NVIDIA readings require `timeout` and `nvidia-smi`; they
-use device IDs to keep series associated with the same GPU. The readings
+use stable compact device IDs with collectors that support extended telemetry.
+Model, CPU topology, RAM capacity and VRAM capacity are sent as sparse inventory
+snapshots attached to the experiment. The readings
 describe the whole host and concurrent experiments can share the same reading.
 
 When serving a producer measurement, the source includes the newest retained
@@ -66,11 +70,11 @@ old. The producer's file and definition are immutable. Old backlogs or reports
 outside retained sensor history may have no readings. Source restarts reset
 sensor history. The SQLite measurement stores source readings and experiment
 datasets in a single payload. The live dashboard plots both on the experiment
-timeline. Previously collected host archives remain available. No new standalone
-host measurements or hardware inventory snapshots are generated.
+timeline in **Host resources**, including power and clocks over time. Resource
+records are saved when an experiment publishes a measurement.
 
-Upgrade the central server before switching sources to an enrichment-capable
-binary. Older central versions reject the optional resources field.
+Collectors that predate extended telemetry continue receiving the earlier
+CPU, RAM, GPU utilization and used VRAM fields.
 
 ### On-demand process-count test
 

@@ -708,12 +708,17 @@ function mergeWindow(old, delta, since) {
   for (const m of rows.values()) {
     const t = Date.parse(m.observed_at);
     const datasets = Object.keys(m.datasets);
-    if ((since === null || t >= since) && datasets.some(id => modes.get(id)==='append')) current.push(m);
+    if ((since === null || t >= since) && (m.resources || datasets.some(id => modes.get(id)==='append'))) current.push(m);
     for (const id of datasets) {
       if (modes.get(id)!=='snapshot') continue;
       const prev = snapshots.get(id);
       if (!prev || t > prev.t || (t === prev.t && m.measurement_id > prev.m.measurement_id))
         snapshots.set(id,{t,m});
+    }
+    if (m.resources?.inventory) {
+      const key = 'resources.inventory', prev = snapshots.get(key);
+      if (!prev || t > prev.t || (t === prev.t && m.measurement_id > prev.m.measurement_id))
+        snapshots.set(key,{t,m});
     }
   }
   delta.measurements = [...new Set([...snapshots.values()].map(x => x.m).concat(current))];

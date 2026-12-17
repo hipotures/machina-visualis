@@ -63,6 +63,10 @@ function withResources(definition,datasets,rows,measurements,sinceMs) {
   const visible=measurements.filter(m=>sinceMs===null||Date.parse(m.observed_at)>=sinceMs);
   const readings=visible.filter(m=>m.resources);
   if(!readings.length)return definition;
+  const inventory=measurements.findLast(m=>m.resources?.inventory)?.resources.inventory;
+  const gpuKey=id=>/^GPU-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+    ?'GPU-'+id.replaceAll('-','').slice(-16).toLowerCase():id;
+  const capacity=value=>Number.isFinite(value)?tick(value,4)+' GiB':null;
   const widgets=[...definition.widgets];
   const widgetIds=new Set(widgets.map(widget=>widget.id));
   const panels=[];
@@ -90,14 +94,42 @@ function withResources(definition,datasets,rows,measurements,sinceMs) {
     });
     panels.push({title,columns:2,widgets:chartIds});
   };
-  addPanel('host','Host',[
+  const hostTitle=[
+    inventory?.cpu_model||'Host',
+    inventory?.physical_cores!=null&&inventory.physical_cores+' cores',
+    inventory?.logical_cpus!=null&&inventory.logical_cpus+' logical CPUs',
+    inventory?.ram_total_gib!=null&&capacity(inventory.ram_total_gib)+' RAM'
+  ].filter(Boolean).join(' · ');
+  addPanel('host',hostTitle,[
     ['cpu_pct','CPU utilization','%'],['load_1m','Load average (1 min)',''],
     ['ram_used_gib','RAM used','GiB'],['ram_pct','RAM utilization','%']
   ],m=>m.resources);
-  const gpus=[...new Set(readings.flatMap(m=>Object.keys(m.resources.gpus||{})))].sort();
-  gpus.forEach((gpu,index)=>addPanel('gpu'+index,gpu,[
-    ['util_pct','GPU utilization','%'],['vram_used_mib','VRAM used','MiB']
-  ],m=>m.resources?.gpus?.[gpu]));
+  const devices=new Map();
+  for(const m of readings) for(const [id,sample] of Object.entries(m.resources.gpus||{})){
+    const key=gpuKey(id);
+    if(!devices.has(key))devices.set(key,{ids:new Set(),fields:new Set()});
+    const device=devices.get(key);
+    device.ids.add(id);
+    Object.keys(sample).forEach(field=>device.fields.add(field));
+  }
+  const metrics=[
+    ['util_pct','GPU utilization','%'],['vram_used_mib','VRAM used','MiB'],
+    ['temp_c','GPU temperature','°C'],['power_w','Board power','W'],
+    ['power_limit_w','Power limit','W'],['gpu_mhz','Graphics clock','MHz'],
+    ['memory_mhz','Memory clock','MHz'],['fan_pct','Fan speed','%'],
+    ['pcie_gen','PCIe generation',''],['pcie_width','PCIe lanes',''],
+    ['pcie_rx_mb_s','PCIe receive','MB/s'],['pcie_tx_mb_s','PCIe transmit','MB/s']
+  ];
+  [...devices.keys()].sort().forEach((gpu,index)=>{
+    const {ids,fields}=devices.get(gpu), card=inventory?.gpus?.[gpu];
+    const total=card?.vram_total_mib==null?null:capacity(card.vram_total_mib/1024);
+    const title=[card?.model||gpu,total&&total+' VRAM'].filter(Boolean).join(' · ');
+    const aliases=[...ids];
+    addPanel('gpu'+index,title,metrics.filter(([field])=>fields.has(field)),m=>{
+      const gpus=m.resources?.gpus;
+      return gpus?.[gpu]??gpus?.[aliases.find(id=>Object.hasOwn(gpus,id))];
+    });
+  });
   return {...definition,widgets,layout:[...definition.layout,{title:'Host resources',panels}]};
 }
 export function archiveModel(archive,{sinceMs=null}={}) {
