@@ -162,6 +162,19 @@ async fn remove_source(State(a): State<App>, Path(id): Path<String>) -> Api {
 async fn experiments(State(a): State<App>) -> Api {
     let rows = sqlx::query(
         "SELECT d.experiment_id, d.version, d.payload->>'title' AS title, d.payload->>'description' AS description,
+                d.payload->'session' AS session,
+                (SELECT m.payload->'datasets'->'trial-identity'
+                 FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
+                 WHERE s.experiment_id=d.experiment_id AND s.dataset='trial-identity'
+                 ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS trial_identity,
+                (SELECT m.payload->'datasets'->'summary'
+                 FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
+                 WHERE s.experiment_id=d.experiment_id AND s.dataset='summary'
+                 ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS trial_summary,
+                (SELECT m.payload->'datasets'->'rank-reference'
+                 FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
+                 WHERE s.experiment_id=d.experiment_id AND s.dataset='rank-reference'
+                 ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS rank_reference,
                 coalesce(h.samples,0) AS count, h.latest,
                 (SELECT observed_ms FROM measurements m WHERE m.experiment_id=d.experiment_id
                  ORDER BY observed_ms,id LIMIT 1) AS started,
@@ -176,13 +189,54 @@ async fn experiments(State(a): State<App>) -> Api {
     .await?;
     let mut result = Vec::new();
     for r in rows {
+        let json_field=|name:&str| -> Result<Value,ApiError> {
+            match r.try_get::<Option<String>,_>(name)? {
+                Some(raw)=>Ok(serde_json::from_str(&raw)?),None=>Ok(Value::Null)
+            }
+        };
+        // Rank summaries are an explicit ATS adapter, not an interpretation of arbitrary datasets.
+        let experiment_id=r.get::<String,_>("experiment_id");
+        let is_ats=experiment_id.starts_with("ats-");
         result.push(json!({
-            "id":r.get::<String,_>("experiment_id"),"version":r.get::<i64,_>("version"),
+            "id":experiment_id,"version":r.get::<i64,_>("version"),
             "title":r.get::<String,_>("title"),"description":r.get::<Option<String>,_>("description"),"count":r.get::<i64,_>("count"),
+            "session":json_field("session")?,
+            "trial_identity":if is_ats {json_field("trial_identity")?}else{Value::Null},
+            "trial_summary":if is_ats {json_field("trial_summary")?}else{Value::Null},
+            "rank_reference":if is_ats {json_field("rank_reference")?}else{Value::Null},
             "started":r.get::<Option<i64>,_>("started"),"latest":r.get::<Option<i64>,_>("latest"),"status":r.get::<Option<String>,_>("status")
         }));
     }
     Ok(Json(json!({"experiments":result})))
+}
+
+// Manual, credential-free refresh from one fixed public repository.
+async fn rank_catalog(State(a): State<App>) -> Api {
+    const URL:&str="https://raw.githubusercontent.com/hipotures/rad/main/matrix-multiplication-flip-graph/rank-catalog.json";
+    let unavailable=||ApiError(StatusCode::BAD_GATEWAY,"Public rank catalog unavailable; existing results are unchanged".into());
+    let mut response=a.client.get(URL).send().await.map_err(|_|unavailable())?;
+    if !response.status().is_success() || response.content_length().is_some_and(|n|n>4*1024*1024){return Err(unavailable());}
+    let mut bytes=Vec::new();
+    while let Some(chunk)=response.chunk().await.map_err(|_|unavailable())?{
+        if bytes.len()+chunk.len()>4*1024*1024{return Err(unavailable());}
+        bytes.extend_from_slice(&chunk);
+    }
+    let raw:Value=mv_protocol::parse_json(&bytes).map_err(|_|unavailable())?;
+    let formats=raw["formats"].as_object().ok_or_else(unavailable)?;
+    let mut records=serde_json::Map::new();
+    for (op,sizes) in formats {
+        if op.len()!=2||!op.bytes().all(|b|b.is_ascii_lowercase()){return Err(unavailable());}
+        for (n,c) in sizes.as_object().ok_or_else(unavailable)? {
+            if n.parse::<u32>().ok().filter(|n|(1..=128).contains(n)).is_none(){return Err(unavailable());}
+            let rank=|v:&Value|v.as_u64().filter(|r|*r>0&&*r<=9007199254740991);
+            let naive=rank(&c["naive"]).ok_or_else(unavailable)?;
+            let zt=rank(&c["best_zt"]["rank"]);let overall=rank(&c["best_overall"]["rank"]);
+            if zt.is_some_and(|r|r>naive)||overall.is_some_and(|r|r>naive)||matches!((overall,zt),(Some(a),Some(b)) if a>b){return Err(unavailable());}
+            records.insert(format!("{op}{n}"),json!({"naive":naive,"zt":zt,"overall":overall,"ring":c["best_overall"]["ring"]}));
+        }
+    }
+    if records.is_empty(){return Err(unavailable());}
+    Ok(Json(json!({"records":records,"head_commit":raw["head_commit"],"updated_utc":raw["updated_utc"],"fetched_utc":chrono::Utc::now().to_rfc3339()})))
 }
 
 #[derive(Deserialize)]
@@ -705,6 +759,7 @@ pub async fn router(a: App) -> Result<Router> {
             patch(set_enabled).put(edit_source).delete(remove_source),
         )
         .route("/api/v1/experiments", get(experiments))
+        .route("/api/v1/rank-catalog", get(rank_catalog))
         .route("/api/v1/archives/{id}", get(archive))
         .route("/api/v1/exports/{id}", get(export))
         .layer(axum::extract::DefaultBodyLimit::max(8192))

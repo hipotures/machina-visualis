@@ -34,4 +34,11 @@ ctx.updateOption(option,{...n,title:'wt5 · 41→40 · Paired Ridge · #1'},6000
 assert.equal(option.textContent,'● wt5 · 41→40 · Paired Ridge · #1');
 assert.equal(option.dataset.tone,'success');
 assert.match(option['aria-label'],/^Running · /);
-console.log('PASS: follow new, compact names, status symbols and freshness');
+const session={id:'s',title:'ML Engine Evaluation',group_id:'g',group_title:'Incumbent'};
+const trial={...n,session,trial_identity:[{tensor:'wt5',policies:'frontier-ml',joint_mode:'learned',repeat:0}],
+  rank_reference:[{naive_rank:75,catalog_zt:41}],trial_summary:[{policy:'frontier-ml',start_rank:41,best_rank:40,target:40}]};
+const sessions=ctx.groupSessions([trial,a]);assert.equal(sessions.length,1);assert.equal(sessions[0].groups.get('g').items.length,1);
+const matrix=ctx.comparisonRows([trial]);assert.equal(matrix.algorithms.get('Paired Ridge').get('wt5')[0].row.best_rank,40);
+const pending=ctx.comparisonRows([{...trial,trial_summary:null}]);assert.equal(pending.algorithms.get('Paired Ridge').get('wt5')[0].row,undefined);
+assert.equal(ctx.rankRows({...trial,trial_summary:[{policy:'x',start_rank:41,best_rank:42,target:40}]}).length,0);
+console.log('PASS: follow new, compact names, visual status, session grouping and rank matrix');

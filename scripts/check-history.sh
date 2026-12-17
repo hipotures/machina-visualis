@@ -28,7 +28,7 @@ pid=$!
 for _ in {1..300}; do grep -q 'listening on' "$work/server.log" && break; sleep .1; done
 base=http://$(awk '/listening on/{print $NF;exit}' "$work/server.log")/api/v1
 api() { curl -fsS --max-time 30 "$base/$1" "${@:2}"; }
-api experiments | jq -e '.experiments[0] | .count==10001 and .started==1000 and .latest==10001000 and .status=="running"'
+api experiments | jq -e '.experiments[0] | .count==10001 and .started==1000 and .latest==10001000 and .status=="running" and .session==null'
 path=archives/demo-tensor
 [[ $(api "$path" -s -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 413 ]]
 api "$path?since_ms=10001000" -D "$work/headers" |
@@ -79,4 +79,10 @@ SELECT experiment_id,'late-completion',version,30000000,json_set(payload,'$.meas
 FROM measurements WHERE experiment_id='demo-tensor' AND id='m00001';
 SQL
 api experiments | jq -e '.experiments[0].id=="new-run" and .experiments[1].started==1000 and .experiments[1].status=="completed"'
-echo 'PASS migration, late snapshots, bounded windows, streaming export, start ordering and private source edits'
+# Session metadata is opt-in. The old definition remains unassigned.
+sqlite3 -bail "$db" <<'SQL'
+INSERT INTO definitions SELECT 'ats-session-test',version,json_set(payload,'$.experiment_id','ats-session-test','$.session',json('{"id":"s1","title":"ML Evaluation","group_id":"g1","group_title":"Screening"}')),source_id
+FROM definitions WHERE experiment_id='demo-tensor';
+SQL
+api experiments | jq -e '(.experiments[]|select(.id=="ats-session-test")|.session.id=="s1") and (.experiments[]|select(.id=="demo-tensor")|.session==null)'
+echo 'PASS migration, late snapshots, bounded windows, streaming export, sessions, start ordering and private source edits'

@@ -58,6 +58,17 @@
 .mv-table td:first-child {min-width:12rem}
 .mv-table td {vertical-align:middle}
 .mv-table td:last-child {text-align:right}
+.mv-session-controls {display:flex;align-items:center;gap:var(--tm-space-3);flex-wrap:wrap;margin-bottom:var(--tm-space-3)}
+.mv-session-controls select {max-width:100%;width:auto}
+.mv-session-matrix {overflow:auto;max-width:100%;margin-bottom:var(--tm-space-4)}
+.mv-session-matrix table {width:max-content;min-width:0}
+.mv-session-matrix :is(th,td) {white-space:nowrap;vertical-align:top}
+.mv-session-matrix :is(th,td):first-child {position:sticky;left:0;background:var(--tm-surface);z-index:2}
+.mv-session-matrix .tm-link {display:block;text-align:right}
+.mv-rank-gain {color:var(--tm-success);font-weight:var(--tm-weight-semibold)}
+.mv-session-matrix .tm-meta {display:block;text-align:right}
+.mv-session-block {margin-bottom:var(--tm-space-4)}
+.mv-session-block h3 {margin:0;padding:var(--tm-space-2) 0}
 .mv-experiment-id {display:block;font:var(--tm-text-xs)/1.5 var(--tm-font-mono);color:var(--tm-text-2)}
 #message {min-width:0;overflow-wrap:anywhere;color:var(--tm-text-2);font-size:var(--tm-text-xs);margin:0}
 #message[data-error] {color:var(--tm-danger);font-size:var(--tm-text-sm);padding:var(--tm-space-3);background:var(--tm-danger-soft);border:1px solid var(--tm-danger-line);margin-bottom:var(--tm-space-4)}
@@ -111,10 +122,20 @@
         <div id="dashboard"></div>
       </section>
     </section>
+    <section id="page-sessions" aria-labelledby="sessions-title" hidden>
+      <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="sessions-title">Sessions</h1><p class="tm-subtitle">Research sessions group experiments. Compare verified results across subjects and algorithms; open a trial for its detailed dashboard.</p></div></header>
+      <div class="mv-session-controls">
+        <label class="tm-label" for="session-select">Session</label><select class="tm-select" id="session-select"></select>
+        <button class="tm-btn" type="button" id="catalog-refresh">Refresh catalog</button>
+        <span class="tm-meta" id="catalog-state" role="status">Live catalog not loaded</span>
+      </div>
+      <div class="mv-empty" id="session-empty" hidden><h2>No sessions yet</h2><p>New session-aware producers will appear here. Earlier results remain in Experiments.</p><a class="tm-btn" href="#experiments">Open experiments</a></div>
+      <div id="session-detail"></div>
+    </section>
     <section id="page-experiments" aria-labelledby="experiments-title" hidden>
       <header class="tm-page-head mv-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title" id="experiments-title">Experiments</h1><p class="tm-subtitle">Browse collected experiments and open their dashboards. Archived results remain available when a source is removed.</p></div></header>
       <section class="tm-panel"><div class="tm-panel__head mv-section-head"><h2>Experiment archive <span id="experiment-count" class="tm-meta"></span></h2><input id="experiment-search" type="search" class="tm-input mv-search" placeholder="Search experiments" aria-label="Search experiments"></div>
-      <div id="experiment-table-wrap" class="mv-table" hidden><table class="tm-table"><thead><tr><th>Experiment</th><th>Last reported status</th><th class="tm-col-num">Measurements</th><th>First observation</th><th>Last observation</th><th>Definition</th><th><span class="tm-meta">Action</span></th></tr></thead><tbody id="experiment-list"></tbody></table></div>
+      <div id="experiment-table-wrap" class="mv-table" hidden><table class="tm-table"><thead><tr><th>Experiment</th><th>Session</th><th>Verified result</th><th>Last reported status</th><th class="tm-col-num">Measurements</th><th>First observation</th><th>Last observation</th><th>Definition</th><th><span class="tm-meta">Action</span></th></tr></thead><tbody id="experiment-list"></tbody></table></div>
       <div id="experiment-empty" class="mv-empty" hidden><h2 id="experiment-empty-title">No experiments yet</h2><p id="experiment-empty-note">Collected definitions and measurements will appear here.</p><a class="tm-btn" href="#sources">View sources</a></div>
       </section>
     </section>

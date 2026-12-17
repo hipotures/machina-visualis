@@ -40,6 +40,17 @@ reloads automatically and restores the experiment and window. Reload waits
 while the source editor is open. Pages loaded before this mechanism was
 introduced need one initial navigation to receive it.
 
+Sessions are optional producer-supplied, immutable metadata. The Sessions
+page groups received experiments; Experiments retains every old and new
+dashboard, leaving session blank when absent. ATS rank snapshots appear
+in the archive and in an algorithm-by-tensor comparison for each group.
+The comparison lists separate observed trials rather than hiding repeats
+or combining unlike starts. Unregistered work is not represented as a
+planned trial. Refresh catalog makes a manual credential-free request to
+the fixed public RaD catalog endpoint; a failure retains the previous
+in-page snapshot. Historical reference ranks come only from the producer's
+pinned catalog snapshot; missing historical ranks remain unknown.
+
 The six-hour window follows
 the latest observation. The SQLite arrival cursor includes out-of-order
 deliveries. The live viewer keeps append events and the latest snapshot per

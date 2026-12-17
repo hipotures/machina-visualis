@@ -15,6 +15,7 @@ const T=SITE.find(t=>t.id===tid);
 const href=(t,p)=>base+t+'/'+(p==='index'?'':p+'.html');
 const pages=[
   {url:'#dashboard',label:'Dashboard',view:'dashboard',current:true},
+  {url:'#sessions',label:'Sessions',view:'sessions',count:'nav-sessions'},
   {url:'#experiments',label:'Experiments',view:'experiments',count:'nav-experiments'},
   {url:'#sources',label:'Sources',view:'sources',count:'nav-sources'}
 ];

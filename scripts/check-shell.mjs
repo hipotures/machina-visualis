@@ -46,6 +46,8 @@ for(const [mode,page,base] of [['public','bilinear/records','..'],['public','hom
   }
   if(mode==='live'){
     assert.match(elements.rail.innerHTML,/data-view="dashboard"/);
+    assert.match(elements.rail.innerHTML,/id="nav-sessions"/);
+    assert.ok(elements.rail.innerHTML.indexOf('nav-sessions')<elements.rail.innerHTML.indexOf('nav-experiments'));
     assert.match(elements.rail.innerHTML,/id="nav-experiments"/);
     assert.match(elements.rail.innerHTML,/id="nav-sources"/);
     assert.doesNotMatch(elements.topbar.innerHTML,/conjectures/);

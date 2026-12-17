@@ -9,7 +9,9 @@ let prefetch;
 let view, refreshRequest, currentPage, experimentItems = [], sourceItems = [], selectedId = '', pendingSelection = '', sourceSignature = '', loaded = false;
 const number = new Intl.NumberFormat();
 const statuses = {running:'Running',completed:'Completed',failed:'Failed',interrupted:'Interrupted'};
-const pages = ['dashboard','experiments','sources'];
+const pages = ['dashboard','sessions','experiments','sources'];
+let selectedSession='', catalogSnapshot=null;
+try { selectedSession=localStorage.getItem('mv-selected-session')||''; } catch {}
 const uiRevision = document.querySelector('meta[name="mv-ui-revision"]')?.content;
 const restoreKey = 'mv-restore-workspace';
 let reloading = false;
@@ -83,6 +85,45 @@ function updateOption(option, experiment, now = Date.now()) {
   option.title = label+' · '+experiment.title;
   option.setAttribute('aria-label',label+' · '+experiment.title);
 }
+function groupSessions(items) {
+  const sessions=new Map();
+  for(const item of items){
+    const s=item.session;if(!s?.id||!s.group_id)continue;
+    if(!sessions.has(s.id))sessions.set(s.id,{id:s.id,title:s.title,groups:new Map(),items:[]});
+    const session=sessions.get(s.id);
+    if(!session.groups.has(s.group_id))session.groups.set(s.group_id,{title:s.group_title,items:[]});
+    session.groups.get(s.group_id).items.push(item);session.items.push(item);
+  }
+  return [...sessions.values()];
+}
+function rankRows(item) {
+  if(!Array.isArray(item.trial_summary))return [];
+  return item.trial_summary.filter(r=>typeof r.policy==='string'&&Number.isSafeInteger(r.start_rank)&&Number.isSafeInteger(r.best_rank)&&Number.isSafeInteger(r.target)&&r.best_rank>0&&r.best_rank<=r.start_rank);
+}
+function algorithmName(policy,identity){
+  return policy==='frontier-ml'&&identity?.joint_mode==='learned'?'Paired Ridge':
+    policy==='frontier-ml'&&identity?.joint_mode==='random'?'Random Joint':policy;
+}
+function comparisonRows(items) {
+  const columns=new Map(),algorithms=new Map(),other=[];
+  for(const item of items){
+    const identity=item.trial_identity?.[0],ref=item.rank_reference?.[0];
+    if(!identity?.tensor){other.push(item);continue;}
+    const tensor=identity.tensor;
+    if(!columns.has(tensor))columns.set(tensor,[]);
+    columns.get(tensor).push({item,identity,ref});
+    const expected=String(identity.policies||'').split(',').map(p=>p.trim()).filter(Boolean);
+    const rows=rankRows(item);
+    for(const policy of new Set([...expected,...rows.map(r=>r.policy)])){
+      const name=algorithmName(policy,identity);
+      if(!algorithms.has(name))algorithms.set(name,new Map());
+      const cells=algorithms.get(name);
+      if(!cells.has(tensor))cells.set(tensor,[]);
+      cells.get(tensor).push({item,identity,ref,row:rows.find(r=>r.policy===policy)});
+    }
+  }
+  return {columns,algorithms,other};
+}
 function showObservation(experiment, loading = false) {
   const state = $('dashboard-state'), badge = $('dashboard-status');
   const latest = experiment?.latest, started = experiment?.started;
@@ -123,6 +164,7 @@ function showPage() {
   }
   document.title = next[0].toUpperCase() + next.slice(1) + ' — Machina Visualis';
   if (next === 'dashboard') { resetView(); refresh(true,loaded); }
+  if (next === 'sessions') renderSessions();
 }
 function openExperiment(id) {
   pendingSelection = id;
@@ -130,6 +172,7 @@ function openExperiment(id) {
   else location.hash = 'dashboard';
 }
 function updateOverview() {
+  $('nav-sessions').textContent = number.format(groupSessions(experimentItems).length);
   $('nav-experiments').textContent = number.format(experimentItems.length);
   $('nav-sources').textContent = number.format(sourceItems.length);
   $('dashboard-empty').hidden = experimentItems.length > 0;
@@ -138,9 +181,67 @@ function updateOverview() {
   $('dashboard-empty-note').textContent = sourceItems.length ? 'Measurements will appear after a source publishes its first experiment definition and the collector synchronizes.' : 'Register a source on a compute host to collect experiment definitions and measurements automatically.';
   $('empty-source').textContent = sourceItems.length ? 'View sources' : 'Connect a source';
 }
+function renderSessions(){
+  const sessions=groupSessions(experimentItems), picker=$('session-select');
+  if(!sessions.some(s=>s.id===selectedSession))selectedSession=sessions[0]?.id||'';
+  const options=sessions.map(s=>new Option(s.title,s.id));
+  if(JSON.stringify([...picker.options].map(o=>[o.value,o.text]))!==JSON.stringify(options.map(o=>[o.value,o.text])))picker.replaceChildren(...options);
+  picker.value=selectedSession;picker.disabled=!sessions.length;
+  $('session-empty').hidden=!!sessions.length;
+  const root=$('session-detail');root.replaceChildren();
+  const session=sessions.find(s=>s.id===selectedSession);if(!session)return;
+  const active=session.items.filter(e=>e.status==='running').length;
+  const completed=session.items.filter(e=>e.status==='completed').length;
+  root.append(el('p',session.groups.size+' experiment groups · '+session.items.length+' registered dashboards · '+completed+' completed · '+active+' reporting running','tm-meta'));
+  for(const group of session.groups.values()){
+    const section=el('section','','mv-session-block');
+    section.append(el('h3',group.title));
+    const {columns,algorithms,other}=comparisonRows(group.items);
+    const tensors=[...columns.keys()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+    if(tensors.length){
+      const wrap=el('div','','mv-session-matrix tm-table-wrap'),table=el('table','','tm-table'),head=table.createTHead().insertRow(),body=table.createTBody();
+      head.append(el('th','Algorithm / reference'));
+      for(const tensor of tensors)head.append(el('th',tensor,'tm-col-num'));
+      const references=[
+        ['Naive',tensor=>columns.get(tensor).map(x=>x.ref?.naive_rank).find(Number.isSafeInteger)??catalogSnapshot?.records[tensor]?.naive],
+        ['ZT at start',tensor=>{
+          const values=[...new Set(columns.get(tensor).map(x=>x.ref?.catalog_zt).filter(Number.isSafeInteger))];
+          return values.length>1?'mixed: '+values.join(', '):values[0];
+        }],
+        ['Live ZT',tensor=>catalogSnapshot?.records[tensor]?.zt],
+        ['Live overall',tensor=>{const c=catalogSnapshot?.records[tensor];return c?.overall==null?null:c.overall+(c.ring?' '+c.ring:'');}]
+      ];
+      for(const [label,get] of references){
+        const tr=body.insertRow();tr.append(el('th',label));
+        for(const tensor of tensors)tr.append(el('td',get(tensor)??'—','tm-num'));
+      }
+      for(const [name,cells] of algorithms){
+        const tr=body.insertRow();tr.append(el('th',name));
+        for(const tensor of tensors){
+          const td=el('td','','tm-num');const entries=cells.get(tensor)||[];
+          if(!entries.length)td.textContent='—';
+          for(const {item,identity,ref,row} of entries){
+            const result=row?row.start_rank+' → '+row.best_rank:'Pending result';
+            const hitRecord=row&&Number.isSafeInteger(ref?.catalog_zt)&&row.best_rank<ref.catalog_zt;
+            const button=el('button',result,'tm-link'+(hitRecord?' mv-rank-gain':''));
+            button.type='button';button.onclick=()=>openExperiment(item.id);
+            td.append(button,el('span',selectorStatus(item).symbol+' #'+(Number(identity.repeat)+1)+' · '+(hitRecord?'Below start record':row?row.best_rank<row.start_rank?'rank improved':'no rank gain':'no observation'),'tm-meta'));
+          }
+          tr.append(td);
+        }
+      }
+      wrap.append(table);section.append(wrap);
+    }
+    for(const item of other){
+      const line=el('div','','mv-session-controls');
+      line.append(el('span',selectorStatus(item).symbol+' '+item.title),action('Open dashboard',()=>openExperiment(item.id)));section.append(line);
+    }
+    root.append(section);
+  }
+}
 function renderExperiments() {
   const query = $('experiment-search').value.trim().toLowerCase();
-  const items = experimentItems.filter(e => (e.title + ' ' + (e.description || '') + ' ' + e.id).toLowerCase().includes(query));
+  const items = experimentItems.filter(e => (e.title + ' ' + (e.description || '') + ' ' + (e.session?.title || '') + ' ' + (e.session?.group_title || '') + ' ' + e.id).toLowerCase().includes(query));
   $('experiment-count').textContent = number.format(items.length) + ' / ' + number.format(experimentItems.length);
   $('experiment-table-wrap').hidden = !items.length;
   $('experiment-empty').hidden = !!items.length;
@@ -161,7 +262,17 @@ function renderExperiments() {
     const version = el('td','v' + e.version);
     const controls = document.createElement('td');
     controls.append(action('Open dashboard',() => openExperiment(e.id)));
-    row.append(title,status,count,started,latest,version,controls);
+    const session=el('td',e.session?.title||'—');
+    if(e.session)session.append(el('span',e.session.group_title,'mv-experiment-description'));
+    const result=el('td','');
+    const ranks=rankRows(e);
+    for(const r of ranks){
+      const label=algorithmName(r.policy,e.trial_identity?.[0])+': '+r.start_rank+' → '+r.best_rank+' (target '+r.target+')';
+      const reference=e.rank_reference?.[0]?.catalog_zt;
+      result.append(el('span',label+(Number.isSafeInteger(reference)&&r.best_rank<reference?' (below start record)':''),'mv-experiment-description'+(r.best_rank<r.start_rank?' mv-rank-gain':'')));
+    }
+    if(!ranks.length)result.textContent='—';
+    row.append(title,session,result,status,count,started,latest,version,controls);
     return row;
   }));
 }
@@ -338,6 +449,7 @@ async function refresh(force = false, selectionOnly = false) {
       if (changed) {
         select.replaceChildren(...experimentItems.map(x => new Option('',x.id)));
         renderExperiments();
+        if(currentPage==='sessions')renderSessions();
       }
     }
     // Refresh status colors even if only the freshness deadline has changed.
@@ -402,6 +514,22 @@ $('empty-source').onclick = () => {
   if (!sourceItems.length) edit();
 };
 $('experiment-search').oninput = renderExperiments;
+$('session-select').onchange=()=>{
+  selectedSession=$('session-select').value;
+  try{localStorage.setItem('mv-selected-session',selectedSession);}catch{}
+  renderSessions();
+};
+$('catalog-refresh').onclick=async()=>{
+  const button=$('catalog-refresh');button.disabled=true;
+  $('catalog-state').textContent='Refreshing public catalog…';
+  try{
+    const next=await (await request('rank-catalog')).json();
+    catalogSnapshot=next;
+    $('catalog-state').textContent='Fetched '+formatTime(next.fetched_utc)+' · '+String(next.head_commit||'unknown revision').slice(0,12);
+    renderSessions();
+  }catch(error){$('catalog-state').textContent='Refresh failed · '+(catalogSnapshot?'previous catalog retained':'no live reference');report(error);}
+  finally{button.disabled=false;}
+};
 window.addEventListener('hashchange',showPage);
 $('refresh').onclick = () => refresh(true);
 $('follow-new').onchange = () => { try { localStorage.setItem(followKey,String($('follow-new').checked)); } catch {} };
