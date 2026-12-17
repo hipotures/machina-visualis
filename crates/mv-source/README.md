@@ -49,31 +49,16 @@ systemd user services, Rust/Cargo, OpenSSL and curl.
 `systemctl --user status mv-source.service` and
 `journalctl --user -u mv-source.service -n 50` show service status and logs.
 
-## Continuous host telemetry
+## Experiment resource telemetry
 
-On Linux, mv-source publishes a separate **Host — name** dashboard through the
-existing spool every 30 seconds, including when there are no experiments.
-Choose it in the Live experiment selector. Set `MV_HOST_MONITOR_SECONDS=0` to
-disable monitoring or set another interval (minimum five seconds).
-`MV_HOST_MONITOR_NAME` overrides the display name.
-
-The host dashboard includes CPU utilization and RAM usage. NVIDIA readings
-include GPU utilization, used VRAM, temperature, board power and limit,
-graphics and memory clocks, fan speed, PCIe generation and width, and optional
-PCIe RX/TX in driver-reported MB/s. Board power and limit and both clocks have
-historical charts. CPU utilization is averaged over the sampling interval and
-starts with the second sample. GPU readings are point samples. Missing
-readings are null. NVIDIA probes require `timeout` and `nvidia-smi` on PATH
-and run only on hosts with the NVIDIA device or driver.
-
-CPU model and topology, RAM capacity, and GPU model, UUID and VRAM capacity
-are hardware snapshots sent at startup and when inventory changes. Dynamic
-measurements use persistent compact GPU slots (`g0`, `g1`, etc.). Retain
-`.mv-host-monitor-state.json` in the spool to preserve dashboard identity and
-GPU assignments across restarts. Keep the spool on a local filesystem that
-supports hard links. Pending files accumulate during collector outages.
-
-### Experiment resource telemetry
+On Linux, mv-source reads host CPU, load average, RAM, and available NVIDIA
+utilization and VRAM every 30 seconds. Set `MV_HOST_MONITOR_SECONDS=0` to
+disable readings or set a different period (minimum five seconds). Linux CPU
+utilization is the interval average from /proc/stat and starts with the second
+reading. Load is the one-minute average from /proc/loadavg. Used RAM is MemTotal
+minus MemAvailable. NVIDIA readings require `timeout` and `nvidia-smi`; they
+use device IDs to keep series associated with the same GPU. The readings
+describe the whole host and concurrent experiments can share the same reading.
 
 When serving a producer measurement, the source includes the newest retained
 reading at or before its observed time, if it is at most one sampling period
@@ -81,9 +66,8 @@ old. The producer's file and definition are immutable. Old backlogs or reports
 outside retained sensor history may have no readings. Source restarts reset
 sensor history. The SQLite measurement stores source readings and experiment
 datasets in a single payload. The live dashboard plots both on the experiment
-timeline. The experiment overlay includes CPU, one-minute load, RAM, GPU
-utilization and VRAM. It uses compact device IDs such as `GPU-g0`. Archives
-recorded before this change may contain an earlier UUID-labeled series.
+timeline. Previously collected host archives remain available. No new standalone
+host measurements or hardware inventory snapshots are generated.
 
 Upgrade the central server before switching sources to an enrichment-capable
 binary. Older central versions reject the optional resources field.
