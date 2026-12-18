@@ -60,7 +60,8 @@ curl -fsS "$base/assets/shell.css" >/dev/null
 [[ $(api sources | jq '.sources | length') == 0 ]]
 
 # Six hours at a 30 s cadence, already published when the source starts.
-cp protocol/examples/demo-tensor/definition.json "$work/spool/demo-tensor/definitions/00000001.json"
+jq '.session={id:"session-preflight",title:"Planned session",group_id:"group-preflight",group_title:"Screening",planned_trials:24}' \
+  protocol/examples/demo-tensor/definition.json > "$work/spool/demo-tensor/definitions/00000001.json"
 jq -c 'range(720) as $i | ((1735689600 + 30*$i) | strftime("%Y-%m-%dT%H:%M:%S.000Z")) as $time
   | .observed_at=$time | .datasets.progress[0].time=$time | .measurement_id="m\($i)"
   | .datasets.distribution=[range(1;401) | {candidate_rank:.,count:(. % 7)}]' \
@@ -80,6 +81,7 @@ done
 check_data() {
   api sources | jq -e '.sources[0].name=="Load test"'
   api archives/demo-tensor | jq -e '(.measurements|length)==720 and (.definitions|length)==1'
+  api experiments | jq -e 'any(.experiments[]; .id=="demo-tensor" and .session.id=="session-preflight" and .session.planned_trials==24)'
 }
 check_data
 "$oci" stop "$source_id" >/dev/null; "$oci" rm "$source_id" >/dev/null

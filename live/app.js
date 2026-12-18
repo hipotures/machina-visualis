@@ -107,6 +107,17 @@ function plannedProgress(items,onlyId=null){
   }
   return total?{completed,total,legacy,plans:plans.size}:null;
 }
+function sessionProgress(items){
+  const declared=new Set(items.map(item=>item.session?.planned_trials)
+    .filter(n=>Number.isSafeInteger(n)&&n>=1&&n<=1000000));
+  const tally=plannedProgress(items);
+  const completed=items.filter(item=>item.status==='completed').length;
+  if(declared.size===1){
+    const unplannedCompleted=items.filter(item=>!planRow(item)&&item.status==='completed').length;
+    return {completed:tally?tally.completed+unplannedCompleted:completed,total:[...declared][0],declared:true};
+  }
+  return tally??{completed,total:items.length,observed:true};
+}
 function budgetControl(experiment){
   const rows=experiment?.budget_state;
   if(!Array.isArray(rows)||!rows.length)return null;
@@ -362,12 +373,14 @@ function showObservation(experiment, loading = false) {
         (probability!=null?'; next-window gain probability '+probability:'')+
         (Number.isSafeInteger(control.rank_at_minimum)?'; rank at minimum '+control.rank_at_minimum:'');
     }
-    const plan=planRow(experiment), tally=plan?plannedProgress(experimentItems,plan.plan_id):null;
+    const plan=planRow(experiment);
+    const sessionTally=experiment.session?.id?sessionProgress(experimentItems.filter(e=>e.session?.id===experiment.session.id)):null;
+    const tally=sessionTally?.declared?sessionTally:(plan?plannedProgress(experimentItems,plan.plan_id):null);
     const planDisplay=$('dashboard-plan');
     planDisplay.hidden=!tally;
     if(tally){
       planDisplay.textContent=tally.completed+'/'+tally.total;
-      planDisplay.title=tally.completed+' of '+tally.total+' trials completed'+(plan.completed<plan.slots?'; current slot '+(plan.offset+plan.completed+1):'');
+      planDisplay.title=tally.completed+' of '+tally.total+' trials completed'+(tally.declared?' in session':(plan.completed<plan.slots?'; current slot '+(plan.offset+plan.completed+1):''));
       planDisplay.setAttribute('aria-label',planDisplay.title);
     }
     $('dashboard-samples').textContent=number.format(experiment.count)+' samples';
@@ -424,15 +437,14 @@ function renderSessions(){
   const root=$('session-detail');root.replaceChildren();
   const session=sessions.find(s=>s.id===selectedSession);if(!session)return;
   const active=session.items.filter(e=>e.status==='running').length;
-  const completed=session.items.filter(e=>e.status==='completed').length;
-  const tally=plannedProgress(session.items);
+  const tally=sessionProgress(session.items);
   const overview=el('div','','mv-plan-line');
-  if(tally){
+  if(!tally.observed){
     const count=el('strong',tally.completed+'/'+tally.total,'mv-plan-count');
-    count.title='Completed / planned trials across registered plans';
+    count.title=tally.declared?'Completed / planned trials in session':'Completed / planned trials across registered plans';
     overview.append(count);
     if(tally.legacy)overview.append(el('span',tally.legacy+' unplanned','tm-meta'));
-  }else overview.append(el('span',completed+'/'+session.items.length+' observed','tm-meta'));
+  }else overview.append(el('span',tally.completed+'/'+tally.total+' observed','tm-meta'));
   overview.append(el('span',active+' active','tm-meta'));
   root.append(overview);
   for(const group of session.groups.values()){
@@ -440,7 +452,14 @@ function renderSessions(){
     const heading=el('div','','mv-plan-line mv-plan-heading');
     heading.append(el('h3',group.title));
     const progress=plannedProgress(group.items);
-    if(progress){
+    if(tally.declared){
+      // The session total does not specify how many slots belong to each group.
+      const groupCompleted=progress?progress.completed+group.items.filter(item=>!planRow(item)&&item.status==='completed').length:
+        group.items.filter(item=>item.status==='completed').length;
+      const count=el('strong',session.groups.size===1?groupCompleted+'/'+tally.total:groupCompleted+' completed','mv-plan-count');
+      count.title='Completed trials in this group';
+      heading.append(count);
+    }else if(progress){
       const count=el('strong',progress.completed+'/'+progress.total,'mv-plan-count');
       count.title='Completed / planned trials';
       heading.append(count);

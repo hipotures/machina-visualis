@@ -45,8 +45,12 @@ dashboard, leaving session blank when absent. ATS rank snapshots appear
 in the archive and in an algorithm-by-tensor comparison for each group.
 The comparison lists separate observed trials rather than hiding repeats
 or combining unlike starts. ATS plan-progress snapshots supply a frozen total
-and each dashboard's allocated slot range. The compact completed/total counter
-merges unique completed ranges across each registered plan. Unregistered
+and each dashboard's allocated slot range. An optional session-level
+`planned_trials` count fixes the progress denominator even when the producer
+launches trials individually. The completed count merges unique completed
+ranges across each registered plan and counts completed unplanned experiments.
+Without a declared session total, the existing registered-plan or observed-trial
+counter is used. Unregistered
 slots count toward the denominator, but are not fabricated as dashboard rows.
 Legacy unplanned dashboards remain separate. The dashboard time meter shows
 minimum-budget progress until the minimum, then reported stagnation progress
