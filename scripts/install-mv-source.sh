@@ -75,9 +75,34 @@ else
     if [[ -z $bind ]]; then
         [[ -t 0 ]] || die "first noninteractive install requires --bind IP:PORT"
         printf 'Choose the private interface reachable from the central server.\n'
-        if command -v ip >/dev/null; then ip -brief address; else hostname -I || true; fi
-        read -r -p 'Listener (IP:PORT, default 127.0.0.1:8790): ' bind
-        bind=${bind:-127.0.0.1:8790}
+        choices=()
+        if command -v ip >/dev/null; then
+            while read -r interface state addresses; do
+                [[ $state == UP && $interface != lo ]] || continue
+                read -ra interface_addresses <<< "$addresses"
+                for address in "${interface_addresses[@]}"; do
+                    address=${address%/*}
+                    case "$address" in
+                        127.*|::1|fe80:*|0.0.0.0|::) continue ;;
+                        *:*) address="[$address]" ;;
+                    esac
+                    choices+=("$address:8790 ($interface)")
+                done
+            done < <(ip -brief address show up)
+        fi
+        choices+=("127.0.0.1:8790 (localhost)" "Custom IP:PORT")
+        PS3='Listener number: '
+        select choice in "${choices[@]}"; do
+            if [[ $choice == "Custom IP:PORT" ]]; then
+                read -r -p 'Listener (IP:PORT): ' bind
+                break
+            elif [[ -n $choice ]]; then
+                bind=${choice%% *}
+                break
+            fi
+            printf 'Choose a number from the list.\n' >&2
+        done
+        [[ -n $bind ]] || die "no listener selected"
     fi
 fi
 check_bind "$bind"

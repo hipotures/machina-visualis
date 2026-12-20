@@ -31,6 +31,17 @@ if [[ $* == '--user restart mv-source.service' ]]; then echo restart >> "$MOCK_R
 exit 0
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$tmp/mock/curl"
+cat > "$tmp/mock/ip" <<'EOF'
+#!/usr/bin/env bash
+cat <<'ADDRESSES'
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+ens18            UP             192.168.1.100/24
+ens19            UP             192.168.100.100/24 fe80::1/64
+ens20            UP             192.168.3.53/24
+wlan0            DOWN
+docker0          DOWN           172.17.0.1/16
+ADDRESSES
+EOF
 chmod +x "$tmp/mock/"*
 installer="$tmp/repo/scripts/install-mv-source.sh"
 bash -n "$installer"
@@ -67,4 +78,17 @@ cmp "$config" "$tmp/original"
 [[ $(wc -l < "$MOCK_RESTART_LOG") == 2 ]]
 if bash "$installer" --bind 127.0.0.2:8790 --no-linger </dev/null; then exit 1; fi
 cmp "$config" "$tmp/original"
+# First-install interactive menu, exercised in an isolated pseudo-terminal.
+mkdir -p "$tmp/menu-home"
+printf '2\n' | script -q -e -c "HOME='$tmp/menu-home' bash '$installer' --no-linger" /dev/null > "$tmp/menu-output"
+grep -Fxq 'MV_SOURCE_BIND=192.168.100.100:8790' "$tmp/menu-home/.config/machina-visualis/source.env"
+for item in '192.168.1.100:8790 (ens18)' '192.168.100.100:8790 (ens19)' '192.168.3.53:8790 (ens20)' '127.0.0.1:8790 (localhost)'; do
+    grep -Fq "$item" "$tmp/menu-output"
+done
+if grep -Eq 'wlan0|docker0|172\.17\.0\.1|fe80:' "$tmp/menu-output"; then exit 1; fi
+mkdir -p "$tmp/localhost-home" "$tmp/custom-home"
+printf '4\n' | script -q -e -c "HOME='$tmp/localhost-home' bash '$installer' --no-linger" /dev/null > "$tmp/localhost-output"
+grep -Fxq 'MV_SOURCE_BIND=127.0.0.1:8790' "$tmp/localhost-home/.config/machina-visualis/source.env"
+printf '5\n192.168.3.53:8888\n' | script -q -e -c "HOME='$tmp/custom-home' bash '$installer' --no-linger" /dev/null > "$tmp/custom-output"
+grep -Fxq 'MV_SOURCE_BIND=192.168.3.53:8888' "$tmp/custom-home/.config/machina-visualis/source.env"
 printf 'Installer control-flow tests passed.\n'

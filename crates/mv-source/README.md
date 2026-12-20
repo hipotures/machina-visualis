@@ -31,8 +31,9 @@ cd machina-visualis
 make install
 ```
 
-On first install, enter the private LAN IP and port reachable from the central
-server, or run `make install BIND=192.168.1.10:8790` with your actual address. The
+On first install, select the private LAN address reachable from the central
+server by number. The menu shows UP interfaces and localhost, with port 8790.
+Choose Custom IP:PORT for a different listener, or run `make install BIND=192.168.1.10:8790` with your actual address. The
 installer builds mv-source and the mv-protocol validator, installs the
 `machina-visualis` CLI and producer skill, creates the user-owned spool and protected
 configuration, installs and starts the systemd user unit, checks its HTTP
