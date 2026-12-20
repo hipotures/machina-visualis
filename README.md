@@ -29,7 +29,20 @@ uses the [HomeStack image](.homestack/README.md).
 On Linux compute hosts, install or update the source daemon with:
 
 ```bash
-./scripts/install-mv-source.sh
+make install
+```
+
+This updates the checkout, installs and starts the source daemon, installs
+the protocol validator and `machina-visualis` CLI, and installs the producer
+skill for agents. The central server stays in HomeStack. Use
+`make install BIND=192.168.1.10:8790` with the host's actual private IP to
+skip the first-install listener prompt.
+
+```bash
+machina-visualis doctor
+machina-visualis --skill
+machina-visualis spool
+machina-visualis validate definition.json measurement.json
 ```
 
 See the [source installation instructions](crates/mv-source/README.md#install-on-a-compute-host).

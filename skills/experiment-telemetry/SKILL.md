@@ -7,8 +7,10 @@ description: Instrument scientific or engineering experiments for Machina Visual
 
 Read the canonical [protocol](../../protocol/README.md), its
 [schemas](../../protocol/schemas/) and the three [examples](../../protocol/examples/).
-If using a skill installed outside the repository, obtain those exact versioned
-files from https://github.com/hipotures/machina-visualis before implementation.
+The compute-host installer also places these exact versioned files in
+`~/.local/share/machina-visualis/protocol/`. Use them when working from an
+installed skill. If unavailable, obtain them from
+https://github.com/hipotures/machina-visualis before implementation.
 Do not guess a protocol or invent fields.
 
 ## Workflow
@@ -165,8 +167,10 @@ Open /dashboards/ in Light, Dark and Coffee at desktop and phone widths.
 Inspect real values against the fixture, including gaps, precise strings,
 tooltips, zoom, labels and table scrolling.
 
-For an existing source, obtain its MV_SPOOL and producer write permissions
-from the operator. Publish beneath that root. The daemon discovers new
+For an installed source, run `machina-visualis doctor` and
+`machina-visualis spool` to discover its health and configured spool.
+Use `machina-visualis validate FILES` to validate definitions and measurements.
+Otherwise obtain MV_SPOOL and producer write permissions from the operator. Publish beneath that root. The daemon discovers new
 experiment directories automatically. Never start a second consumer. For a
 new isolated test daemon use the existing mv-source executable with MV_SPOOL,
 MV_SOURCE_BIND (default 127.0.0.1:8790) and a private MV_SOURCE_TOKEN

@@ -28,23 +28,30 @@ Run as the user that runs experiments (not root):
 ```bash
 git clone https://github.com/hipotures/machina-visualis.git
 cd machina-visualis
-./scripts/install-mv-source.sh
+make install
 ```
 
 On first install, enter the private LAN IP and port reachable from the central
-server, or pass `--bind 192.168.1.10:8790` with your actual address. The
-installer builds only mv-source, creates the user-owned spool and protected
+server, or run `make install BIND=192.168.1.10:8790` with your actual address. The
+installer builds mv-source and the mv-protocol validator, installs the
+`machina-visualis` CLI and producer skill, creates the user-owned spool and protected
 configuration, installs and starts the systemd user unit, checks its HTTP
 health, and attempts to enable user lingering for startup after reboot.
 It prints the registration URL and a command to read the token privately.
 Register the source once in the central Sources page; do not expose the port
-on the Internet. `--no-linger` skips the lingering step.
+on the Internet. `make install NO_LINGER=1` skips the lingering step.
 
-To update, run `git pull --ff-only` and the same installer again. Existing
+To update, run `make install` again. It pulls with `git pull --ff-only`.
+Use `make install-local` to install the current checkout without pulling. Existing
 configuration, token, spool, pending data and compatible unit are preserved;
 the executable is replaced atomically and the service restarted. The
 installer does not install or modify the central server. It requires Linux,
-systemd user services, Rust/Cargo, OpenSSL and curl.
+systemd user services, Rust/Cargo, Make, OpenSSL and curl. The CLI and validator
+are installed in `~/.local/bin` (add it to PATH if needed).
+Run `machina-visualis doctor` or `make doctor` to check the local installation.
+Run `machina-visualis --skill` to print the bundled skill,
+`machina-visualis spool` to discover the spool, and
+`machina-visualis validate FILES` to validate producer documents.
 
 `systemctl --user status mv-source.service` and
 `journalctl --user -u mv-source.service -n 50` show service status and logs.

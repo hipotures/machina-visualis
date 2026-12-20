@@ -4,11 +4,19 @@ on:
     branches: [main]
     paths:
       - 'scripts/install-mv-source.sh'
+      - 'scripts/machina-visualis'
+      - 'Makefile'
+      - 'skills/experiment-telemetry/**'
+      - 'protocol/**'
       - 'scripts/check-source-installer.sh'
       - '.github/workflows/source-installer.yml'
   pull_request:
     paths:
       - 'scripts/install-mv-source.sh'
+      - 'scripts/machina-visualis'
+      - 'Makefile'
+      - 'skills/experiment-telemetry/**'
+      - 'protocol/**'
       - 'scripts/check-source-installer.sh'
       - '.github/workflows/source-installer.yml'
 permissions:

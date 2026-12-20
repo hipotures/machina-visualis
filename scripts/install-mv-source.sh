@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install or update only mv-source on a Linux systemd compute host.
+# Install or update Machina Visualis on a Linux systemd compute host.
 set -euo pipefail
 
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
@@ -7,7 +7,8 @@ usage() {
     cat <<'EOF'
 Usage: scripts/install-mv-source.sh [--bind IP:PORT] [--no-linger]
 
-Build and install mv-source as a systemd user service. On first install,
+Install mv-source, the protocol validator, operator CLI and producer skill.
+On first install,
 choose the private LAN listener interactively or pass --bind. On updates,
 preserve the existing listener, token and spool. Run as the experiment user,
 not root. The central server is not installed or configured by this script.
@@ -40,7 +41,7 @@ config="$config_dir/source.env"
 unit_dir="$HOME/.config/systemd/user"
 unit="$unit_dir/mv-source.service"
 bin_dir="$HOME/.local/bin"
-bin="$bin_dir/mv-source"
+share="$HOME/.local/share/machina-visualis"
 spool="$HOME/.local/share/machina-visualis/spool"
 fresh=0
 read_setting() {
@@ -81,8 +82,8 @@ else
 fi
 check_bind "$bind"
 
-printf 'Building mv-source only (locked release)...\n'
-cargo build --manifest-path "$repo/Cargo.toml" --target-dir "$repo/target" --release --locked -p mv-source
+printf 'Building source and protocol validator (locked release)...\n'
+cargo build --manifest-path "$repo/Cargo.toml" --target-dir "$repo/target" --release --locked -p mv-source -p mv-protocol
 
 umask 077
 mkdir -p -- "$config_dir" "$unit_dir" "$bin_dir"
@@ -96,11 +97,27 @@ if (( fresh )); then
 fi
 chmod 600 "$config"
 
-# Replace the executable atomically, retaining configuration and pending files.
-tmp=$(mktemp "$bin_dir/.mv-source.XXXXXXXX")
-trap 'rm -f -- "$tmp"' EXIT
-install -m 755 "$repo/target/release/mv-source" "$tmp"
-mv -f -- "$tmp" "$bin"
+# Replace executables atomically, retaining configuration and pending files.
+install_binary() {
+    local source=$1 name=$2 tmp
+    tmp=$(mktemp "$bin_dir/.$name.XXXXXXXX")
+    if ! install -m 755 "$source" "$tmp" || ! mv -f -- "$tmp" "$bin_dir/$name"; then
+        rm -f -- "$tmp"
+        die "could not install $name"
+    fi
+}
+install_binary "$repo/target/release/mv-source" mv-source
+install_binary "$repo/target/release/mv-protocol" mv-protocol
+install_binary "$repo/scripts/machina-visualis" machina-visualis
+
+# Install the skill with its versioned protocol and supporting files.
+mkdir -p "$share/skills/experiment-telemetry" "$share/protocol"
+cp -R "$repo/protocol/." "$share/protocol/"
+cp -R "$repo/skills/experiment-telemetry/." "$share/skills/experiment-telemetry/"
+for location in .agents .claude .gemini/config; do
+    mkdir -p "$HOME/$location/skills/experiment-telemetry"
+    cp -R "$repo/skills/experiment-telemetry/." "$HOME/$location/skills/experiment-telemetry/"
+done
 
 if [[ ! -e $unit && ! -L $unit ]]; then
     (
@@ -156,9 +173,12 @@ if (( linger )); then
     fi
 fi
 
-printf '\nmv-source installed and healthy.\nSource URL: http://%s\nSpool: %s\nConfiguration: %s\n' "$bind" "$spool" "$config"
+printf '\nMachina Visualis installed and healthy.\nSource URL: http://%s\nSpool: %s\nConfiguration: %s\n' "$bind" "$spool" "$config"
 printf 'Register the URL in the central Machina Visualis Sources page if not already registered.\n'
 printf 'Read the token privately with: sed -n '\''s/^MV_SOURCE_TOKEN=//p'\'' %q\n' "$config"
 if [[ $bind == 127.* || $bind == '[::1]:'* ]]; then
     printf 'Warning: loopback listener is not reachable from a remote central server.\n' >&2
 fi
+
+"$bin_dir/machina-visualis" doctor
+printf 'Run machina-visualis --skill to read the producer instructions.\n'
