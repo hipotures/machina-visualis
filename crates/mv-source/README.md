@@ -32,7 +32,9 @@ make install
 ```
 
 On first install, select the private LAN address reachable from the central
-server by number. The menu shows UP interfaces and localhost, with port 8790.
+server by number. The menu shows UP interfaces, localhost and all IPv4
+interfaces (0.0.0.0), with port 8790. When binding to all interfaces, register
+the actual host address reachable from the central server.
 Choose Custom IP:PORT for a different listener, or run `make install BIND=192.168.1.10:8790` with your actual address. The
 installer builds mv-source and the mv-protocol validator, installs the
 `machina-visualis` CLI and producer skill, creates the user-owned spool and protected

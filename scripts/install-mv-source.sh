@@ -9,7 +9,7 @@ Usage: scripts/install-mv-source.sh [--bind IP:PORT] [--no-linger]
 
 Install mv-source, the protocol validator, operator CLI and producer skill.
 On first install,
-choose the private LAN listener interactively or pass --bind. On updates,
+choose the listener interactively or pass --bind. On updates,
 preserve the existing listener, token and spool. Run as the experiment user,
 not root. The central server is not installed or configured by this script.
 EOF
@@ -56,7 +56,6 @@ check_bind() {
     [[ $address =~ ^([0-9.]+|\[[0-9a-fA-F:]+\]):([0-9]{1,5})$ ]] || die "use a numeric IP:PORT (IPv6 in brackets)"
     port=${BASH_REMATCH[2]}
     (( 10#$port >= 1 && 10#$port <= 65535 )) || die "invalid port"
-    [[ $address != 0.0.0.0:* && $address != '[::]:'* ]] || die "bind to a specific private interface, not all interfaces"
 }
 
 if [[ -f $config ]]; then
@@ -90,7 +89,7 @@ else
                 done
             done < <(ip -brief address show up)
         fi
-        choices+=("127.0.0.1:8790 (localhost)" "Custom IP:PORT")
+        choices+=("127.0.0.1:8790 (localhost)" "0.0.0.0:8790 (all IPv4 interfaces)" "Custom IP:PORT")
         PS3='Listener number: '
         select choice in "${choices[@]}"; do
             if [[ $choice == "Custom IP:PORT" ]]; then
@@ -106,6 +105,11 @@ else
     fi
 fi
 check_bind "$bind"
+health_bind=$bind
+case "$bind" in
+    0.0.0.0:*) health_bind="127.0.0.1:${bind##*:}" ;;
+    '[::]:'*) health_bind="[::1]:${bind##*:}" ;;
+esac
 
 printf 'Building source and protocol validator (locked release)...\n'
 cargo build --manifest-path "$repo/Cargo.toml" --target-dir "$repo/target" --release --locked -p mv-source -p mv-protocol
@@ -176,7 +180,7 @@ systemctl --user restart mv-source.service
 healthy=0
 for ((i=0;i<20;i++)); do
     if systemctl --user is-active --quiet mv-source.service \
-        && curl --noproxy '*' --fail --silent --max-time 2 "http://$bind/health" >/dev/null; then
+        && curl --noproxy '*' --fail --silent --max-time 2 "http://$health_bind/health" >/dev/null; then
         healthy=1; break
     fi
     sleep 1
@@ -198,8 +202,12 @@ if (( linger )); then
     fi
 fi
 
-printf '\nMachina Visualis installed and healthy.\nSource URL: http://%s\nSpool: %s\nConfiguration: %s\n' "$bind" "$spool" "$config"
-printf 'Register the URL in the central Machina Visualis Sources page if not already registered.\n'
+printf '\nMachina Visualis installed and healthy.\nListener: %s\nSpool: %s\nConfiguration: %s\n' "$bind" "$spool" "$config"
+if [[ $bind == 0.0.0.0:* || $bind == '[::]:'* ]]; then
+    printf 'Register the host address reachable from the central server, using port %s.\n' "${bind##*:}"
+else
+    printf 'Source URL: http://%s\nRegister this URL in the central Machina Visualis Sources page if not already registered.\n' "$bind"
+fi
 printf 'Read the token privately with: sed -n '\''s/^MV_SOURCE_TOKEN=//p'\'' %q\n' "$config"
 if [[ $bind == 127.* || $bind == '[::1]:'* ]]; then
     printf 'Warning: loopback listener is not reachable from a remote central server.\n' >&2

@@ -45,6 +45,10 @@ doctor() {
     check 'Source enabled' systemctl --user is-enabled --quiet mv-source.service
     check 'Source running' systemctl --user is-active --quiet mv-source.service
     if bind=$(setting MV_SOURCE_BIND 2>/dev/null); then
+        case "$bind" in
+            0.0.0.0:*) bind="127.0.0.1:${bind##*:}" ;;
+            '[::]:'*) bind="[::1]:${bind##*:}" ;;
+        esac
         check "Source HTTP health (http://$bind)" curl --noproxy '*' --fail --silent --max-time 3 "http://$bind/health"
     else
         check 'Configured source listener' false

@@ -30,7 +30,12 @@ if [[ $1 == is-active ]]; then exit 3; fi
 if [[ $* == '--user restart mv-source.service' ]]; then echo restart >> "$MOCK_RESTART_LOG"; fi
 exit 0
 EOF
-printf '#!/bin/sh\nexit 0\n' > "$tmp/mock/curl"
+cat > "$tmp/mock/curl" <<'EOF'
+#!/usr/bin/env bash
+case "${*: -1}" in
+    http://0.0.0.0:*|http://\[::\]:*) exit 1 ;;
+esac
+EOF
 cat > "$tmp/mock/ip" <<'EOF'
 #!/usr/bin/env bash
 cat <<'ADDRESSES'
@@ -46,7 +51,7 @@ chmod +x "$tmp/mock/"*
 installer="$tmp/repo/scripts/install-mv-source.sh"
 bash -n "$installer"
 bash "$installer" --help >/dev/null
-if bash "$installer" --bind 0.0.0.0:8790 --no-linger </dev/null; then exit 1; fi
+if bash "$installer" --bind 127.0.0.1:0 --no-linger </dev/null; then exit 1; fi
 bash "$installer" --bind 127.0.0.1:8790 --no-linger >"$tmp/output"
 config="$HOME/.config/machina-visualis/source.env"
 [[ -x $HOME/.local/bin/mv-source ]]
@@ -82,13 +87,20 @@ cmp "$config" "$tmp/original"
 mkdir -p "$tmp/menu-home"
 printf '2\n' | script -q -e -c "HOME='$tmp/menu-home' bash '$installer' --no-linger" /dev/null > "$tmp/menu-output"
 grep -Fxq 'MV_SOURCE_BIND=192.168.100.100:8790' "$tmp/menu-home/.config/machina-visualis/source.env"
-for item in '192.168.1.100:8790 (ens18)' '192.168.100.100:8790 (ens19)' '192.168.3.53:8790 (ens20)' '127.0.0.1:8790 (localhost)'; do
+for item in '192.168.1.100:8790 (ens18)' '192.168.100.100:8790 (ens19)' '192.168.3.53:8790 (ens20)' '127.0.0.1:8790 (localhost)' '0.0.0.0:8790 (all IPv4 interfaces)'; do
     grep -Fq "$item" "$tmp/menu-output"
 done
 if grep -Eq 'wlan0|docker0|172\.17\.0\.1|fe80:' "$tmp/menu-output"; then exit 1; fi
 mkdir -p "$tmp/localhost-home" "$tmp/custom-home"
 printf '4\n' | script -q -e -c "HOME='$tmp/localhost-home' bash '$installer' --no-linger" /dev/null > "$tmp/localhost-output"
 grep -Fxq 'MV_SOURCE_BIND=127.0.0.1:8790' "$tmp/localhost-home/.config/machina-visualis/source.env"
-printf '5\n192.168.3.53:8888\n' | script -q -e -c "HOME='$tmp/custom-home' bash '$installer' --no-linger" /dev/null > "$tmp/custom-output"
+printf '6\n192.168.3.53:8888\n' | script -q -e -c "HOME='$tmp/custom-home' bash '$installer' --no-linger" /dev/null > "$tmp/custom-output"
 grep -Fxq 'MV_SOURCE_BIND=192.168.3.53:8888' "$tmp/custom-home/.config/machina-visualis/source.env"
+mkdir -p "$tmp/all-home" "$tmp/ipv6-home" "$tmp/all-explicit-home"
+printf '5\n' | script -q -e -c "HOME='$tmp/all-home' bash '$installer' --no-linger" /dev/null > "$tmp/all-output"
+grep -Fxq 'MV_SOURCE_BIND=0.0.0.0:8790' "$tmp/all-home/.config/machina-visualis/source.env"
+HOME="$tmp/all-explicit-home" bash "$installer" --bind 0.0.0.0:8790 --no-linger > "$tmp/all-explicit-output"
+grep -Fxq 'MV_SOURCE_BIND=0.0.0.0:8790' "$tmp/all-explicit-home/.config/machina-visualis/source.env"
+HOME="$tmp/ipv6-home" bash "$installer" --bind '[::]:8790' --no-linger > "$tmp/ipv6-output"
+grep -Fxq 'MV_SOURCE_BIND=[::]:8790' "$tmp/ipv6-home/.config/machina-visualis/source.env"
 printf 'Installer control-flow tests passed.\n'
