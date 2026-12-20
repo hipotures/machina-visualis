@@ -63,14 +63,23 @@ function ageText(ms) {
   const h = Math.floor(s/3600), m = Math.floor(s%3600/60);
   return h ? h+'h '+m+'m '+s%60+'s' : m ? m+'m '+s%60+'s' : s+'s';
 }
-// ATS reports at roughly 30 s intervals. Allow two intervals plus
+// Trial-aware producers report roughly every 30 s. Allow two intervals plus
 // collector latency before treating data as delayed; age is not liveness.
+function isTrialTelemetry(experiment){
+  return Boolean(
+    experiment?.trial_identity?.length||
+    experiment?.trial_summary?.length||
+    experiment?.plan_progress?.length||
+    experiment?.budget_state?.length||
+    String(experiment?.id||'').startsWith('ats-')
+  );
+}
 function freshness(experiment,now=Date.now()){
   const latest=experiment?.latest;
   if(!Number.isFinite(latest))return {state:'pending',label:'Waiting for data',age:null};
   const age=Math.max(0,now-latest);
   if(experiment.status!=='running')return {state:'none',label:'Last sample',age};
-  if(!String(experiment.id||'').startsWith('ats-'))return {state:'none',label:'Last sample',age};
+  if(!isTrialTelemetry(experiment))return {state:'none',label:'Last sample',age};
   if(age>120000)return {state:'error',label:'Data stale',age};
   if(age>60000)return {state:'warning',label:'Data delayed',age};
   return {state:'complete',label:'Data fresh',age};
@@ -132,7 +141,7 @@ function budgetControl(experiment){
 // A stale running report is not evidence that the process is still alive.
 function hasRecentReport(experiment,now=Date.now()){
   if(experiment?.status!=='running'||!Number.isFinite(experiment.latest))return false;
-  const limit=String(experiment.id||'').startsWith('ats-')?120000:staleAfterMs;
+  const limit=isTrialTelemetry(experiment)?120000:staleAfterMs;
   return now-experiment.latest<=limit;
 }
 function runProgress(experiment,now=Date.now()){
@@ -161,7 +170,7 @@ function statusInfo(experiment, now = Date.now()) {
     const f=freshness(experiment,now);
     if(f.state==='error')return ['Running · data stale','danger'];
     if(f.state==='warning')return ['Running · data delayed','pending'];
-    return !String(experiment.id||'').startsWith('ats-')&&now-experiment.latest>staleAfterMs
+    return !isTrialTelemetry(experiment)&&now-experiment.latest>staleAfterMs
       ? ['Running · no recent data','pending'] : ['Running','success'];
   }
   if (experiment.status === 'completed') return ['Completed','success'];

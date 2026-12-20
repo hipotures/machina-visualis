@@ -108,4 +108,23 @@ jq -e '.kind=="mv-session-summary" and .session.id=="s1" and (.experiments|lengt
   (.experiments[]|select(.id=="ats-session-other")|.measurement_count==0 and .status==null)' "$work/session.json"
 ! grep -q '"source_id"' "$work/session.json"
 [[ $(api session-exports/unknown -o /dev/null -w '%{http_code}' 2>/dev/null || true) == 404 ]]
+# Non-ats experiment IDs and v2 identity/reference snapshot datasets are returned universally.
+sqlite3 -bail "$db" <<'SQL'
+INSERT INTO definitions SELECT 'fmm-kw5-v2-test',version,json_set(payload,'$.experiment_id','fmm-kw5-v2-test'),source_id FROM definitions WHERE experiment_id='demo-tensor';
+INSERT INTO measurements(experiment_id,id,version,observed_ms,payload,source_id)
+SELECT 'fmm-kw5-v2-test','m-v2',version,40000000,json_set(payload,
+  '$.experiment_id','fmm-kw5-v2-test',
+  '$.measurement_id','m-v2',
+  '$.observed_at','1970-01-01T11:06:40Z',
+  '$.status','completed',
+  '$.datasets.trial-identity-v2',json('[{"tensor":"kw5","start_rank":54,"target_rank":53,"policies":"fmm-f2"}]'),
+  '$.datasets.summary',json('[{"policy":"fmm-f2","start_rank":54,"best_rank":53,"target":53}]'),
+  '$.datasets.rank-reference-v2',json('[{"catalog_zt":55,"naive_rank":100}]')
+),source_id FROM measurements WHERE experiment_id='demo-tensor' AND id='m00001';
+INSERT INTO snapshots(experiment_id,dataset,id,observed_ms) VALUES
+  ('fmm-kw5-v2-test','trial-identity-v2','m-v2',40000000),
+  ('fmm-kw5-v2-test','summary','m-v2',40000000),
+  ('fmm-kw5-v2-test','rank-reference-v2','m-v2',40000000);
+SQL
+api experiments | jq -e '.experiments[]|select(.id=="fmm-kw5-v2-test") | .trial_identity[0].tensor=="kw5" and .trial_summary[0].best_rank==53 and .rank_reference[0].catalog_zt==55'
 echo 'PASS migration, late snapshots, bounded windows, streaming export, session summaries, start ordering and private source edits'

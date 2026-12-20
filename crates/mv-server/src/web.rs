@@ -163,18 +163,18 @@ async fn experiments(State(a): State<App>) -> Api {
     let rows = sqlx::query(
         "SELECT d.experiment_id, d.version, d.payload->>'title' AS title, d.payload->>'description' AS description,
                 d.payload->'session' AS session,
-                (SELECT m.payload->'datasets'->'trial-identity'
+                (SELECT m.payload->'datasets'->s.dataset
                  FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
-                 WHERE s.experiment_id=d.experiment_id AND s.dataset='trial-identity'
-                 ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS trial_identity,
+                 WHERE s.experiment_id=d.experiment_id AND s.dataset IN ('trial-identity-v2','trial-identity')
+                 ORDER BY (s.dataset='trial-identity-v2') DESC,s.observed_ms DESC,s.id DESC LIMIT 1) AS trial_identity,
                 (SELECT m.payload->'datasets'->'summary'
                  FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
                  WHERE s.experiment_id=d.experiment_id AND s.dataset='summary'
                  ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS trial_summary,
-                (SELECT m.payload->'datasets'->'rank-reference'
+                (SELECT m.payload->'datasets'->s.dataset
                  FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
-                 WHERE s.experiment_id=d.experiment_id AND s.dataset='rank-reference'
-                 ORDER BY s.observed_ms DESC,s.id DESC LIMIT 1) AS rank_reference,
+                 WHERE s.experiment_id=d.experiment_id AND s.dataset IN ('rank-reference-v2','rank-reference')
+                 ORDER BY (s.dataset='rank-reference-v2') DESC,s.observed_ms DESC,s.id DESC LIMIT 1) AS rank_reference,
                 (SELECT m.payload->'datasets'->'plan-progress'
                  FROM snapshots s JOIN measurements m ON m.experiment_id=s.experiment_id AND m.id=s.id
                  WHERE s.experiment_id=d.experiment_id AND s.dataset='plan-progress'
@@ -202,18 +202,17 @@ async fn experiments(State(a): State<App>) -> Api {
                 Some(raw)=>Ok(serde_json::from_str(&raw)?),None=>Ok(Value::Null)
             }
         };
-        // Rank summaries are an explicit ATS adapter, not an interpretation of arbitrary datasets.
+        // Read explicit trial identity, summary and reference datasets for any experiment that publishes them.
         let experiment_id=r.get::<String,_>("experiment_id");
-        let is_ats=experiment_id.starts_with("ats-");
         result.push(json!({
             "id":experiment_id,"version":r.get::<i64,_>("version"),
             "title":r.get::<String,_>("title"),"description":r.get::<Option<String>,_>("description"),"count":r.get::<i64,_>("count"),
             "session":json_field("session")?,
-            "trial_identity":if is_ats {json_field("trial_identity")?}else{Value::Null},
-            "trial_summary":if is_ats {json_field("trial_summary")?}else{Value::Null},
-            "rank_reference":if is_ats {json_field("rank_reference")?}else{Value::Null},
-            "plan_progress":if is_ats {json_field("plan_progress")?}else{Value::Null},
-            "budget_state":if is_ats {json_field("budget_state")?}else{Value::Null},
+            "trial_identity":json_field("trial_identity")?,
+            "trial_summary":json_field("trial_summary")?,
+            "rank_reference":json_field("rank_reference")?,
+            "plan_progress":json_field("plan_progress")?,
+            "budget_state":json_field("budget_state")?,
             "started":r.get::<Option<i64>,_>("started"),"latest":r.get::<Option<i64>,_>("latest"),"status":r.get::<Option<String>,_>("status")
         }));
     }

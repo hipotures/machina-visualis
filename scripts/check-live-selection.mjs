@@ -83,6 +83,12 @@ assert.match(liveHtml,/\.mv-session-matrix tr > :nth-child\(n\+2\) \{border-inli
 assert.match(liveHtml,/\.mv-session-matrix \.tm-link \{[^}]*margin-inline-start:auto/);
 
 const ats={...n,id:'ats-test',trial_identity:[{policies:'static-advanced',budget_s:180}],trial_summary:[{policy:'static-advanced',start_rank:180,best_rank:103,target:92,wall_s:91}]};
+const nonAtsTrial={...ats,id:'fmm-kw5-run-1',rank_reference:[{catalog_zt:55}]};
+assert.equal(ctx.freshness(nonAtsTrial,65000).state,'complete');
+assert.equal(ctx.freshness(nonAtsTrial,125001).state,'error');
+assert.equal(ctx.runProgress({...nonAtsTrial,latest:5000},125000).live,true);
+assert.equal(ctx.runProgress({...nonAtsTrial,latest:5000},125001).live,false);
+assert.equal(ctx.referenceDelta({policy:'fmm-f2',start_rank:54,best_rank:53,target:53},nonAtsTrial.rank_reference[0]).text,'−2 ZT');
 assert.equal(ctx.freshness(ats,65000).state,'complete');
 assert.equal(ctx.freshness(ats,65001).state,'warning');
 assert.equal(ctx.freshness(ats,125000).state,'warning');
