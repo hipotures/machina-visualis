@@ -1,0 +1,80 @@
+use serde_json::Value;
+use std::{fs, path::Path, process::Command};
+
+#[test]
+fn published_paths_must_match_document_identity() {
+    let root = std::env::temp_dir().join(format!("mv-layout-{}", std::process::id()));
+    let definition: Value = serde_json::from_str(include_str!(
+        "../../../protocol/examples/demo-tensor/definition.json"
+    ))
+    .unwrap();
+    let measurement: Value = serde_json::from_str(include_str!(
+        "../../../protocol/examples/demo-tensor/measurement.json"
+    ))
+    .unwrap();
+    let experiment = root.join(definition["experiment_id"].as_str().unwrap());
+    let definitions = experiment.join("definitions");
+    let pending = experiment.join("pending");
+    fs::create_dir_all(&definitions).unwrap();
+    fs::create_dir_all(&pending).unwrap();
+    let d = definitions.join("00000001.json");
+    let m = pending.join(format!(
+        "{}.json",
+        measurement["measurement_id"].as_str().unwrap()
+    ));
+    fs::write(&d, definition.to_string()).unwrap();
+    fs::write(&m, measurement.to_string()).unwrap();
+    let run = |strict: bool, definition: &Path, measurement: &Path| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_mv-protocol"));
+        if strict {
+            command.arg("--check-layout");
+        }
+        command.args([definition, measurement]).output().unwrap()
+    };
+    assert!(run(true, &d, &m).status.success());
+    assert!(run(false, &d, &m).status.success());
+    for (wrong, content, is_definition, message) in [
+        (
+            definitions.join("00000002.json"),
+            &definition,
+            true,
+            "filename mismatch",
+        ),
+        (
+            pending.join("other-uuid.json"),
+            &measurement,
+            false,
+            "filename mismatch",
+        ),
+        (
+            root.join("other-experiment/pending")
+                .join(m.file_name().unwrap()),
+            &measurement,
+            false,
+            "experiment directory mismatch",
+        ),
+        (
+            root.join("other-experiment/definitions/00000001.json"),
+            &definition,
+            true,
+            "experiment directory mismatch",
+        ),
+    ] {
+        fs::create_dir_all(wrong.parent().unwrap()).unwrap();
+        fs::write(&wrong, content.to_string()).unwrap();
+        for strict in [true, false] {
+            let output = if is_definition {
+                run(strict, &wrong, &m)
+            } else {
+                run(strict, &d, &wrong)
+            };
+            assert!(!output.status.success());
+            assert!(String::from_utf8_lossy(&output.stderr).contains(message));
+        }
+    }
+    let fixture = root.join("measurement.json");
+    fs::copy(&m, &fixture).unwrap();
+    assert!(run(false, &d, &fixture).status.success());
+    assert!(!run(true, &d, &fixture).status.success());
+    fs::remove_dir_all(root).unwrap();
+}

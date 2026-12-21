@@ -21,7 +21,10 @@ a suffix other than .json so the daemon cannot discover them prematurely.
 Identifiers match ASCII letters, digits, hyphens and underscores (1–80 chars).
 Experiment IDs and measurement IDs must be globally unique in their respective
 scopes (UUIDs recommended). Never reuse an ID on restart. The directory ID must
-equal the JSON ID. Definition filenames use eight zero-padded decimal digits.
+equal the JSON experiment_id. Measurement filenames must use the exact
+measurement_id followed by .json. Generate that ID once per sample. Definition
+filenames use the JSON version as eight zero-padded decimal digits followed by
+.json.
 Publish each complete file through a unique temporary file in the same directory,
 flush it, then atomic rename without replacing a published file. For power-loss
 durability fsync the file before rename and fsync the containing directory after.
@@ -97,7 +100,11 @@ additional cross-reference and semantic constraints.
 
 Check files offline from the workspace before enabling the source. These
 commands reject ambiguous JSON, check references and semantics, and report
-failure with nonzero exit status. Check filename/ID correspondence separately.
+failure with nonzero exit status. Published JSON files under definitions or
+pending are also checked against their experiment directory and filename.
+Use `--check-layout` to require the spool layout for every input document.
+For example, before starting a long run, publish a sample to an isolated spool
+and run `machina-visualis validate --check-layout "$run/definitions/00000001.json" "$run"/pending/*.json`.
 
 ```sh
 cargo run --locked -p mv-protocol -- protocol/examples/demo-tensor/{definition,measurement}.json

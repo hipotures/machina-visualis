@@ -54,7 +54,10 @@ are installed in `~/.local/bin` (add it to PATH if needed).
 Run `machina-visualis doctor` or `make doctor` to check the local installation.
 Run `machina-visualis --skill` to print the bundled skill,
 `machina-visualis spool` to discover the spool, and
-`machina-visualis validate FILES` to validate producer documents.
+`machina-visualis validate FILES` to validate producer documents. Published JSON
+files in definitions/ and pending/ automatically receive identity checks. Use
+`machina-visualis validate --check-layout FILES` to require spool paths in a
+producer preflight.
 
 `systemctl --user status mv-source.service` and
 `journalctl --user -u mv-source.service -n 50` show service status and logs.

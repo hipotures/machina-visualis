@@ -75,7 +75,9 @@ Usage: machina-visualis COMMAND
   doctor          Check the local installation and source health
   --skill         Print the producer skill
   spool           Print the configured producer spool path
-  validate FILES  Validate an archive or a definition and measurements
+  validate [--check-layout] FILES
+                  Validate an archive or a definition and measurements;
+                  require spool paths with --check-layout
 HELP
         ;;
     *) printf 'Unknown command: %s\n' "$1" >&2; exit 2 ;;

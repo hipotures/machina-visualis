@@ -150,7 +150,7 @@ sandbox=$(mktemp -d)
 export MV_SPOOL="$sandbox/spool"
 mkdir "$MV_SPOOL"
 run=$(bash skills/experiment-telemetry/publish-example.sh)
-target/debug/mv-protocol "$run/definitions/00000001.json" "$run"/pending/*.json
+target/debug/mv-protocol --check-layout "$run/definitions/00000001.json" "$run"/pending/*.json
 jq -s '{protocol_version:1,experiment_id:.[0].experiment_id,
         definitions:[.[0]],measurements:.[1:]}' \
   "$run/definitions/00000001.json" "$run"/pending/*.json > "$sandbox/archive.json"
@@ -170,7 +170,20 @@ tooltips, zoom, labels and table scrolling.
 For an installed source, run `machina-visualis doctor` and
 `machina-visualis spool` to discover its health and configured spool.
 Use `machina-visualis validate FILES` to validate definitions and measurements.
-Otherwise obtain MV_SPOOL and producer write permissions from the operator. Publish beneath that root. The daemon discovers new
+Otherwise obtain MV_SPOOL and producer write permissions from the operator.
+
+Published JSON files in definitions/ and pending/ are checked against their
+experiment directory and filename. Before submitting a long run, exercise the
+actual producer in a short isolated spool test with at least one measurement.
+Run `machina-visualis validate --check-layout` on the generated definition and
+all generated pending files, or verify successful delivery of the sample after
+one collector cycle (central receipt, empty pending and no new rejection in
+the mv-source journal for that experiment).
+Generate one measurement ID per sample and reuse it for both the JSON field and
+filename. A successful atomic rename alone does not establish delivery.
+On A2 nodes, follow the a2 skill to associate the experiment with the current
+A2_RUN_ID so rejection alerts reach the corresponding run.
+Publish beneath that root. The daemon discovers new
 experiment directories automatically. Never start a second consumer. For a
 new isolated test daemon use the existing mv-source executable with MV_SPOOL,
 MV_SOURCE_BIND (default 127.0.0.1:8790) and a private MV_SOURCE_TOKEN
