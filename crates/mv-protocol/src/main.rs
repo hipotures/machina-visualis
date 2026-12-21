@@ -1,4 +1,5 @@
 //! Offline semantic validation for producers and static archive maintainers.
+mod spool;
 use anyhow::{Context, Result, ensure};
 use mv_protocol::{
     MAX_FILE_BYTES, parse_json, validate_archive, validate_definition, validate_measurement,
@@ -63,6 +64,10 @@ fn check_layout(path: &Path, document: &Value, definition: bool, strict: bool) -
 
 fn main() -> Result<()> {
     let mut args = env::args_os().skip(1).peekable();
+    if args.peek().is_some_and(|arg| arg == "--spool-status") {
+        args.next();
+        return spool::status(args);
+    }
     let strict = args.peek().is_some_and(|arg| arg == "--check-layout");
     if strict {
         args.next();

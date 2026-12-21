@@ -59,6 +59,15 @@ files in definitions/ and pending/ automatically receive identity checks. Use
 `machina-visualis validate --check-layout FILES` to require spool paths in a
 producer preflight.
 
+Inspect the local queue with `machina-visualis status` or
+`machina-visualis status EXPERIMENT_ID --max-age 60`. The command reports
+pending file counts, local validation failures (including definitions), the
+oldest pending file age in seconds based on modification time, and the number
+of overdue files when a maximum age is specified. It returns nonzero for
+rejected or overdue files and never mutates the spool. A valid pending file
+can be awaiting delivery. Select a maximum age appropriate to the cadence
+and collector interval. Use `machina-visualis doctor` for source health.
+
 `systemctl --user status mv-source.service` and
 `journalctl --user -u mv-source.service -n 50` show service status and logs.
 

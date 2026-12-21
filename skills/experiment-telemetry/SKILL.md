@@ -183,6 +183,10 @@ Generate one measurement ID per sample and reuse it for both the JSON field and
 filename. A successful atomic rename alone does not establish delivery.
 On A2 nodes, follow the a2 skill to associate the experiment with the current
 A2_RUN_ID so rejection alerts reach the corresponding run.
+Inspect the live queue with `machina-visualis status EXPERIMENT_ID` and pass
+`--max-age SECONDS` to fail on overdue files (for example 60 for a 30-second
+cadence with sufficiently frequent collection). The command reports local
+validation failures and queue age without modifying files.
 Publish beneath that root. The daemon discovers new
 experiment directories automatically. Never start a second consumer. For a
 new isolated test daemon use the existing mv-source executable with MV_SPOOL,

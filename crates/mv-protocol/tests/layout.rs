@@ -33,6 +33,25 @@ fn published_paths_must_match_document_identity() {
     };
     assert!(run(true, &d, &m).status.success());
     assert!(run(false, &d, &m).status.success());
+    let status = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_mv-protocol"))
+            .arg("--spool-status")
+            .arg(&root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    fs::write(pending.join("unpublished.tmp"), "not JSON").unwrap();
+    let healthy = status(&[]);
+    assert!(healthy.status.success());
+    assert!(String::from_utf8_lossy(&healthy.stdout).contains("TOTAL pending=1 rejected=0"));
+    fs::File::open(&m)
+        .unwrap()
+        .set_times(fs::FileTimes::new().set_modified(std::time::UNIX_EPOCH))
+        .unwrap();
+    let stale = status(&["--max-age", "60"]);
+    assert!(!stale.status.success());
+    assert!(String::from_utf8_lossy(&stale.stdout).contains("stale=1"));
     for (wrong, content, is_definition, message) in [
         (
             definitions.join("00000002.json"),
@@ -72,6 +91,10 @@ fn published_paths_must_match_document_identity() {
             assert!(String::from_utf8_lossy(&output.stderr).contains(message));
         }
     }
+    let rejected = status(&[definition["experiment_id"].as_str().unwrap()]);
+    assert!(!rejected.status.success());
+    assert!(String::from_utf8_lossy(&rejected.stdout).contains("TOTAL pending=2 rejected=2"));
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("other-uuid.json"));
     let fixture = root.join("measurement.json");
     fs::copy(&m, &fixture).unwrap();
     assert!(run(false, &d, &fixture).status.success());
