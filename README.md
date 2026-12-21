@@ -14,40 +14,6 @@ length is a power of two.
 | Flip graph | introduction, search tree (one traced GPU search, sw4 from 64 to 33), how the search runs |
 | Erdős–Gyárfás | introduction and results, small graphs, cubic bipartite graphs, cubic censuses, Tutte–Coxeter lifts |
 
-## Experiment telemetry
-
-Explore the [static dashboards](https://hipotures.github.io/machina-visualis/dashboards/).
-Run `bash scripts/catalog.sh` before local gallery preview. Pages generates
-the catalog from the published archive directories. Review all public data.
-
-Start with the [producer skill](skills/experiment-telemetry/SKILL.md) and
-[protocol](protocol/README.md). Build the [Rust workspace](crates/README.md),
-run [mv-source](crates/mv-source/README.md) beside the experiment and connect
-it to [mv-server](crates/mv-server/README.md). Only the central application
-uses the [HomeStack image](.homestack/README.md).
-
-On Linux compute hosts, install or update the source daemon with:
-
-```bash
-make install
-```
-
-This updates the checkout, installs and starts the source daemon, installs
-the protocol validator and `machina-visualis` CLI, and installs the producer
-skill for agents. The central server stays in HomeStack. The first-install
-listener defaults to `0.0.0.0:8790` (all IPv4 interfaces). Use
-`make install BIND=192.168.1.10:8790` with the host's actual private IP to
-skip the first-install listener prompt.
-
-```bash
-machina-visualis doctor
-machina-visualis --skill
-machina-visualis spool
-machina-visualis validate definition.json measurement.json
-```
-
-See the [source installation instructions](crates/mv-source/README.md#install-on-a-compute-host).
-
 ## Layout
 
 ```text
