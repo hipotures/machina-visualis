@@ -8,8 +8,8 @@ usage() {
 Usage: scripts/install-mv-source.sh [--bind IP:PORT] [--no-linger]
 
 Install mv-source, the protocol validator, operator CLI and producer skill.
-On first install,
-choose the listener interactively or pass --bind. On updates,
+On first install, the default listener is 0.0.0.0:8790.
+Choose another listener interactively or pass --bind. On updates,
 preserve the existing listener, token and spool. Run as the experiment user,
 not root. The central server is not installed or configured by this script.
 EOF
@@ -71,10 +71,9 @@ else
     [[ ! -e $config && ! -L $config ]] || die "unexpected configuration path: $config"
     fresh=1
     bind=$bind_arg
-    if [[ -z $bind ]]; then
-        [[ -t 0 ]] || die "first noninteractive install requires --bind IP:PORT"
-        printf 'Choose the private interface reachable from the central server.\n'
-        choices=()
+    if [[ -z $bind && -t 0 ]]; then
+        printf 'Choose the listener reachable from the central server.\n'
+        choices=("0.0.0.0:8790 (all IPv4 interfaces)")
         if command -v ip >/dev/null; then
             while read -r interface state addresses; do
                 [[ $state == UP && $interface != lo ]] || continue
@@ -89,20 +88,27 @@ else
                 done
             done < <(ip -brief address show up)
         fi
-        choices+=("127.0.0.1:8790 (localhost)" "0.0.0.0:8790 (all IPv4 interfaces)" "Custom IP:PORT")
-        PS3='Listener number: '
-        select choice in "${choices[@]}"; do
+        choices+=("127.0.0.1:8790 (localhost)" "Custom IP:PORT")
+        for index in "${!choices[@]}"; do
+            printf '%d) %s\n' "$((index + 1))" "${choices[index]}"
+        done
+        while read -r -p 'Listener number [1]: ' selection; do
+            selection=${selection:-1}
+            if [[ ! $selection =~ ^[1-9][0-9]{0,5}$ ]] || (( selection > ${#choices[@]} )); then
+                printf 'Choose a number from the list.\n' >&2
+                continue
+            fi
+            choice=${choices[selection-1]}
             if [[ $choice == "Custom IP:PORT" ]]; then
                 read -r -p 'Listener (IP:PORT): ' bind
-                break
-            elif [[ -n $choice ]]; then
+            else
                 bind=${choice%% *}
-                break
             fi
-            printf 'Choose a number from the list.\n' >&2
+            break
         done
         [[ -n $bind ]] || die "no listener selected"
     fi
+    bind=${bind:-0.0.0.0:8790}
 fi
 check_bind "$bind"
 health_bind=$bind

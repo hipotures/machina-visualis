@@ -34,7 +34,8 @@ make install
 
 This updates the checkout, installs and starts the source daemon, installs
 the protocol validator and `machina-visualis` CLI, and installs the producer
-skill for agents. The central server stays in HomeStack. Use
+skill for agents. The central server stays in HomeStack. The first-install
+listener defaults to `0.0.0.0:8790` (all IPv4 interfaces). Use
 `make install BIND=192.168.1.10:8790` with the host's actual private IP to
 skip the first-install listener prompt.
 

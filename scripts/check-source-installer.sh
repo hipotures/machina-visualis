@@ -85,20 +85,25 @@ if bash "$installer" --bind 127.0.0.2:8790 --no-linger </dev/null; then exit 1; 
 cmp "$config" "$tmp/original"
 # First-install interactive menu, exercised in an isolated pseudo-terminal.
 mkdir -p "$tmp/menu-home"
-printf '2\n' | script -q -e -c "HOME='$tmp/menu-home' bash '$installer' --no-linger" /dev/null > "$tmp/menu-output"
+printf '3\n' | script -q -e -c "HOME='$tmp/menu-home' bash '$installer' --no-linger" /dev/null > "$tmp/menu-output"
 grep -Fxq 'MV_SOURCE_BIND=192.168.100.100:8790' "$tmp/menu-home/.config/machina-visualis/source.env"
 for item in '192.168.1.100:8790 (ens18)' '192.168.100.100:8790 (ens19)' '192.168.3.53:8790 (ens20)' '127.0.0.1:8790 (localhost)' '0.0.0.0:8790 (all IPv4 interfaces)'; do
     grep -Fq "$item" "$tmp/menu-output"
 done
 if grep -Eq 'wlan0|docker0|172\.17\.0\.1|fe80:' "$tmp/menu-output"; then exit 1; fi
 mkdir -p "$tmp/localhost-home" "$tmp/custom-home"
-printf '4\n' | script -q -e -c "HOME='$tmp/localhost-home' bash '$installer' --no-linger" /dev/null > "$tmp/localhost-output"
+printf '5\n' | script -q -e -c "HOME='$tmp/localhost-home' bash '$installer' --no-linger" /dev/null > "$tmp/localhost-output"
 grep -Fxq 'MV_SOURCE_BIND=127.0.0.1:8790' "$tmp/localhost-home/.config/machina-visualis/source.env"
 printf '6\n192.168.3.53:8888\n' | script -q -e -c "HOME='$tmp/custom-home' bash '$installer' --no-linger" /dev/null > "$tmp/custom-output"
 grep -Fxq 'MV_SOURCE_BIND=192.168.3.53:8888' "$tmp/custom-home/.config/machina-visualis/source.env"
 mkdir -p "$tmp/all-home" "$tmp/ipv6-home" "$tmp/all-explicit-home"
-printf '5\n' | script -q -e -c "HOME='$tmp/all-home' bash '$installer' --no-linger" /dev/null > "$tmp/all-output"
+printf '1\n' | script -q -e -c "HOME='$tmp/all-home' bash '$installer' --no-linger" /dev/null > "$tmp/all-output"
 grep -Fxq 'MV_SOURCE_BIND=0.0.0.0:8790' "$tmp/all-home/.config/machina-visualis/source.env"
+grep -Fq '1) 0.0.0.0:8790 (all IPv4 interfaces)' "$tmp/all-output"
+printf '\n' | script -q -e -c "HOME='$tmp/default-home' bash '$installer' --no-linger" /dev/null > "$tmp/default-output"
+grep -Fxq 'MV_SOURCE_BIND=0.0.0.0:8790' "$tmp/default-home/.config/machina-visualis/source.env"
+HOME="$tmp/noninteractive-home" bash "$installer" --no-linger </dev/null > "$tmp/noninteractive-output"
+grep -Fxq 'MV_SOURCE_BIND=0.0.0.0:8790' "$tmp/noninteractive-home/.config/machina-visualis/source.env"
 HOME="$tmp/all-explicit-home" bash "$installer" --bind 0.0.0.0:8790 --no-linger > "$tmp/all-explicit-output"
 grep -Fxq 'MV_SOURCE_BIND=0.0.0.0:8790' "$tmp/all-explicit-home/.config/machina-visualis/source.env"
 HOME="$tmp/ipv6-home" bash "$installer" --bind '[::]:8790' --no-linger > "$tmp/ipv6-output"
