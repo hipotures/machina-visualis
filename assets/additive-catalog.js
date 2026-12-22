@@ -80,10 +80,15 @@ function bigRatio(num, den) {
 }
 
 function shortLabel(e) {
-  if (e.equivalence_class) {
-    const cls = e.equivalence_class.split(' ')[0];
-    return `R${e.rank} ${cls} C=5 (${fmtDims(e.d)})`;
-  }
+  if (e.id === 'ats-49-zt-legs3-c2') return 'R49 legs3 (48,48,48)';
+  if (e.id === 'ats-49-zt-legs3-d24') return 'R49 legs3 (24,24,24)';
+  if (e.id === 'ats-49-zt-dup1-566-c4') return 'R49 dup1 (19,19,48)';
+  if (e.id === 'ats-49-zt-dup2-586-c4') return 'R49 dup2 (21,25,47)';
+  if (e.id === 'ats-49-zt-dup1-566-d19') return 'R49 dup1 (19,19,19)';
+  if (e.id === 'ats-49-zt-dup2-586-d21-25-20') return 'R49 dup2 (21,25,20)';
+  if (e.id === 'ats-48-z12-d16-l44-pt53') return 'R48 AE d=16 (173)';
+  if (e.id === 'ats-48-z12-d18-18-32') return 'R48 AE (18,18,32)';
+  if (e.id === 'ats-47-c5-f2-exact-c5-iso170') return 'R47 C5 iso170 (23,23,44)';
   if (e.id === 'ref-47-std-plinopt-166') return 'R47 PLinOpt 166 std';
   if (e.id === 'ref-47-std-2609') return 'R47 arXiv:2609 170 std';
   if (e.id === 'ref-48-std-plinopt-201') return 'R48 PLinOpt 201 std';
@@ -91,6 +96,10 @@ function shortLabel(e) {
   if (e.id === 'ats-47-f2-d16-155') return 'R47 ATS 166 d=16 (155)';
   if (e.id === 'ats-47-f2-d32-64') return 'R47 ATS 166 d=32 (64)';
   if (e.id === 'ats-47std-f2-d32-66') return 'R47 ATS C5 d=32 (66)';
+  if (e.equivalence_class) {
+    const cls = e.equivalence_class.split(' ')[0];
+    return `R${e.rank} ${cls} C=${e.c_exact} ${fmtDims(e.d)}`;
+  }
   return e.id;
 }
 
@@ -128,18 +137,21 @@ function renderChart(data) {
   const entries = (data.entries || []).slice().sort((a, b) => a.rank - b.rank || b.c - a.c);
   if (!entries.length) { svg.innerHTML = ''; return; }
 
-  const W = 760, rowH = 22, topPad = 28, botPad = 36, L = 215, R = 64;
+  const W = 780, rowH = 22, topPad = 28, botPad = 36, L = 215, R = 64;
   const groups = [47, 48, 49].filter(r => entries.some(e => e.rank === r));
   const H = topPad + botPad + entries.length * rowH + groups.length * 18;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
   const maxC = Math.max(7.5, ...entries.map(e => e.c));
-  const minC = 4.6;
+  const rawMin = Math.min(...entries.map(e => e.c));
+  const minC = Math.max(1.0, Math.floor(rawMin * 2) / 2 - 0.5);
   const hi = Math.ceil(maxC * 2) / 2;
   const xOf = c => L + ((c - minC) / (hi - minC)) * (W - L - R);
 
   const out = [];
-  for (let tick = 5.0; tick <= hi + 1e-9; tick += 0.5) {
+  const step = (hi - minC) > 4 ? 1.0 : 0.5;
+  const firstTick = Math.ceil(minC / step) * step;
+  for (let tick = firstTick; tick <= hi + 1e-9; tick += step) {
     const x = xOf(tick).toFixed(1);
     out.push(`<line class="grid" x1="${x}" y1="${topPad}" x2="${x}" y2="${H - botPad}"/>`);
     out.push(`<text x="${x}" y="${H - botPad + 16}" text-anchor="middle">${tick.toFixed(1)}</text>`);
@@ -147,6 +159,11 @@ function renderChart(data) {
   const xb = xOf(5.0).toFixed(1);
   out.push(`<line class="ac-barrier" x1="${xb}" y1="${topPad - 4}" x2="${xb}" y2="${H - botPad}"/>`);
   out.push(`<text class="ac-barrier-txt" x="${xb}" y="${topPad - 9}" text-anchor="middle">C = 5 barrier</text>`);
+  if (minC <= 2.0) {
+    const xb2 = xOf(2.0).toFixed(1);
+    out.push(`<line class="ac-barrier" x1="${xb2}" y1="${topPad - 4}" x2="${xb2}" y2="${H - botPad}"/>`);
+    out.push(`<text class="ac-barrier-txt" x="${xb2}" y="${topPad - 9}" text-anchor="middle">C = 2 floor</text>`);
+  }
 
   let y = topPad + 6;
   for (const r of groups) {
