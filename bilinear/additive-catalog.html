@@ -49,28 +49,30 @@
   <p class="cap"><b>Leading constant <i>C</i>.</b> Dashed vertical line marks <span class="m"><i>C</i> = 5</span>, the exact distinct-row barrier for any flip-free single-level square or rectangular basis encoding. Filled circles are ATS-verified witnesses; hollow circles are external standard-basis references.</p>
 </article>
 
-<article class="tm-panel fig">
-  <header class="tm-panel__head">
-    <h2 class="tm-panel__title">Verified catalog entries</h2>
-    <span class="tm-status tm-status--sm" id="ac-table-note">Click any row to inspect legs and recursive crossover</span>
-  </header>
-  <div class="bar">
-    <fieldset class="tm-segmented tm-segmented--sm" id="ac-rank-filter" aria-label="Filter by rank">
-      <legend class="tm-sr-only">Rank filter</legend>
-      <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="all" checked>All</label>
-      <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="47">R = 47</label>
-      <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="48">R = 48</label>
-      <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="49">R = 49</label>
-    </fieldset>
-    <fieldset class="tm-segmented tm-segmented--sm" id="ac-src-filter" aria-label="Filter by source">
-      <legend class="tm-sr-only">Source filter</legend>
-      <label class="tm-segmented__option"><input type="radio" name="ac-src" value="all" checked>All</label>
-      <label class="tm-segmented__option"><input type="radio" name="ac-src" value="ats">ATS</label>
-      <label class="tm-segmented__option"><input type="radio" name="ac-src" value="external">External</label>
-    </fieldset>
+<section class="fig" aria-labelledby="ac-table-title">
+  <div class="ac-sec-head">
+    <div class="ac-sec-head__title">
+      <h2 id="ac-table-title">Verified catalog entries</h2>
+      <span class="tm-status tm-status--sm" id="ac-table-note">Click any row to inspect legs and recursive crossover</span>
+    </div>
+    <div class="ac-sec-head__controls">
+      <fieldset class="tm-segmented tm-segmented--sm" id="ac-rank-filter" aria-label="Filter by rank">
+        <legend class="tm-sr-only">Rank filter</legend>
+        <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="all" checked>All</label>
+        <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="47">R = 47</label>
+        <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="48">R = 48</label>
+        <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="49">R = 49</label>
+      </fieldset>
+      <fieldset class="tm-segmented tm-segmented--sm" id="ac-src-filter" aria-label="Filter by source">
+        <legend class="tm-sr-only">Source filter</legend>
+        <label class="tm-segmented__option"><input type="radio" name="ac-src" value="all" checked>All</label>
+        <label class="tm-segmented__option"><input type="radio" name="ac-src" value="ats">ATS</label>
+        <label class="tm-segmented__option"><input type="radio" name="ac-src" value="external">External</label>
+      </fieldset>
+    </div>
   </div>
   <div class="tm-table-wrap" id="ac-table-wrap"></div>
-</article>
+</section>
 
 <article class="tm-panel fig" id="ac-detail-panel" hidden>
   <header class="tm-panel__head">
@@ -93,14 +95,16 @@
   </div>
 </article>
 
-<article class="tm-panel fig">
-  <header class="tm-panel__head">
-    <h2 class="tm-panel__title">Exact recursive crossover for rank-47 𝔽<sub>2</sub> witnesses</h2>
-    <span class="tm-status tm-status--sm">Exact BigInt recurrence F(4<sup>k</sup>) vs. PLinOpt 47_166</span>
-  </header>
+<section class="fig" aria-labelledby="ac-cross-title">
+  <div class="ac-sec-head">
+    <div class="ac-sec-head__title">
+      <h2 id="ac-cross-title">Exact recursive crossover for rank-47 𝔽<sub>2</sub> witnesses</h2>
+      <span class="tm-status tm-status--sm">Exact BigInt recurrence F(4<sup>k</sup>) vs. PLinOpt 47_166</span>
+    </div>
+  </div>
   <div class="tm-table-wrap" id="ac-cross-wrap"></div>
-  <p class="cap">Computed in exact arbitrary-precision integer arithmetic from <span class="m"><i>T</i><sub>core</sub>(<i>k</i>) = 47·<i>T</i><sub>core</sub>(<i>k</i>−1) + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i>·<i>d<sub>M</sub></i><sup><i>k</i>−1</sup></span> (<span class="m"><i>T</i><sub>core</sub>(0) = 1</span>) plus <span class="m"><i>T</i><sub>CoB</sub>(<i>k</i>) = ∑<sub><i>M</i></sub> <i>c<sub>M</sub></i>·(<i>d<sub>M</sub><sup>k</sup></i> − 16<sup><i>k</i></sup>) / (<i>d<sub>M</sub></i> − 16)</span> (or <span class="m"><i>c<sub>M</sub></i>·<i>k</i>·16<sup><i>k</i>−1</sup></span> when <span class="m"><i>d<sub>M</sub></i> = 16</span>). Bold cell marks the lowest total operation count at that matrix size.</p>
-</article>
+  <p class="cap ac-cap-bare">Computed in exact arbitrary-precision integer arithmetic from <span class="m"><i>T</i><sub>core</sub>(<i>k</i>) = 47·<i>T</i><sub>core</sub>(<i>k</i>−1) + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i>·<i>d<sub>M</sub></i><sup><i>k</i>−1</sup></span> (<span class="m"><i>T</i><sub>core</sub>(0) = 1</span>) plus <span class="m"><i>T</i><sub>CoB</sub>(<i>k</i>) = ∑<sub><i>M</i></sub> <i>c<sub>M</sub></i>·(<i>d<sub>M</sub><sup>k</sup></i> − 16<sup><i>k</i></sup>) / (<i>d<sub>M</sub></i> − 16)</span> (or <span class="m"><i>c<sub>M</sub></i>·<i>k</i>·16<sup><i>k</i>−1</sup></span> when <span class="m"><i>d<sub>M</sub></i> = 16</span>). Bold cell marks the lowest total operation count at that matrix size.</p>
+</section>
 
 <p class="made">Data source: <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search/blob/main/additive-catalog.json">additive-catalog.json</a> in <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search">hipotures/adaptive-tensor-search</a>. Every ATS entry is independently checked against the full <span class="m">4×4</span> Brent equations, exact <span class="m">ALT·CoB</span> factorizations, and strict SLP op-counts with zero unary negations.</p>
 </main>
