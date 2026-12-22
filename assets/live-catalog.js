@@ -44,6 +44,7 @@ function blobUrl(rel) {
 
 function commitLink(sha) {
   if (!sha) return '—';
+  if (!/^[0-9a-f]{7,40}$/i.test(sha)) return `<span class="tm-mono tm-muted">${esc(sha)}</span>`;
   const short = sha.slice(0, 9);
   return `<a class="tm-link tm-mono" href="${REPO_COMMIT}${esc(sha)}" target="_blank" rel="noopener">${esc(short)}</a>`;
 }
