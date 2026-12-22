@@ -266,3 +266,12 @@ body[data-page=home] .tm-sidebar{display:none}
 .lc-term{color:inherit;text-decoration:underline dotted var(--tm-text-3);text-underline-offset:3px}
 .lc-term:hover{text-decoration-color:currentColor}
 .gl-nw{white-space:nowrap}
+
+/* Additive catalog (bilinear/additive-catalog.html + assets/additive-catalog.js) */
+.ac-chart .ac-grp{font:var(--tm-weight-semibold) 10px var(--tm-font-mono);fill:var(--tm-text-3);letter-spacing:.06em}
+.ac-chart .ac-stem{stroke:var(--tm-line-1);stroke-width:1.5}
+.ac-chart .ac-stem.c5{stroke:var(--pos);stroke-width:2}
+.ac-chart .ac-barrier{stroke:var(--neg,#d9534f);stroke-width:1.5;stroke-dasharray:4 3}
+.ac-chart .ac-barrier-txt{font:var(--tm-weight-semibold) 10px var(--tm-font-mono);fill:var(--neg,#d9534f)}
+.ac-chart .ac-val{font:var(--tm-weight-semibold) 11px var(--tm-font-mono);fill:var(--tm-text)}
+.ac-win{color:var(--pos);font-weight:var(--tm-weight-semibold)}

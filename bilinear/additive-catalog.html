@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Additive catalog · Machina Visualis</title>
+<meta name="description" content="Live additive-complexity catalog for 4×4 matrix multiplication (ranks 47, 48, 49), exact C = 5 witnesses, and recursive crossover curves fetched from hipotures/adaptive-tensor-search.">
+<script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
+<link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
+<link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<script type="module" src="../vendor/the-mechanics/the-mechanics.js"></script>
+</head>
+<body class="tm-root" data-page="bilinear/additive-catalog" data-root="..">
+<div class="tm-shell" data-sidebar="expanded">
+<header class="tm-topbar" id="topbar"></header>
+<nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
+<main class="tm-main tm-main--narrow" id="main">
+<header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Additive catalog</h1></div></header>
+<p class="lead">Live additive-complexity catalog for <span class="m">4×4</span> matrix multiplication across ranks <span class="m">47</span> (<span class="m">𝔽<sub>2</sub></span>), <span class="m">48</span> (<span class="m">ℤ[½]</span>), and <span class="m">49</span> (<span class="m">ℤ</span>), fetched live from <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search">hipotures/adaptive-tensor-search</a>. Leading constant <span class="m"><i>C</i> = 1 + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i> / (<i>R</i> − <i>d<sub>M</sub></i>)</span> in <span class="m"><i>C</i> · <i>n</i><sup>log<sub>4</sub><i>R</i></sup></span>; lower is better.</p>
+
+<div class="nums" id="ac-nums" aria-live="polite">
+  <div><b id="ac-st-47">—</b><span>best rank-47 𝔽<sub>2</sub> constant C</span></div>
+  <div><b id="ac-st-c5">—</b><span>rank-47 witnesses at exact C = 5</span></div>
+  <div><b id="ac-st-48">—</b><span>best listed rank-48 ℤ[½] C</span></div>
+  <div><b id="ac-st-49">—</b><span>best listed rank-49 ℤ C</span></div>
+</div>
+
+<div class="lc-meta">
+  <span><span class="lc-dot" aria-hidden="true"></span><span id="ac-status">Loading live feed…</span></span>
+  <button type="button" class="tm-btn tm-btn--sm" id="ac-refresh">Refresh</button>
+  <a class="tm-link" href="https://raw.githubusercontent.com/hipotures/adaptive-tensor-search/main/additive-catalog.json">additive-catalog.json</a>
+  <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search/tree/main/runs/20261222-4x4-47-f2-c5">4×4:47 C=5 witnesses</a>
+</div>
+
+<article class="tm-panel fig">
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title">Asymptotic leading constant C vs. C = 5 distinct-row barrier</h2>
+    <span class="tm-status tm-status--sm">Lower is better · grouped by rank</span>
+  </header>
+  <div class="tm-panel__body">
+    <svg class="lc-svg ac-chart" id="ac-chart-svg" viewBox="0 0 760 320" role="img" aria-label="Leading constant comparison chart"></svg>
+  </div>
+  <p class="cap"><b>Leading constant <i>C</i>.</b> Dashed vertical line marks <span class="m"><i>C</i> = 5</span>, the exact distinct-row barrier for any flip-free single-level square or rectangular basis encoding. Filled circles are ATS-verified witnesses; hollow circles are external standard-basis references.</p>
+</article>
+
+<article class="tm-panel fig">
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title">Verified catalog entries</h2>
+    <span class="tm-status tm-status--sm" id="ac-table-note">Click any row to inspect legs and recursive crossover</span>
+  </header>
+  <div class="bar">
+    <fieldset class="tm-segmented tm-segmented--sm" id="ac-rank-filter" aria-label="Filter by rank">
+      <legend class="tm-sr-only">Rank filter</legend>
+      <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="all" checked>All</label>
+      <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="47">R = 47</label>
+      <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="48">R = 48</label>
+      <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="49">R = 49</label>
+    </fieldset>
+    <fieldset class="tm-segmented tm-segmented--sm" id="ac-src-filter" aria-label="Filter by source">
+      <legend class="tm-sr-only">Source filter</legend>
+      <label class="tm-segmented__option"><input type="radio" name="ac-src" value="all" checked>All</label>
+      <label class="tm-segmented__option"><input type="radio" name="ac-src" value="ats">ATS</label>
+      <label class="tm-segmented__option"><input type="radio" name="ac-src" value="external">External</label>
+    </fieldset>
+  </div>
+  <div class="tm-table-wrap" id="ac-table-wrap"></div>
+</article>
+
+<article class="tm-panel fig" id="ac-detail-panel" hidden>
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title" id="ac-detail-title">Witness details</h2>
+    <span class="tm-status tm-status--sm" id="ac-detail-meta"></span>
+  </header>
+  <div class="tm-panel__body">
+    <div class="lc-prog">
+      <div>
+        <div class="pl">RATIO F(4<sup>k</sup>) / STANDARD BASELINE</div>
+        <svg class="lc-svg" id="ac-ratio-svg" viewBox="0 0 520 220" role="img" aria-label="Recursive operation count ratio chart"></svg>
+        <div class="lc-acts" id="ac-detail-links"></div>
+      </div>
+      <div>
+        <div class="pl">PER-LEG BREAKDOWN</div>
+        <div class="tm-table-wrap" id="ac-leg-table"></div>
+        <div id="ac-detail-notes" class="o24-num"></div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article class="tm-panel fig">
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title">Exact recursive crossover for rank-47 𝔽<sub>2</sub> witnesses</h2>
+    <span class="tm-status tm-status--sm">Exact BigInt recurrence F(4<sup>k</sup>) vs. PLinOpt 47_166</span>
+  </header>
+  <div class="tm-table-wrap" id="ac-cross-wrap"></div>
+  <p class="cap">Computed in exact arbitrary-precision integer arithmetic from <span class="m"><i>T</i><sub>core</sub>(<i>k</i>) = 47·<i>T</i><sub>core</sub>(<i>k</i>−1) + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i>·<i>d<sub>M</sub></i><sup><i>k</i>−1</sup></span> (<span class="m"><i>T</i><sub>core</sub>(0) = 1</span>) plus <span class="m"><i>T</i><sub>CoB</sub>(<i>k</i>) = ∑<sub><i>M</i></sub> <i>c<sub>M</sub></i>·(<i>d<sub>M</sub><sup>k</sup></i> − 16<sup><i>k</i></sup>) / (<i>d<sub>M</sub></i> − 16)</span> (or <span class="m"><i>c<sub>M</sub></i>·<i>k</i>·16<sup><i>k</i>−1</sup></span> when <span class="m"><i>d<sub>M</sub></i> = 16</span>). Bold cell marks the lowest total operation count at that matrix size.</p>
+</article>
+
+<p class="made">Data source: <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search/blob/main/additive-catalog.json">additive-catalog.json</a> in <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search">hipotures/adaptive-tensor-search</a>. Every ATS entry is independently checked against the full <span class="m">4×4</span> Brent equations, exact <span class="m">ALT·CoB</span> factorizations, and strict SLP op-counts with zero unary negations.</p>
+</main>
+</div>
+<script src="../assets/shell.js"></script>
+<script src="../assets/additive-catalog.js"></script>
+</body>
+</html>
