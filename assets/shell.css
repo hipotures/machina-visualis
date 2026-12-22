@@ -7,3 +7,5 @@ body{overflow-x:clip;background:var(--tm-canvas);color:var(--tm-text)}
 .mv-shell-spacer{flex:1}
 @media(max-width:760px){.hide-sm{display:none}}
 @media(max-width:560px){.brand-text{display:none}}
+
+.mv-brand-icon{width:1.75rem;height:1.75rem;flex:none;background:var(--tm-success);mask:url(logo.svg) center/contain no-repeat}

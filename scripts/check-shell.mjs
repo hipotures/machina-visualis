@@ -19,7 +19,7 @@ for(const [page,base] of [['bilinear/records','..'],['home','.']]){
     localStorage:{getItem(key){return key==='tm-theme'?'dark':null;},setItem(k,v){saved=v;}},
     matchMedia(){return {matches:false};},
     CustomEvent:class{constructor(name,options){this.type=name;this.detail=options?.detail;}}});
-  assert.match(elements.topbar.innerHTML,/class="tm-brand__mark" aria-hidden="true">MV/);
+  assert.match(elements.topbar.innerHTML,/class="mv-brand-icon" aria-hidden="true"/);
   assert.match(elements.topbar.innerHTML,/class="tm-segmented tm-segmented--sm/);
   assert.match(elements.rail.innerHTML,/class="tm-nav__item"/);
   assert.equal(theme,'dark');

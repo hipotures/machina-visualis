@@ -1,14 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-112 -112 224 224">
-  <!-- Petersen graph from the hipotures/machina-mundi banner (assets/banner.svg), redrawn with
-       heavier strokes so it reads at 16-32 px. -->
-  <rect x="-112" y="-112" width="224" height="224" rx="36" fill="#0b0e14"/>
-  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path stroke="#4d6085" stroke-width="7" d="M0-49 28.8 39.6-46.6-15.1H46.6L-28.8 39.6Z"/>
-    <path stroke="#5f77a3" stroke-width="7" d="M0-96V-49M91.3-29.7 46.6-15.1M56.4 77.7 28.8 39.6M-56.4 77.7-28.8 39.6M-91.3-29.7-46.6-15.1"/>
-    <path stroke="#7d97c8" stroke-width="9" d="M0-96 91.3-29.7 56.4 77.7H-56.4L-91.3-29.7Z"/>
-    <path stroke="#9cb6eb" stroke-width="12" d="M-91.3-29.7 0-96 91.3-29.7"/>
-  </g>
-  <g fill="#89a4e0"><circle cx="0" cy="-96" r="13"/><circle cx="91.3" cy="-29.7" r="13"/><circle cx="-91.3" cy="-29.7" r="13"/></g>
-  <g fill="#a6b1c4"><circle cx="56.4" cy="77.7" r="9.5"/><circle cx="-56.4" cy="77.7" r="9.5"/></g>
-  <g fill="#7a8aa6"><circle cx="0" cy="-49" r="8"/><circle cx="46.6" cy="-15.1" r="8"/><circle cx="28.8" cy="39.6" r="8"/><circle cx="-28.8" cy="39.6" r="8"/><circle cx="-46.6" cy="-15.1" r="8"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" color="#94c78d" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="miter">
+  <rect width="40" height="40" rx="8" fill="#25292c" stroke="none"/>
+  <path d="M20 5 L34 15 L29 33 H11 L6 15 Z"/>
+  <polygon points="20,12.5 24.6,26.8 12.6,18 27.4,18 15.4,26.8" stroke-width="2.08"/>
+  <path d="M20 5 V12.5 M34 15 L27.4 18 M29 33 L24.6 26.8 M11 33 L15.4 26.8 M6 15 L12.6 18" stroke-width="2.08"/>
 </svg>

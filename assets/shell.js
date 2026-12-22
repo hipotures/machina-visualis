@@ -21,7 +21,7 @@ const top=SITE.map(t=>({url:href(t.id,'index'),label:t.name,current:T&&t.id===T.
 const list=T?T.pages.map(([p,label])=>({url:href(T.id,p),label,current:p===pid})):SITE.map(t=>({url:href(t.id,'index'),label:t.name}));
 const section=T?T.name:'Topics';
 document.getElementById('topbar').innerHTML=`
-  <a class="tm-brand" href="${base}"><span class="tm-brand__mark" aria-hidden="true">MV</span><span class="brand-text">Machina Visualis</span></a>
+  <a class="tm-brand" href="${base}"><span class="mv-brand-icon" aria-hidden="true"></span><span class="brand-text">Machina Visualis</span></a>
   ${top.length?'<ul class="tm-nav topnav" aria-label="Topics">'+top.map(navItem).join('')+'</ul>':''}
   <span class="mv-shell-spacer"></span>
   <a class="topbar-link hide-sm" href="https://github.com/hipotures/machina-mundi">Papers and data</a>
