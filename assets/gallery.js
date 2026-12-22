@@ -4,7 +4,7 @@
 const {LINGER,load,termCells,pol,symIdx,esc,vr,lin,render,setup,C,css,mix,V,onRedraw,redraw}=window.MV;
 const $=id=>document.getElementById(id);
 const DATA=(document.body.dataset.root||'.')+'/data/bilinear/';
-const GH='https://github.com/hipotures/conjectures/blob/main/results/';
+const GH='https://github.com/hipotures/machina-mundi/blob/main/results/';
 const FEATURED=[
  {path:'octonion-multiplication-rank-25/oct_r25_z12',tab:'Octonions · 25',title:'Octonion multiplication, rank 25 over ℤ[½]',
   sub:'Product of two octonions x = Σ a<sub>i</sub>e<sub>i</sub>, y = Σ b<sub>j</sub>e<sub>j</sub> with 25 multiplications instead of 64. Jain (2026) proved 18 ≤ R ≤ 25 over ℝ with a rank-25 decomposition known only numerically; the best explicit algorithm before used 30 (Cariow–Cariowa). This scheme is explicit, with coefficients 0, ±½, ±1, ±2.',

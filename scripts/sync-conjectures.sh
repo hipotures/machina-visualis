@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Copy the published data that the site draws from a checkout of hipotures/conjectures:
+# Copy the published data that the site draws from a checkout of hipotures/machina-mundi:
 #   results/*/data/*.scheme.txt and results/*/data/schemes/*.scheme.txt -> data/bilinear/<paper>/ plus data/bilinear/index.json
 #   results/*/data/*_xstar.txt, *.cert.txt -> data/bilinear/<paper>/ (certified, not explicit)
 #   assets/<paper>/*.svg        -> figures/<paper>/ (figures made by that repository's generators)
-# Usage: scripts/sync-conjectures.sh /path/to/conjectures
+# Usage: scripts/sync-conjectures.sh /path/to/machina-mundi
 set -euo pipefail
-src=${1:?usage: $0 /path/to/conjectures}
+src=${1:?usage: $0 /path/to/machina-mundi}
 src=$(cd "$src" && pwd)
 cd "$(dirname "$0")/.."
 rm -rf -- data/bilinear

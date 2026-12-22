@@ -24,14 +24,14 @@ document.getElementById('topbar').innerHTML=`
   <a class="tm-brand" href="${base}"><span class="tm-brand__mark" aria-hidden="true">MV</span><span class="brand-text">Machina Visualis</span></a>
   ${top.length?'<ul class="tm-nav topnav" aria-label="Topics">'+top.map(navItem).join('')+'</ul>':''}
   <span class="mv-shell-spacer"></span>
-  <a class="topbar-link hide-sm" href="https://github.com/hipotures/conjectures">Papers and data</a>
+  <a class="topbar-link hide-sm" href="https://github.com/hipotures/machina-mundi">Papers and data</a>
   <fieldset class="tm-segmented tm-segmented--sm hide-sm" id="themes" aria-label="Theme"><legend class="tm-sr-only">Theme</legend>
     ${themes.map(l=>`<label class="tm-segmented__option"><input type="radio" name="tm-theme" value="${l.toLowerCase()}">${l}</label>`).join('')}
   </fieldset>`;
 document.getElementById('rail').innerHTML=`<div class="tm-nav__section tm-label">${section}</div>
   <ul class="tm-nav">${list.map(navItem).join('')}</ul>`;
 const foot=document.createElement('p');foot.className='tm-meta foot';
-foot.innerHTML='Figures for the results published in <a class="tm-link" href="https://github.com/hipotures/conjectures">hipotures/conjectures</a>, with papers, data, code and Lean proofs. Source of this site: <a class="tm-link" href="https://github.com/hipotures/machina-visualis">hipotures/machina-visualis</a>.';
+foot.innerHTML='Figures for the results published in <a class="tm-link" href="https://github.com/hipotures/machina-mundi">hipotures/machina-mundi</a>, with papers, data, code and Lean proofs. Source of this site: <a class="tm-link" href="https://github.com/hipotures/machina-visualis">hipotures/machina-visualis</a>.';
 document.getElementById('main').appendChild(foot);
 function setTheme(t,save=false){
   if(!themes.some(l=>l.toLowerCase()===t))return;

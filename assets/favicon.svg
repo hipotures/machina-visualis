@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-112 -112 224 224">
-  <!-- Petersen graph from the hipotures/conjectures banner (assets/banner.svg), redrawn with
+  <!-- Petersen graph from the hipotures/machina-mundi banner (assets/banner.svg), redrawn with
        heavier strokes so it reads at 16-32 px. -->
   <rect x="-112" y="-112" width="224" height="224" rx="36" fill="#0b0e14"/>
   <g stroke-linecap="round" stroke-linejoin="round" fill="none">

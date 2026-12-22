@@ -1,6 +1,6 @@
 // Shared core for bilinear schemes: parsing, tensors built from their definitions, exact checks,
 // and the isometric renderer of rank-one tensors. Exposes window.MV.
-// Tensor conventions follow `fmm verify-struct` and the flip-cpd generator (see hipotures/conjectures).
+// Tensor conventions follow `fmm verify-struct` and the flip-cpd generator (see hipotures/machina-mundi).
 {
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
 const pq=s=>{s=s.trim();const i=s.indexOf('/');return i<0?[+s,1]:[+s.slice(0,i),+s.slice(i+1)]};

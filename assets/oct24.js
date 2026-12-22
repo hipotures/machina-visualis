@@ -1,5 +1,5 @@
 // Figures of the rank-24 octonion page. Everything is computed in the page from two data files of
-// the paper (results/octonion-multiplication-rank-24/data in hipotures/conjectures):
+// the paper (results/octonion-multiplication-rank-24/data in hipotures/machina-mundi):
 //   oct_r24_xstar.txt            the certified zero x* to 60 digits and its 24 terms u, v, w
 //   oct_r24_s3_krawczyk.cert.txt the certificate: dyadic centre x0, approximate inverse, bounds
 // The figures repeat, and do not replace, the proof: the Krawczyk certificate checked by Lean.

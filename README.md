@@ -1,7 +1,7 @@
 # Machina Visualis
 
 Interactive figures for the results published in
-[hipotures/conjectures](https://github.com/hipotures/conjectures): bilinear algorithms for matrix
+[hipotures/machina-mundi](https://github.com/hipotures/machina-mundi): bilinear algorithms for matrix
 and octonion products, the flip-graph search that finds them, and graphs without cycles whose
 length is a power of two.
 
@@ -28,7 +28,7 @@ assets/oct24.js      figures of the rank-24 octonion page (terms, symmetry, cert
 data/bilinear/       copies of results/*/data/*.scheme.txt and index.json, plus the x* and
                      certificate files of the rank-24 octonion paper
 data/flip-graph/sw4/ trace.jsonl and bests.json of one traced search
-figures/<paper>/     SVG figures made by the generators in hipotures/conjectures
+figures/<paper>/     SVG figures made by the generators in hipotures/machina-mundi
 vendor/the-mechanics/  The Mechanics design system v0.1.12 (CSS, fonts, behaviours)
 scripts/sync-conjectures.sh  refreshes data/bilinear and figures from a conjectures checkout
 ```
@@ -38,11 +38,11 @@ only copies the published directories into `_site`.
 
 ## Data and provenance
 
-* **Schemes and figures.** `scripts/sync-conjectures.sh /path/to/conjectures` copies every
+* **Schemes and figures.** `scripts/sync-conjectures.sh /path/to/machina-mundi` copies every
   `results/*/data/*.scheme.txt` into `data/bilinear/<paper>/`, writes `data/bilinear/index.json`,
   copies the files `*_xstar.txt` and `*.cert.txt` of certified decompositions without explicit
   coefficients (only `octonion-multiplication-rank-24` has them) and copies `assets/<paper>/*.svg` into `figures/<paper>/` when they are present. The schemes and the rank-24
-  data are from hipotures/conjectures commit `4f40a4e` (93 schemes, unchanged since `3c4a95b`); the
+  data are from hipotures/machina-mundi commit `4f40a4e` (93 schemes, unchanged since `3c4a95b`); the
   18 figures are from `3c4a95b`. The figures are made there by
   `scripts/build_showcase.py`, `fmm showcase-struct` and `fmm showcase-oct`, which write them to
   `assets/<paper>/` there (ignored by git since 31a1506); run them, then this script.
@@ -57,7 +57,7 @@ only copies the published directories into `_site`.
   the rank-33 scheme was re-checked exactly.
 * **Checks in the browser.** The gallery and Figure 1 rebuild each tensor from the definition of
   the product and multiply out the scheme with exact integer arithmetic (or modulo 3 for schemes
-  over 𝔽₃). This repeats, and does not replace, the checks and Lean proofs in hipotures/conjectures.
+  over 𝔽₃). This repeats, and does not replace, the checks and Lean proofs in hipotures/machina-mundi.
   The rank-24 octonion page has no exact scheme to check: it multiplies out the 60-digit terms of
   the certified zero in double precision and recomputes its figures from the two data files.
 
