@@ -26,25 +26,36 @@
 
 <div class="ac-fmt-bar" id="ac-fmt-bar" role="group" aria-label="Matrix multiplication format">
   <div class="ac-fmt-group">
-    <div class="tm-stepper tm-stepper--sm ac-stepper">
-      <button type="button" class="tm-stepper__btn" data-ac-dim="0" data-ac-dir="-1" aria-label="Decrease m">−</button>
-      <input class="tm-input" id="ac-dim-m" type="number" step="1" min="2" max="17" value="4" aria-label="Dimension m">
-      <button type="button" class="tm-stepper__btn" data-ac-dim="0" data-ac-dir="1" aria-label="Increase m">+</button>
+    <div class="ac-slot" data-slot="0">
+      <button type="button" class="ac-slot__btn" id="ac-slot-btn-0" aria-haspopup="listbox" aria-expanded="false" aria-controls="ac-slot-menu-0" aria-label="Select dimension m">
+        <span class="ac-slot__lbl">m</span><span id="ac-dim-m">4</span><span class="tm-caret" aria-hidden="true"></span>
+      </button>
+      <div class="ac-slot__menu" id="ac-slot-menu-0" role="listbox" aria-label="Dimension m" hidden></div>
     </div>
     <span class="ac-times" aria-hidden="true">×</span>
-    <div class="tm-stepper tm-stepper--sm ac-stepper">
-      <button type="button" class="tm-stepper__btn" data-ac-dim="1" data-ac-dir="-1" aria-label="Decrease n">−</button>
-      <input class="tm-input" id="ac-dim-n" type="number" step="1" min="2" max="17" value="4" aria-label="Dimension n">
-      <button type="button" class="tm-stepper__btn" data-ac-dim="1" data-ac-dir="1" aria-label="Increase n">+</button>
+    <div class="ac-slot" data-slot="1">
+      <button type="button" class="ac-slot__btn" id="ac-slot-btn-1" aria-haspopup="listbox" aria-expanded="false" aria-controls="ac-slot-menu-1" aria-label="Select dimension n">
+        <span class="ac-slot__lbl">n</span><span id="ac-dim-n">4</span><span class="tm-caret" aria-hidden="true"></span>
+      </button>
+      <div class="ac-slot__menu" id="ac-slot-menu-1" role="listbox" aria-label="Dimension n" hidden></div>
     </div>
     <span class="ac-times" aria-hidden="true">×</span>
-    <div class="tm-stepper tm-stepper--sm ac-stepper">
-      <button type="button" class="tm-stepper__btn" data-ac-dim="2" data-ac-dir="-1" aria-label="Decrease k">−</button>
-      <input class="tm-input" id="ac-dim-k" type="number" step="1" min="2" max="17" value="4" aria-label="Dimension k">
-      <button type="button" class="tm-stepper__btn" data-ac-dim="2" data-ac-dir="1" aria-label="Increase k">+</button>
+    <div class="ac-slot" data-slot="2">
+      <button type="button" class="ac-slot__btn" id="ac-slot-btn-2" aria-haspopup="listbox" aria-expanded="false" aria-controls="ac-slot-menu-2" aria-label="Select dimension k">
+        <span class="ac-slot__lbl">k</span><span id="ac-dim-k">4</span><span class="tm-caret" aria-hidden="true"></span>
+      </button>
+      <div class="ac-slot__menu" id="ac-slot-menu-2" role="listbox" aria-label="Dimension k" hidden></div>
     </div>
+    <span class="ac-fmt-meta tm-mono" id="ac-fmt-meta">4×4×4 · standard square</span>
   </div>
-  <span class="ac-fmt-meta tm-mono" id="ac-fmt-meta">4×4×4 · standard square</span>
+  <div class="ac-fmt-actions">
+    <button type="button" class="tm-btn tm-btn--sm" id="ac-fmt-reset">Reset 4×4×4</button>
+    <button type="button" class="tm-btn tm-btn--sm tm-btn--toggle" id="ac-fmt-overview" aria-pressed="false" aria-controls="ac-overview">Overview</button>
+  </div>
+</div>
+<div class="ac-overview" id="ac-overview" hidden>
+  <div class="ac-overview__head" id="ac-overview-head">All indexed formats</div>
+  <div class="ac-chips" id="ac-overview-chips"></div>
 </div>
 
 <div class="nums" id="ac-nums" aria-live="polite">

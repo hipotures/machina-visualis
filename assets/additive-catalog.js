@@ -228,23 +228,122 @@ function findClosestKey(rawDims) {
   return bestKey;
 }
 
+let FMT_TREE = {};
+let OPEN_SLOT = null;
+
+function buildFormatTree() {
+  const tree = {};
+  for (const key of FMT_KEYS) {
+    const [m, n, k] = FORMATS[key].dims;
+    if (!tree[m]) tree[m] = {};
+    if (!tree[m][n]) tree[m][n] = [];
+    if (!tree[m][n].includes(k)) tree[m][n].push(k);
+  }
+  for (const m of Object.keys(tree)) {
+    for (const n of Object.keys(tree[m])) tree[m][n].sort((a, b) => a - b);
+  }
+  FMT_TREE = tree;
+}
+
+function slotOptions(slot) {
+  const [m, n] = activeFmt().dims;
+  if (slot === 0) {
+    return Object.keys(FMT_TREE).map(Number).sort((a, b) => a - b).map(v => ({
+      val: v,
+      count: Object.values(FMT_TREE[v]).reduce((s, arr) => s + arr.length, 0),
+    }));
+  }
+  if (slot === 1) {
+    const sub = FMT_TREE[m] || {};
+    return Object.keys(sub).map(Number).sort((a, b) => a - b).map(v => ({
+      val: v,
+      count: sub[v].length,
+    }));
+  }
+  const arr = (FMT_TREE[m] && FMT_TREE[m][n]) || [];
+  return arr.map(v => ({ val: v, count: 1 }));
+}
+
+function closeMenus() {
+  OPEN_SLOT = null;
+  for (let i = 0; i < 3; i++) {
+    const btn = $(`ac-slot-btn-${i}`);
+    const menu = $(`ac-slot-menu-${i}`);
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (menu) menu.hidden = true;
+  }
+}
+
+function openSlotMenu(slot, focusSelected) {
+  closeMenus();
+  const btn = $(`ac-slot-btn-${slot}`);
+  const menu = $(`ac-slot-menu-${slot}`);
+  if (!btn || !menu) return;
+  const curVal = activeFmt().dims[slot];
+  const opts = slotOptions(slot);
+  if (!opts.length) return;
+  menu.innerHTML = opts.map(o => {
+    const sel = o.val === curVal;
+    const cnt = slot < 2 ? `<span class="ac-slot__cnt">${o.count}</span>` : '';
+    return `<button type="button" class="ac-slot__opt" role="option" data-ac-opt-slot="${slot}" data-ac-opt-val="${o.val}" aria-selected="${sel}"><span>${o.val}</span>${cnt}</button>`;
+  }).join('');
+  menu.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  OPEN_SLOT = slot;
+  if (focusSelected) {
+    const target = menu.querySelector('[aria-selected="true"]') || menu.querySelector('.ac-slot__opt');
+    if (target) target.focus();
+  }
+}
+
+function pickSlotValue(slot, val) {
+  const [m, n] = activeFmt().dims;
+  if (slot === 0) {
+    const ns = Object.keys(FMT_TREE[val] || {}).map(Number).sort((a, b) => a - b);
+    const nextN = ns.includes(n) ? n : ns[0];
+    const ks = FMT_TREE[val]?.[nextN] || [];
+    setFormat(canonicalKey([val, nextN, ks[0]]));
+    openSlotMenu(1, true);
+  } else if (slot === 1) {
+    const ks = FMT_TREE[m]?.[val] || [];
+    setFormat(canonicalKey([m, val, ks[0]]));
+    if (ks.length > 1) openSlotMenu(2, true);
+    else { closeMenus(); $(`ac-slot-btn-1`)?.focus(); }
+  } else {
+    setFormat(canonicalKey([m, n, val]));
+    closeMenus();
+    $(`ac-slot-btn-2`)?.focus();
+  }
+}
+
+function renderOverview() {
+  const head = $('ac-overview-head');
+  const wrap = $('ac-overview-chips');
+  if (!head || !wrap) return;
+  head.textContent = `All ${FMT_KEYS.length} indexed ⟨m, n, k⟩ formats (click to jump)`;
+  wrap.innerHTML = FMT_KEYS.map(key => {
+    const f = FORMATS[key];
+    const cur = key === CURRENT_FMT;
+    const ats = f.entries.filter(e => e.source === 'ats');
+    const best = ats.length ? Math.min(...ats.map(e => e.c)) : null;
+    const sub = best != null ? ` · ${best.toFixed(1)}` : '';
+    return `<button type="button" class="ac-chip" data-ac-jump="${esc(key)}"${cur ? ' aria-current="true"' : ''}>${f.dims.join('×')}${sub}</button>`;
+  }).join('');
+}
+
 function syncSteppers() {
   const fmt = activeFmt();
   const ids = ['ac-dim-m', 'ac-dim-n', 'ac-dim-k'];
   ids.forEach((id, i) => {
-    const input = $(id);
-    if (input) input.value = String(fmt.dims[i]);
-  });
-  document.querySelectorAll('[data-ac-dim][data-ac-dir]').forEach(btn => {
-    const dimIdx = +btn.dataset.acDim;
-    const dir = +btn.dataset.acDir;
-    btn.disabled = !findStepTarget(dimIdx, dir);
+    const el = $(id);
+    if (el) el.textContent = String(fmt.dims[i]);
   });
   const count = FMT_KEYS.length;
   const mode = isCube(fmt)
     ? `3-level cyclic cube ⟨${fmt.n},${fmt.n},${fmt.n}⟩`
     : `standard square ⟨${fmt.n},${fmt.n},${fmt.n}⟩`;
   $('ac-fmt-meta').textContent = `${fmt.label} · ${mode} · ${count} ${count === 1 ? 'format' : 'formats'}`;
+  renderOverview();
 
   const runLink = $('ac-run-link');
   if (fmt.run_path) {
@@ -629,8 +728,9 @@ async function load(bust) {
     FORMATS = parseFormats(CATALOG);
     FMT_KEYS = Object.keys(FORMATS).sort((a, b) => {
       const da = FORMATS[a].dims, db = FORMATS[b].dims;
-      return (da[0] + da[1] + da[2]) - (db[0] + db[1] + db[2]) || da[0] - db[0] || da[1] - db[1] || da[2] - db[2];
+      return da[0] - db[0] || da[1] - db[1] || da[2] - db[2];
     });
+    buildFormatTree();
     const req = new URLSearchParams(location.search).get('fmt');
     if (req && FORMATS[req]) CURRENT_FMT = req;
     else if (!FORMATS[CURRENT_FMT]) CURRENT_FMT = FORMATS[DEFAULT_FMT] ? DEFAULT_FMT : FMT_KEYS[0];
@@ -644,18 +744,57 @@ async function load(bust) {
 }
 
 $('ac-fmt-bar').addEventListener('click', e => {
-  const btn = e.target.closest('button[data-ac-dim][data-ac-dir]');
-  if (!btn || btn.disabled) return;
-  const target = findStepTarget(+btn.dataset.acDim, +btn.dataset.acDir);
-  if (target) setFormat(target);
+  const slotBtn = e.target.closest('.ac-slot__btn');
+  if (slotBtn) {
+    const slot = +slotBtn.closest('.ac-slot').dataset.slot;
+    if (OPEN_SLOT === slot) closeMenus();
+    else openSlotMenu(slot, false);
+    return;
+  }
+  const opt = e.target.closest('[data-ac-opt-slot]');
+  if (opt) pickSlotValue(+opt.dataset.acOptSlot, +opt.dataset.acOptVal);
 });
 
-['ac-dim-m', 'ac-dim-n', 'ac-dim-k'].forEach(id => {
-  const input = $(id);
-  input.addEventListener('change', () => {
-    const raw = [+$('ac-dim-m').value || 4, +$('ac-dim-n').value || 4, +$('ac-dim-k').value || 4];
-    setFormat(findClosestKey(raw));
-  });
+$('ac-fmt-bar').addEventListener('keydown', e => {
+  const opt = e.target.closest('[data-ac-opt-slot]');
+  if (e.key === 'Escape' && OPEN_SLOT !== null) {
+    const prev = OPEN_SLOT;
+    closeMenus();
+    $(`ac-slot-btn-${prev}`)?.focus();
+    e.preventDefault();
+    return;
+  }
+  if (opt && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End')) {
+    const menu = opt.closest('.ac-slot__menu');
+    const all = [...menu.querySelectorAll('.ac-slot__opt')];
+    const i = all.indexOf(opt);
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length;
+    all[next]?.focus();
+    e.preventDefault();
+  }
+});
+
+document.addEventListener('click', e => {
+  if (OPEN_SLOT !== null && !e.target.closest('#ac-fmt-bar')) closeMenus();
+});
+
+$('ac-fmt-reset').addEventListener('click', () => {
+  closeMenus();
+  setFormat(DEFAULT_FMT);
+});
+
+$('ac-fmt-overview').addEventListener('click', () => {
+  const ov = $('ac-overview');
+  const open = ov.hidden;
+  ov.hidden = !open;
+  $('ac-fmt-overview').setAttribute('aria-pressed', String(open));
+});
+
+$('ac-overview-chips').addEventListener('click', e => {
+  const chip = e.target.closest('[data-ac-jump]');
+  if (!chip) return;
+  closeMenus();
+  setFormat(chip.dataset.acJump);
 });
 
 $('ac-table-wrap').addEventListener('click', e => {
