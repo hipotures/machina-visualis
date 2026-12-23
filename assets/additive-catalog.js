@@ -384,7 +384,7 @@ function renderTable() {
   if (!CATALOG) return;
   const fmt = activeFmt();
   const cube = isCube(fmt);
-  const entries = (fmt.entries || []).filter(matchesFilter);
+  const entries = (fmt.entries || []).filter(matchesFilter).slice().sort((a, b) => a.rank - b.rank || b.c - a.c || oneShotVal(b) - oneShotVal(a));
   $('ac-table-note').textContent = `Showing ${entries.length} of ${(fmt.entries || []).length} entries · click any row to inspect`;
 
   const shotLbl = cube ? '1-cube' : `n=${fmt.n}`;
@@ -549,8 +549,13 @@ function renderCrossover(fmt) {
   const cols = [base, ...candidates];
   const ks = cube ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const head = cols.map((e, i) => {
-    const lbl = i === 0 ? shortLabel(e).split(' (')[0] : shortLabel(e).split(' (')[0];
-    return `<th scope="col" class="tm-col-num">${esc(fmt.key === '4x4x4' && i > 0 ? (e.equivalence_class || e.id).split(' ')[0] : lbl)}</th>`;
+    let lbl = shortLabel(e).split(' (')[0];
+    if (fmt.key === '4x4x4' && i > 0) {
+      lbl = e.id === 'ats-47-c5-f2-exact-c5-iso170'
+        ? 'C5 iso170'
+        : (e.equivalence_class || e.id).split(' ')[0];
+    }
+    return `<th scope="col" class="tm-col-num">${esc(lbl)}</th>`;
   }).join('');
   const rows = ks.map(k => {
     const vals = cols.map(e => evalRecBig(k, e, fmt));
