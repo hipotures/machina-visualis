@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Additive catalog · Machina Visualis</title>
-<meta name="description" content="Live additive-complexity catalog for 4×4 matrix multiplication (ranks 47, 48, 49), exact C = 5 witnesses, and recursive crossover curves fetched from hipotures/adaptive-tensor-search.">
+<meta name="description" content="Live additive-complexity catalog across matrix multiplication formats (4×4×4, 5×5×5, and 3-level cyclic cubes), exact DRB witnesses, and recursive crossover curves fetched from hipotures/adaptive-tensor-search.">
 <script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
 <link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
 <link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
@@ -20,33 +20,56 @@
 <div class="tm-shell" data-sidebar="expanded">
 <header class="tm-topbar" id="topbar"></header>
 <nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
-<main class="tm-main tm-main--narrow" id="main">
+<main class="tm-main" id="main">
 <header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Additive catalog</h1></div></header>
-<p class="lead">Live additive-complexity catalog for <span class="m">4×4</span> matrix multiplication across ranks <span class="m">47</span> (<span class="m">𝔽<sub>2</sub></span>), <span class="m">48</span> (<span class="m">ℤ[½]</span>), and <span class="m">49</span> (<span class="m">ℤ</span>), fetched live from <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search">hipotures/adaptive-tensor-search</a>. Leading constant <span class="m"><i>C</i> = 1 + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i> / (<i>R</i> − <i>d<sub>M</sub></i>)</span> in <span class="m"><i>C</i> · <i>n</i><sup>log<sub>4</sub><i>R</i></sup></span>; lower is better.</p>
+<p class="lead ac-lead">Live additive-complexity catalog across matrix multiplication formats (<span class="m">4×4×4</span>, <span class="m">5×5×5</span>, and 3-level cyclic cubes <span class="m">3×4×4</span>, <span class="m">4×4×5</span>, <span class="m">4×5×5</span>), fetched live from <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search">hipotures/adaptive-tensor-search</a>. Leading constant <span class="m"><i>C</i> = 1 + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i> / (<i>R</i> − <i>d<sub>M</sub></i>)</span> in <span class="m"><i>C</i> · <i>n</i><sup>log<sub><i>N</i></sub><i>R</i></sup></span>; lower is better.</p>
+
+<div class="ac-fmt-bar" id="ac-fmt-bar" role="group" aria-label="Matrix multiplication format">
+  <div class="ac-fmt-group">
+    <div class="tm-stepper tm-stepper--sm ac-stepper">
+      <button type="button" class="tm-stepper__btn" data-ac-dim="0" data-ac-dir="-1" aria-label="Decrease m">−</button>
+      <input class="tm-input" id="ac-dim-m" type="number" step="1" min="2" max="17" value="4" aria-label="Dimension m">
+      <button type="button" class="tm-stepper__btn" data-ac-dim="0" data-ac-dir="1" aria-label="Increase m">+</button>
+    </div>
+    <span class="ac-times" aria-hidden="true">×</span>
+    <div class="tm-stepper tm-stepper--sm ac-stepper">
+      <button type="button" class="tm-stepper__btn" data-ac-dim="1" data-ac-dir="-1" aria-label="Decrease n">−</button>
+      <input class="tm-input" id="ac-dim-n" type="number" step="1" min="2" max="17" value="4" aria-label="Dimension n">
+      <button type="button" class="tm-stepper__btn" data-ac-dim="1" data-ac-dir="1" aria-label="Increase n">+</button>
+    </div>
+    <span class="ac-times" aria-hidden="true">×</span>
+    <div class="tm-stepper tm-stepper--sm ac-stepper">
+      <button type="button" class="tm-stepper__btn" data-ac-dim="2" data-ac-dir="-1" aria-label="Decrease k">−</button>
+      <input class="tm-input" id="ac-dim-k" type="number" step="1" min="2" max="17" value="4" aria-label="Dimension k">
+      <button type="button" class="tm-stepper__btn" data-ac-dim="2" data-ac-dir="1" aria-label="Increase k">+</button>
+    </div>
+  </div>
+  <span class="ac-fmt-meta tm-mono" id="ac-fmt-meta">4×4×4 · standard square</span>
+</div>
 
 <div class="nums" id="ac-nums" aria-live="polite">
-  <div><b id="ac-st-47">—</b><span>best rank-47 𝔽<sub>2</sub> constant C</span></div>
-  <div><b id="ac-st-c5">—</b><span>rank-47 witnesses at exact C = 5</span></div>
-  <div><b id="ac-st-48">—</b><span>best listed rank-48 ℤ[½] C</span></div>
-  <div><b id="ac-st-49">—</b><span>best listed rank-49 ℤ C</span></div>
+  <div><b>—</b><span>best rank-47 𝔽<sub>2</sub> constant C</span></div>
+  <div><b>—</b><span>rank-47 witnesses at exact C = 5</span></div>
+  <div><b>—</b><span>best listed rank-48 ℤ[½] C</span></div>
+  <div><b>—</b><span>best listed rank-49 ℤ C</span></div>
 </div>
 
 <div class="lc-meta">
   <span><span class="lc-dot" aria-hidden="true"></span><span id="ac-status">Loading live feed…</span></span>
   <button type="button" class="tm-btn tm-btn--sm" id="ac-refresh">Refresh</button>
   <a class="tm-link" href="https://raw.githubusercontent.com/hipotures/adaptive-tensor-search/main/additive-catalog.json">additive-catalog.json</a>
-  <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search/tree/main/runs/20261222-4x4-47-f2-c5">4×4:47 C=5 witnesses</a>
+  <a class="tm-link" id="ac-run-link" href="https://github.com/hipotures/adaptive-tensor-search/tree/main/runs/20261222-4x4-47-f2-c5">20261222-4x4-47-f2-c5</a>
 </div>
 
 <article class="tm-panel fig">
   <header class="tm-panel__head">
-    <h2 class="tm-panel__title">Asymptotic leading constant C vs. C = 5 distinct-row barrier</h2>
+    <h2 class="tm-panel__title" id="ac-chart-title">Asymptotic leading constant C vs. C = 5 distinct-row barrier</h2>
     <span class="tm-status tm-status--sm">Lower is better · grouped by rank</span>
   </header>
   <div class="tm-panel__body">
     <svg class="lc-svg ac-chart" id="ac-chart-svg" viewBox="0 0 760 320" role="img" aria-label="Leading constant comparison chart"></svg>
   </div>
-  <p class="cap"><b>Leading constant <i>C</i>.</b> Dashed vertical line marks <span class="m"><i>C</i> = 5</span>, the exact distinct-row barrier for any flip-free single-level square or rectangular basis encoding. Filled circles are ATS-verified witnesses; hollow circles are external standard-basis references.</p>
+  <p class="cap" id="ac-chart-cap"><b>Leading constant <i>C</i>.</b> Dashed vertical line marks <span class="m"><i>C</i> = 5</span>, the exact distinct-row barrier for any flip-free single-level square or rectangular basis encoding. Filled circles are ATS-verified witnesses; hollow circles are external standard-basis references.</p>
 </article>
 
 <section class="fig" aria-labelledby="ac-table-title">
@@ -80,7 +103,7 @@
   <div class="tm-panel__body">
     <div class="lc-prog">
       <div>
-        <div class="pl">RATIO F(4<sup>k</sup>) / STANDARD BASELINE</div>
+        <div class="pl" id="ac-ratio-label">RATIO F(4<sup>k</sup>) / STANDARD BASELINE</div>
         <svg class="lc-svg" id="ac-ratio-svg" viewBox="0 0 520 220" role="img" aria-label="Recursive operation count ratio chart"></svg>
         <div class="lc-acts" id="ac-detail-links"></div>
       </div>
@@ -96,13 +119,13 @@
 <section class="fig" aria-labelledby="ac-cross-title">
   <div class="tm-section-head">
     <h2 class="tm-section-head__title" id="ac-cross-title">Exact recursive crossover for rank-47 𝔽<sub>2</sub> witnesses</h2>
-    <span class="tm-section-head__meta">Exact BigInt recurrence F(4<sup>k</sup>) vs. PLinOpt 47_166</span>
+    <span class="tm-section-head__meta" id="ac-cross-meta">Exact BigInt recurrence F(4<sup>k</sup>) vs. PLinOpt 47_166</span>
   </div>
   <div class="tm-table-wrap" id="ac-cross-wrap"></div>
-  <p class="note">Computed in exact arbitrary-precision integer arithmetic from <span class="m"><i>T</i><sub>core</sub>(<i>k</i>) = 47·<i>T</i><sub>core</sub>(<i>k</i>−1) + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i>·<i>d<sub>M</sub></i><sup><i>k</i>−1</sup></span> (<span class="m"><i>T</i><sub>core</sub>(0) = 1</span>) plus <span class="m"><i>T</i><sub>CoB</sub>(<i>k</i>) = ∑<sub><i>M</i></sub> <i>c<sub>M</sub></i>·(<i>d<sub>M</sub><sup>k</sup></i> − 16<sup><i>k</i></sup>) / (<i>d<sub>M</sub></i> − 16)</span> (or <span class="m"><i>c<sub>M</sub></i>·<i>k</i>·16<sup><i>k</i>−1</sup></span> when <span class="m"><i>d<sub>M</sub></i> = 16</span>). Bold cell marks the lowest total operation count at that matrix size.</p>
+  <p class="note" id="ac-cross-note">Computed in exact arbitrary-precision integer arithmetic from <span class="m"><i>T</i><sub>core</sub>(<i>k</i>) = 47·<i>T</i><sub>core</sub>(<i>k</i>−1) + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i>·<i>d<sub>M</sub></i><sup><i>k</i>−1</sup></span> (<span class="m"><i>T</i><sub>core</sub>(0) = 1</span>) plus <span class="m"><i>T</i><sub>CoB</sub>(<i>k</i>) = ∑<sub><i>M</i></sub> <i>c<sub>M</sub></i>·(<i>d<sub>M</sub><sup>k</sup></i> − 16<sup><i>k</i></sup>) / (<i>d<sub>M</sub></i> − 16)</span> (or <span class="m"><i>c<sub>M</sub></i>·<i>k</i>·16<sup><i>k</i>−1</sup></span> when <span class="m"><i>d<sub>M</sub></i> = 16</span>). Bold cell marks the lowest total operation count at that matrix size.</p>
 </section>
 
-<p class="made">Data source: <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search/blob/main/additive-catalog.json">additive-catalog.json</a> in <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search">hipotures/adaptive-tensor-search</a>. Every ATS entry is independently checked against the full <span class="m">4×4</span> Brent equations, exact <span class="m">ALT·CoB</span> factorizations, and strict SLP op-counts with zero unary negations.</p>
+<p class="made">Data source: <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search/blob/main/additive-catalog.json">additive-catalog.json</a> in <a class="tm-link" href="https://github.com/hipotures/adaptive-tensor-search">hipotures/adaptive-tensor-search</a>. Every ATS entry is independently checked against the full Brent equations, exact <span class="m">ALT·CoB</span> factorizations, and strict SLP op-counts with zero shifts.</p>
 </main>
 </div>
 <script src="../assets/shell.js"></script>

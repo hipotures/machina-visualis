@@ -268,6 +268,13 @@ body[data-page=home] .tm-sidebar{display:none}
 .gl-nw{white-space:nowrap}
 
 /* Additive catalog (bilinear/additive-catalog.html + assets/additive-catalog.js) */
+.ac-lead{max-width:none}
+.ac-fmt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--tm-space-2) var(--tm-space-3);margin:0 0 var(--tm-space-5)}
+.ac-fmt-group{display:inline-flex;align-items:center;gap:var(--tm-space-1-5)}
+.ac-stepper{width:108px}
+.ac-stepper>.tm-input{width:0;text-align:center;font-family:var(--tm-font-mono);font-variant-numeric:tabular-nums;padding-inline:0}
+.ac-times{color:var(--tm-text-3);font:var(--tm-weight-semibold) var(--tm-text-md)/1 var(--tm-font-mono);user-select:none}
+.ac-fmt-meta{color:var(--tm-text-2);font-size:var(--tm-text-sm);margin-left:var(--tm-space-1)}
 .ac-chart .ac-grp{font:var(--tm-weight-semibold) 10px var(--tm-font-mono);fill:var(--tm-text-3);letter-spacing:.06em}
 .ac-chart .ac-stem{stroke:var(--tm-line-1);stroke-width:1.5}
 .ac-chart .ac-stem.c5{stroke:var(--pos);stroke-width:2}

@@ -1,10 +1,15 @@
 // Live additive catalog page: fetches additive-catalog.json from hipotures/adaptive-tensor-search
-// and renders the C-constant lollipop chart, filterable table, exact BigInt F(4^k) crossover, and inspector.
+// and renders canonical m×n×k stepper navigation, the C-constant lollipop chart, filterable table,
+// exact BigInt recursive crossover curves (standard and 3-level cyclic cubes), and witness inspector.
 {
 const FEED_URL = 'https://raw.githubusercontent.com/hipotures/adaptive-tensor-search/main/additive-catalog.json';
 const REPO_TREE = 'https://github.com/hipotures/adaptive-tensor-search/tree/main/';
+const DEFAULT_FMT = '4x4x4';
 
 let CATALOG = null;
+let FORMATS = {};
+let FMT_KEYS = [];
+let CURRENT_FMT = DEFAULT_FMT;
 let SELECTED_ID = null;
 let RANK_FILTER = 'all';
 let SRC_FILTER = 'all';
@@ -26,7 +31,9 @@ function fmtRing(r) {
 function fmtBasis(b) {
   if (b === 'standard') return 'std';
   if (b === 'alt-square') return 'alt sq';
+  if (b === 'alt-square-legs') return 'alt sq';
   if (b === 'alt-rect') return 'alt rect';
+  if (b === 'alt-rect-uniform') return 'alt rect';
   if (b === 'alt-rect-mixed') return 'mixed rect';
   return esc(b || '—');
 }
@@ -39,6 +46,56 @@ function fmtDims(arr) {
   return Array.isArray(arr) ? `(${arr.join(',')})` : '—';
 }
 
+function canonicalKey(dims) {
+  return dims.slice().sort((a, b) => a - b).join('x');
+}
+
+function parseFormats(data) {
+  const map = {};
+  const raw = data.formats;
+  if (raw && typeof raw === 'object') {
+    for (const [k, v] of Object.entries(raw)) {
+      const entries = v.entries_ref === 'root' ? (data.entries || []) : (v.entries || []);
+      const dims = Array.isArray(v.dims) && v.dims.length === 3
+        ? v.dims.slice().sort((a, b) => a - b)
+        : k.split('x').map(Number);
+      map[k] = {
+        key: k,
+        dims,
+        convention: v.convention || 'standard',
+        n: v.n || dims[0],
+        label: v.label || dims.join('×'),
+        c_label: v.c_label || (v.convention === 'cyclic-cube' ? 'C_cube' : 'C'),
+        baseline_id: v.baseline_id || null,
+        run_path: v.run_path || null,
+        entries,
+      };
+    }
+  }
+  if (!map[DEFAULT_FMT]) {
+    map[DEFAULT_FMT] = {
+      key: DEFAULT_FMT,
+      dims: [4, 4, 4],
+      convention: 'standard',
+      n: 4,
+      label: '4×4×4',
+      c_label: 'C',
+      baseline_id: 'ref-47-std-plinopt-166',
+      run_path: 'runs/20261222-4x4-47-f2-c5',
+      entries: data.entries || [],
+    };
+  }
+  return map;
+}
+
+function activeFmt() {
+  return FORMATS[CURRENT_FMT] || FORMATS[DEFAULT_FMT];
+}
+
+function isCube(fmt) {
+  return fmt && fmt.convention === 'cyclic-cube';
+}
+
 function powBig(base, exp) {
   let out = 1n;
   const b = BigInt(base);
@@ -46,18 +103,23 @@ function powBig(base, exp) {
   return out;
 }
 
-// Exact recursive operation count F(4^k) for a 4x4:R scheme with inner dims d=[dL,dR,dP],
-// core ops q=[qL,qR,qP], and conversion ops c=[cL,cR,cP].
-function evalRecBig(k, entry) {
-  const R = BigInt(entry.rank);
-  const d = entry.d || [16, 16, 16];
+// Exact recursive operation count F(N^k) for a square <N,N,N:R> step
+// (either standard square format, or a 3-level cyclic cube <N,N,N:R^3>).
+function evalRecBig(k, entry, fmt) {
+  const cube = isCube(fmt);
+  const N = BigInt(cube ? (entry.cube_n || fmt.n) : fmt.n);
+  const N2 = N * N;
+  const R = BigInt(cube ? (entry.cube_rank || (entry.rank ** 3)) : entry.rank);
+  const d = cube
+    ? [entry.cube_d || Number(N2), entry.cube_d || Number(N2), entry.cube_d || Number(N2)]
+    : (entry.d || [Number(N2), Number(N2), Number(N2)]);
   const q = entry.core_split || [0, 0, 0];
   const c = entry.cob_split || [0, 0, 0];
   let T = 1n;
   for (let j = 1; j <= k; j++) {
     let step = R * T;
     for (let i = 0; i < 3; i++) {
-      step += BigInt(q[i]) * powBig(d[i], j - 1);
+      step += BigInt(q[i] || 0) * powBig(d[i], j - 1);
     }
     T = step;
   }
@@ -65,10 +127,11 @@ function evalRecBig(k, entry) {
   for (let i = 0; i < 3; i++) {
     const ci = BigInt(c[i] || 0);
     if (ci === 0n) continue;
-    if (d[i] === 16) {
-      Tc += ci * BigInt(k) * powBig(16, k - 1);
+    const di = BigInt(d[i]);
+    if (di === N2) {
+      Tc += ci * BigInt(k) * powBig(N2, k - 1);
     } else {
-      Tc += ci * (powBig(d[i], k) - powBig(16, k)) / BigInt(d[i] - 16);
+      Tc += ci * (powBig(di, k) - powBig(N2, k)) / (di - N2);
     }
   }
   return T + Tc;
@@ -79,7 +142,27 @@ function bigRatio(num, den) {
   return Number((num * scale) / den) / 1000000;
 }
 
+function oneShotVal(e) {
+  if (e.one_shot != null) return e.one_shot;
+  if (e.one_shot_n4 != null) return e.one_shot_n4;
+  if (e.one_shot_n5 != null) return e.one_shot_n5;
+  return (e.core_ops || 0) + (e.cob_ops || 0);
+}
+
+function fmtCompactInt(n) {
+  if (typeof n === 'bigint') return fmtBigCount(n);
+  const num = Number(n);
+  return Number.isFinite(num) ? num.toLocaleString('en-US') : String(n);
+}
+
+function fmtBigCount(v) {
+  const s = v.toString();
+  if (s.length <= 15) return Number(v).toLocaleString('en-US');
+  return `${s[0]}.${s.slice(1, 4)}e+${s.length - 1}`;
+}
+
 function shortLabel(e) {
+  if (e.label) return e.label;
   if (e.id === 'ats-49-zt-legs3-c2') return 'R49 legs3 (48,48,48)';
   if (e.id === 'ats-49-zt-legs3-d24') return 'R49 legs3 (24,24,24)';
   if (e.id === 'ats-49-zt-dup1-566-c4') return 'R49 dup1 (19,19,48)';
@@ -107,42 +190,148 @@ function entryUrl(e) {
   return e.path ? REPO_TREE + encodeURI(e.path) : null;
 }
 
+function findStepTarget(dimIdx, dir) {
+  const cur = activeFmt().dims;
+  let bestKey = null;
+  let bestDist = Infinity;
+  let bestDelta = Infinity;
+  for (const key of FMT_KEYS) {
+    if (key === CURRENT_FMT) continue;
+    const d = FORMATS[key].dims;
+    if (dir < 0 && d[dimIdx] >= cur[dimIdx]) continue;
+    if (dir > 0 && d[dimIdx] <= cur[dimIdx]) continue;
+    const primary = Math.abs(d[dimIdx] - cur[dimIdx]);
+    const dist = Math.abs(d[0] - cur[0]) + Math.abs(d[1] - cur[1]) + Math.abs(d[2] - cur[2]);
+    if (dist < bestDist || (dist === bestDist && primary < bestDelta)) {
+      bestDist = dist;
+      bestDelta = primary;
+      bestKey = key;
+    }
+  }
+  return bestKey;
+}
+
+function findClosestKey(rawDims) {
+  const exact = canonicalKey(rawDims);
+  if (FORMATS[exact]) return exact;
+  const target = rawDims.slice().sort((a, b) => a - b);
+  let bestKey = CURRENT_FMT;
+  let bestDist = Infinity;
+  for (const key of FMT_KEYS) {
+    const d = FORMATS[key].dims;
+    const dist = Math.abs(d[0] - target[0]) + Math.abs(d[1] - target[1]) + Math.abs(d[2] - target[2]);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestKey = key;
+    }
+  }
+  return bestKey;
+}
+
+function syncSteppers() {
+  const fmt = activeFmt();
+  const ids = ['ac-dim-m', 'ac-dim-n', 'ac-dim-k'];
+  ids.forEach((id, i) => {
+    const input = $(id);
+    if (input) input.value = String(fmt.dims[i]);
+  });
+  document.querySelectorAll('[data-ac-dim][data-ac-dir]').forEach(btn => {
+    const dimIdx = +btn.dataset.acDim;
+    const dir = +btn.dataset.acDir;
+    btn.disabled = !findStepTarget(dimIdx, dir);
+  });
+  const count = FMT_KEYS.length;
+  const mode = isCube(fmt)
+    ? `3-level cyclic cube ⟨${fmt.n},${fmt.n},${fmt.n}⟩`
+    : `standard square ⟨${fmt.n},${fmt.n},${fmt.n}⟩`;
+  $('ac-fmt-meta').textContent = `${fmt.label} · ${mode} · ${count} ${count === 1 ? 'format' : 'formats'}`;
+
+  const runLink = $('ac-run-link');
+  if (fmt.run_path) {
+    runLink.href = REPO_TREE + encodeURI(fmt.run_path);
+    runLink.textContent = fmt.run_path.split('/').pop();
+    runLink.hidden = false;
+  } else {
+    runLink.hidden = true;
+  }
+}
+
 function matchesFilter(e) {
   if (RANK_FILTER !== 'all' && String(e.rank) !== RANK_FILTER) return false;
   if (SRC_FILTER !== 'all' && e.source !== SRC_FILTER) return false;
   return true;
 }
 
-function renderSummary(data) {
-  const entries = data.entries || [];
-  const r47 = entries.filter(e => e.rank === 47);
-  const r48 = entries.filter(e => e.rank === 48);
-  const r49 = entries.filter(e => e.rank === 49);
-  const best47 = r47.length ? Math.min(...r47.map(e => e.c)) : null;
-  const best48 = r48.length ? Math.min(...r48.map(e => e.c)) : null;
-  const best49 = r49.length ? Math.min(...r49.map(e => e.c)) : null;
-  const exact5 = r47.filter(e => e.c_exact === '5/1').length;
-
-  $('ac-st-47').textContent = best47 != null ? best47.toFixed(3) : '—';
-  $('ac-st-c5').textContent = exact5;
-  $('ac-st-48').textContent = best48 != null ? best48.toFixed(3) : '—';
-  $('ac-st-49').textContent = best49 != null ? best49.toFixed(3) : '—';
-
-  const utc = (data.updated_utc || '').replace('T', ' ').replace('Z', ' UTC');
-  $('ac-status').innerHTML = `Updated <span class="tm-mono">${esc(utc)}</span> · ${entries.length} verified entries`;
+function renderRankFilter(fmt) {
+  const el = $('ac-rank-filter');
+  const ranks = [...new Set(fmt.entries.map(e => e.rank))].sort((a, b) => a - b);
+  if (ranks.length <= 1) {
+    el.hidden = true;
+    RANK_FILTER = 'all';
+    return;
+  }
+  el.hidden = false;
+  if (RANK_FILTER !== 'all' && !ranks.includes(+RANK_FILTER)) RANK_FILTER = 'all';
+  el.innerHTML = `<legend class="tm-sr-only">Rank filter</legend>
+    <label class="tm-segmented__option"><input type="radio" name="ac-rank" value="all"${RANK_FILTER === 'all' ? ' checked' : ''}>All</label>` +
+    ranks.map(r => `<label class="tm-segmented__option"><input type="radio" name="ac-rank" value="${r}"${String(r) === RANK_FILTER ? ' checked' : ''}>R = ${r}</label>`).join('');
 }
 
-function renderChart(data) {
+function renderSummary(data, fmt) {
+  const entries = fmt.entries || [];
+  const nums = $('ac-nums');
+  if (fmt.key === '4x4x4') {
+    const r47 = entries.filter(e => e.rank === 47);
+    const r48 = entries.filter(e => e.rank === 48);
+    const r49 = entries.filter(e => e.rank === 49);
+    const best47 = r47.length ? Math.min(...r47.map(e => e.c)) : null;
+    const best48 = r48.length ? Math.min(...r48.map(e => e.c)) : null;
+    const best49 = r49.length ? Math.min(...r49.map(e => e.c)) : null;
+    const exact5 = r47.filter(e => e.c_exact === '5/1').length;
+    nums.innerHTML = `
+      <div><b>${best47 != null ? best47.toFixed(3) : '—'}</b><span>best rank-47 𝔽<sub>2</sub> constant C</span></div>
+      <div><b>${exact5}</b><span>rank-47 witnesses at exact C = 5</span></div>
+      <div><b>${best48 != null ? best48.toFixed(3) : '—'}</b><span>best listed rank-48 ℤ[½] C</span></div>
+      <div><b>${best49 != null ? best49.toFixed(3) : '—'}</b><span>best listed rank-49 ℤ C</span></div>`;
+  } else {
+    const ats = entries.filter(e => e.source === 'ats');
+    const base = entries.find(e => e.id === fmt.baseline_id) || entries.find(e => e.source === 'external');
+    const bestC = ats.length ? Math.min(...ats.map(e => e.c)) : null;
+    const cName = isCube(fmt) ? 'C<sub>cube</sub>' : 'C';
+    const bestEntry = ats.find(e => e.c === bestC);
+    const asymPct = (bestC != null && base) ? `${(((bestC / base.c) - 1) * 100).toFixed(2)}%` : '—';
+    const minOne = ats.length ? Math.min(...ats.map(oneShotVal)) : null;
+    nums.innerHTML = `
+      <div><b>${bestC != null ? bestC.toFixed(3) : '—'}</b><span>best ATS ${cName} (${bestEntry ? esc(bestEntry.c_exact) : '—'})</span></div>
+      <div><b>${base ? base.c.toFixed(3) : '—'}</b><span>external baseline ${cName}</span></div>
+      <div><b>${asymPct}</b><span>asymptotic reduction vs baseline</span></div>
+      <div><b>${minOne != null ? fmtCompactInt(minOne) : '—'}</b><span>lowest ${isCube(fmt) ? '1-cube' : `n=${fmt.n}`} ops</span></div>`;
+  }
+
+  const utc = (data.updated_utc || '').replace('T', ' ').replace('Z', ' UTC');
+  $('ac-status').innerHTML = `Updated <span class="tm-mono">${esc(utc)}</span> · ${entries.length} entries in ${esc(fmt.dims.join('×'))} (${FMT_KEYS.length} formats)`;
+}
+
+function renderChart(fmt) {
   const svg = $('ac-chart-svg');
-  const entries = (data.entries || []).slice().sort((a, b) => a.rank - b.rank || b.c - a.c);
+  const entries = (fmt.entries || []).slice().sort((a, b) => a.rank - b.rank || b.c - a.c);
+  const cLabel = isCube(fmt) ? 'C_cube' : 'C';
+  const hasC5 = entries.some(e => e.c_exact === '5/1');
+  $('ac-chart-title').textContent = hasC5
+    ? `Asymptotic leading constant ${cLabel} vs. C = 5 distinct-row barrier`
+    : `Asymptotic leading constant ${cLabel} vs. C = 2 universal DRB floor`;
+  $('ac-chart-cap').innerHTML = hasC5
+    ? `<b>Leading constant <i>${esc(cLabel)}</i>.</b> Dashed vertical lines mark <span class="m"><i>C</i> = 5</span> (flip-free distinct-row barrier) and <span class="m"><i>C</i> = 2</span> (Beniamini–Schwartz universal floor). Filled circles are ATS-verified witnesses; hollow circles are external references.`
+    : `<b>Leading constant <i>${esc(cLabel)}</i>.</b> Dashed vertical line marks <span class="m"><i>C</i> = 2</span>, the Beniamini–Schwartz universal DRB lower bound. Filled circles are ATS-verified exact-<span class="m">ℤ</span> witnesses; hollow circles are external standard-basis references.`;
+
   if (!entries.length) { svg.innerHTML = ''; return; }
 
   const W = 780, rowH = 22, topPad = 28, botPad = 36, L = 215, R = 64;
-  const groups = [47, 48, 49].filter(r => entries.some(e => e.rank === r));
+  const groups = [...new Set(entries.map(e => e.rank))].sort((a, b) => a - b);
   const H = topPad + botPad + entries.length * rowH + groups.length * 18;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-  const maxC = Math.max(7.5, ...entries.map(e => e.c));
+  const maxC = Math.max(6.2, ...entries.map(e => e.c));
   const rawMin = Math.min(...entries.map(e => e.c));
   const minC = Math.max(1.0, Math.floor(rawMin * 2) / 2 - 0.5);
   const hi = Math.ceil(maxC * 2) / 2;
@@ -156,10 +345,12 @@ function renderChart(data) {
     out.push(`<line class="grid" x1="${x}" y1="${topPad}" x2="${x}" y2="${H - botPad}"/>`);
     out.push(`<text x="${x}" y="${H - botPad + 16}" text-anchor="middle">${tick.toFixed(1)}</text>`);
   }
-  const xb = xOf(5.0).toFixed(1);
-  out.push(`<line class="ac-barrier" x1="${xb}" y1="${topPad - 4}" x2="${xb}" y2="${H - botPad}"/>`);
-  out.push(`<text class="ac-barrier-txt" x="${xb}" y="${topPad - 9}" text-anchor="middle">C = 5 barrier</text>`);
-  if (minC <= 2.0) {
+  if (hasC5 && minC <= 5.0 && hi >= 5.0) {
+    const xb = xOf(5.0).toFixed(1);
+    out.push(`<line class="ac-barrier" x1="${xb}" y1="${topPad - 4}" x2="${xb}" y2="${H - botPad}"/>`);
+    out.push(`<text class="ac-barrier-txt" x="${xb}" y="${topPad - 9}" text-anchor="middle">C = 5 barrier</text>`);
+  }
+  if (minC <= 2.0 && hi >= 2.0) {
     const xb2 = xOf(2.0).toFixed(1);
     out.push(`<line class="ac-barrier" x1="${xb2}" y1="${topPad - 4}" x2="${xb2}" y2="${H - botPad}"/>`);
     out.push(`<text class="ac-barrier-txt" x="${xb2}" y="${topPad - 9}" text-anchor="middle">C = 2 floor</text>`);
@@ -168,7 +359,8 @@ function renderChart(data) {
   let y = topPad + 6;
   for (const r of groups) {
     const sub = entries.filter(e => e.rank === r);
-    const ringLbl = r === 47 ? '𝔽₂' : (r === 48 ? 'ℤ[½]' : 'ℤ');
+    const ring = sub[0]?.ring;
+    const ringLbl = ring === 'F2' ? '𝔽₂' : (ring === 'Z[1/2]' ? 'ℤ[½]' : 'ℤ');
     out.push(`<text class="ac-grp" x="10" y="${y + 10}">RANK ${r} · ${ringLbl}</text>`);
     y += 18;
     for (const e of sub) {
@@ -176,71 +368,86 @@ function renderChart(data) {
       const x0 = xOf(minC).toFixed(1);
       const cy = (y + 8).toFixed(1);
       const isAts = e.source === 'ats';
-      const isC5 = e.c_exact === '5/1';
+      const isExactHit = e.c_exact === '5/1' || e.c_exact === '2/1';
       out.push(`<text x="${L - 10}" y="${y + 12}" text-anchor="end">${esc(shortLabel(e))}</text>`);
-      out.push(`<line class="ac-stem${isC5 ? ' c5' : ''}" x1="${x0}" y1="${cy}" x2="${x}" y2="${cy}"/>`);
-      out.push(`<circle class="pt${isAts ? ' zt' : ''}${isC5 ? ' c5' : ''}" cx="${x}" cy="${cy}" r="4.5"><title>${esc(e.id)}: C=${esc(e.c_exact)} (${e.c.toFixed(6)})</title></circle>`);
+      out.push(`<line class="ac-stem${isExactHit ? ' c5' : ''}" x1="${x0}" y1="${cy}" x2="${x}" y2="${cy}"/>`);
+      out.push(`<circle class="pt${isAts ? ' zt' : ''}${isExactHit ? ' c5' : ''}" cx="${x}" cy="${cy}" r="4.5"><title>${esc(e.id)}: ${esc(cLabel)}=${esc(e.c_exact)} (${e.c.toFixed(6)})</title></circle>`);
       out.push(`<text class="ac-val" x="${(+x + 9).toFixed(1)}" y="${y + 12}">${e.c.toFixed(3)}</text>`);
       y += rowH;
     }
   }
-  out.push(`<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Leading complexity constant C</text>`);
+  out.push(`<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Leading complexity constant ${esc(cLabel)}</text>`);
   svg.innerHTML = out.join('');
 }
 
 function renderTable() {
   if (!CATALOG) return;
-  const entries = (CATALOG.entries || []).filter(matchesFilter);
-  $('ac-table-note').textContent = `Showing ${entries.length} of ${(CATALOG.entries || []).length} entries · click any row to inspect`;
+  const fmt = activeFmt();
+  const cube = isCube(fmt);
+  const entries = (fmt.entries || []).filter(matchesFilter);
+  $('ac-table-note').textContent = `Showing ${entries.length} of ${(fmt.entries || []).length} entries · click any row to inspect`;
 
+  const shotLbl = cube ? '1-cube' : `n=${fmt.n}`;
+  const cLbl = cube ? 'C<sub>cube</sub>' : 'C';
   const rows = entries.map(e => {
     const on = SELECTED_ID === e.id;
-    const isC5 = e.c_exact === '5/1';
-    const note = e.beats_plinopt_166_from_n
-      ? `beats PL166 from n=${e.beats_plinopt_166_from_n}`
-      : (e.source === 'external' ? 'reference' : '');
-    const cobStr = e.cob_ops ? `${e.cob_ops} (${fmtSplit(e.cob_split)})` : '—';
+    const isHit = e.c_exact === '5/1' || e.c_exact === '2/1';
+    const note = e.note
+      ? e.note
+      : (e.beats_plinopt_166_from_n
+        ? `beats PL166 from n=${e.beats_plinopt_166_from_n}`
+        : (e.source === 'external' ? 'reference' : ''));
+    const cobStr = e.cob_ops
+      ? (cube ? `${fmtCompactInt(e.cob_1l_ops || 0)} <span class="tm-muted">(${fmtSplit(e.cob_1l_split)})</span>` : `${fmtCompactInt(e.cob_ops)} <span class="tm-muted">(${fmtSplit(e.cob_split)})</span>`)
+      : '—';
+    const coreStr = cube
+      ? `${fmtCompactInt(e.core_ops)} <span class="tm-muted">(q<sub>f</sub> ${fmtSplit(e.q_fwd)})</span>`
+      : `${fmtCompactInt(e.core_ops)} <span class="tm-muted">(${fmtSplit(e.core_split)})</span>`;
     return `<tr>
       <td><button type="button" class="lc-btn${on ? ' on' : ''}" data-ac-id="${esc(e.id)}"><span class="tm-mono"><b>${esc(shortLabel(e))}</b></span></button></td>
       <td class="tm-col-num tm-num">${e.rank}</td>
       <td>${fmtRing(e.ring)}</td>
       <td class="tm-mono">${fmtBasis(e.basis)}</td>
       <td class="tm-mono">${fmtDims(e.d)}</td>
-      <td class="tm-col-num tm-mono">${e.core_ops} <span class="tm-muted">(${fmtSplit(e.core_split)})</span></td>
+      <td class="tm-col-num tm-mono">${coreStr}</td>
       <td class="tm-col-num tm-mono">${cobStr}</td>
-      <td class="tm-col-num tm-num"><b>${e.one_shot_n4}</b></td>
-      <td class="tm-col-num tm-mono"><b>${e.c.toFixed(3)}</b>${isC5 ? ' <span class="lc-ring zt">5/1</span>' : ` <span class="tm-muted">${esc(e.c_exact)}</span>`}</td>
+      <td class="tm-col-num tm-num"><b>${fmtCompactInt(oneShotVal(e))}</b></td>
+      <td class="tm-col-num tm-mono"><b>${e.c.toFixed(3)}</b>${isHit ? ` <span class="lc-ring zt">${esc(e.c_exact)}</span>` : ` <span class="tm-muted">${esc(e.c_exact)}</span>`}</td>
       <td class="tm-muted">${esc(note)}</td>
     </tr>`;
   }).join('');
 
+  const cobHead = cube ? 'CoB (1L)' : 'CoB';
   $('ac-table-wrap').innerHTML = `<table class="tm-table">
     <thead><tr>
       <th scope="col">Witness</th><th scope="col" class="tm-col-num">R</th><th scope="col">Ring</th>
-      <th scope="col">Basis</th><th scope="col">d</th><th scope="col" class="tm-col-num">Core</th>
-      <th scope="col" class="tm-col-num">CoB</th><th scope="col" class="tm-col-num">n=4</th>
-      <th scope="col" class="tm-col-num">C</th><th scope="col">Note</th>
+      <th scope="col">Basis</th><th scope="col">d</th><th scope="col" class="tm-col-num">${cube ? 'Core (cube)' : 'Core'}</th>
+      <th scope="col" class="tm-col-num">${cobHead}</th><th scope="col" class="tm-col-num">${shotLbl}</th>
+      <th scope="col" class="tm-col-num">${cLbl}</th><th scope="col">Note</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
 
-function findBaseline(entry) {
-  const entries = CATALOG?.entries || [];
-  if (entry.rank === 47) return entries.find(x => x.id === 'ref-47-std-plinopt-166') || entries.find(x => x.rank === 47 && x.basis === 'standard');
-  if (entry.rank === 48) return entries.find(x => x.rank === 48 && x.basis === 'standard');
-  if (entry.rank === 49) return entries.find(x => x.rank === 49 && x.basis === 'standard');
-  return null;
+function findBaseline(entry, fmt) {
+  const entries = fmt.entries || [];
+  if (fmt.key === '4x4x4') {
+    if (entry.rank === 47) return entries.find(x => x.id === 'ref-47-std-plinopt-166') || entries.find(x => x.rank === 47 && x.basis === 'standard');
+    if (entry.rank === 48) return entries.find(x => x.rank === 48 && x.basis === 'standard');
+    if (entry.rank === 49) return entries.find(x => x.rank === 49 && x.basis === 'standard');
+  }
+  return entries.find(x => x.id === fmt.baseline_id) || entries.find(x => x.rank === entry.rank && x.basis === 'standard') || null;
 }
 
-function renderRatioSvg(entry, baseline) {
+function renderRatioSvg(entry, baseline, fmt) {
   const svg = $('ac-ratio-svg');
   if (!baseline || entry.id === baseline.id) {
     svg.innerHTML = `<text x="260" y="110" text-anchor="middle">Select an alternative-basis witness to compare against standard basis.</text>`;
     return;
   }
-  const ks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const pts = ks.map(k => ({ k, r: bigRatio(evalRecBig(k, entry), evalRecBig(k, baseline)) }));
+  const N = fmt.n;
+  const ks = isCube(fmt) ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const pts = ks.map(k => ({ k, r: bigRatio(evalRecBig(k, entry, fmt), evalRecBig(k, baseline, fmt)) }));
   const W = 520, H = 220, L = 52, R = 18, T = 20, B = 32;
   const lo = Math.min(0.75, ...pts.map(p => p.r)) - 0.03;
   const hi = Math.max(1.03, ...pts.map(p => p.r)) + 0.03;
@@ -263,16 +470,18 @@ function renderRatioSvg(entry, baseline) {
   for (const p of pts) {
     const x = xOf(p.k).toFixed(1);
     const y = yOf(p.r).toFixed(1);
-    out.push(`<circle class="pt${p.r < 1 ? ' zt' : ''}" cx="${x}" cy="${y}" r="3.5"><title>n=4^${p.k}: ${p.r.toFixed(4)}x</title></circle>`);
-    if ([1, 2, 4, 6, 8, 10].includes(p.k)) {
-      out.push(`<text x="${x}" y="${H - 10}" text-anchor="middle">4^${p.k}</text>`);
+    out.push(`<circle class="pt${p.r < 1 ? ' zt' : ''}" cx="${x}" cy="${y}" r="3.5"><title>n=${N}^${p.k}: ${p.r.toFixed(4)}x</title></circle>`);
+    if (ks.length <= 8 || [1, 2, 4, 6, 8, 10].includes(p.k)) {
+      out.push(`<text x="${x}" y="${H - 10}" text-anchor="middle">${N}^${p.k}</text>`);
     }
   }
   svg.innerHTML = out.join('');
 }
 
 function selectEntry(id, scroll) {
-  const entry = (CATALOG?.entries || []).find(e => e.id === id);
+  const fmt = activeFmt();
+  const cube = isCube(fmt);
+  const entry = (fmt.entries || []).find(e => e.id === id);
   if (!entry) return;
   SELECTED_ID = id;
   renderTable();
@@ -280,21 +489,29 @@ function selectEntry(id, scroll) {
   const panel = $('ac-detail-panel');
   panel.hidden = false;
   $('ac-detail-title').textContent = shortLabel(entry);
-  $('ac-detail-meta').textContent = `C = ${entry.c_exact} (${entry.c.toFixed(6)}) · core ${entry.core_ops} · CoB ${entry.cob_ops || 0} · n=4 total ${entry.one_shot_n4}`;
+  const cName = cube ? 'C_cube' : 'C';
+  const shotName = cube ? `1-cube (n=${fmt.n})` : `n=${fmt.n}`;
+  $('ac-detail-meta').textContent = `${cName} = ${entry.c_exact} (${entry.c.toFixed(6)}) · core ${fmtCompactInt(entry.core_ops)} · CoB ${fmtCompactInt(entry.cob_ops || 0)} · ${shotName} ${fmtCompactInt(oneShotVal(entry))}`;
+  $('ac-ratio-label').innerHTML = `RATIO F(${fmt.n}<sup>k</sup>) / STANDARD BASELINE`;
 
-  const baseline = findBaseline(entry);
-  renderRatioSvg(entry, baseline);
+  const baseline = findBaseline(entry, fmt);
+  renderRatioSvg(entry, baseline, fmt);
 
-  const legs = ['L', 'R', 'P'].map((leg, i) => {
-    const dM = (entry.d || [16, 16, 16])[i];
-    const qM = (entry.core_split || [0, 0, 0])[i];
-    const cM = (entry.cob_split || [0, 0, 0])[i];
-    const tri = Array.isArray(entry.triangles) ? entry.triangles[i] : '—';
-    const contrib = ((entry.rank - dM) > 0) ? (qM / (entry.rank - dM)).toFixed(3) : '—';
-    return `<tr><td class="tm-mono"><b>${leg}</b></td><td class="tm-col-num tm-num">${dM}</td><td class="tm-col-num tm-num">${qM}</td><td class="tm-col-num tm-num">${cM}</td><td class="tm-col-num tm-num">${tri}</td><td class="tm-col-num tm-mono">${contrib}</td></tr>`;
+  const legNames = cube ? ['U (mode 0)', 'V (mode 1)', 'W (mode 2)'] : ['L', 'R', 'P'];
+  const legs = legNames.map((leg, i) => {
+    const dM = (entry.d || [0, 0, 0])[i];
+    const qM = cube ? (entry.q_fwd || [0, 0, 0])[i] : (entry.core_split || [0, 0, 0])[i];
+    const cM = cube ? (entry.cob_1l_split || [0, 0, 0])[i] : (entry.cob_split || [0, 0, 0])[i];
+    const extra = cube
+      ? `${fmtCompactInt((entry.core_split || [0, 0, 0])[i])} / ${fmtCompactInt((entry.cob_split || [0, 0, 0])[i])}`
+      : (Array.isArray(entry.triangles) ? entry.triangles[i] : '—');
+    const last = cube
+      ? (Array.isArray(entry.cob_uneg) ? entry.cob_uneg[i] : '—')
+      : (((entry.rank - dM) > 0) ? (qM / (entry.rank - dM)).toFixed(3) : '—');
+    return `<tr><td class="tm-mono"><b>${leg}</b></td><td class="tm-col-num tm-num">${dM}</td><td class="tm-col-num tm-num">${qM}</td><td class="tm-col-num tm-num">${cM}</td><td class="tm-col-num tm-mono">${extra}</td><td class="tm-col-num tm-mono">${last}</td></tr>`;
   }).join('');
   $('ac-leg-table').innerHTML = `<table class="tm-table">
-    <thead><tr><th>Leg</th><th class="tm-col-num">d<sub>M</sub></th><th class="tm-col-num">Core q<sub>M</sub></th><th class="tm-col-num">CoB c<sub>M</sub></th><th class="tm-col-num">Triangles</th><th class="tm-col-num">q/(R−d)</th></tr></thead>
+    <thead><tr><th>Leg</th><th class="tm-col-num">d<sub>M</sub></th><th class="tm-col-num">${cube ? 'q<sub>fwd</sub>' : 'Core q<sub>M</sub>'}</th><th class="tm-col-num">${cube ? 'CoB (1L)' : 'CoB c<sub>M</sub>'}</th><th class="tm-col-num">${cube ? 'Cube q / CoB' : 'Triangles'}</th><th class="tm-col-num">${cube ? 'CoB uneg' : 'q/(R−d)'}</th></tr></thead>
     <tbody>${legs}</tbody>
   </table>`;
 
@@ -307,35 +524,92 @@ function selectEntry(id, scroll) {
   if (scroll) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-function renderCrossover(data) {
-  const entries = data.entries || [];
-  const base = entries.find(e => e.id === 'ref-47-std-plinopt-166');
-  const c5 = entries.filter(e => e.rank === 47 && e.c_exact === '5/1');
-  if (!base || !c5.length) {
-    $('ac-cross-wrap').innerHTML = '<p class="tm-meta">No rank-47 exact C = 5 entries available.</p>';
+function renderCrossover(fmt) {
+  const entries = fmt.entries || [];
+  const cube = isCube(fmt);
+  const N = fmt.n;
+  const base = entries.find(e => e.id === fmt.baseline_id) || entries.find(e => e.source === 'external');
+  const candidates = fmt.key === '4x4x4'
+    ? entries.filter(e => e.rank === 47 && e.c_exact === '5/1')
+    : entries.filter(e => e.source === 'ats');
+
+  if (!base || !candidates.length) {
+    $('ac-cross-wrap').innerHTML = '<p class="tm-meta">No comparison entries available for this format.</p>';
     return;
   }
-  const cols = [base, ...c5];
-  const ks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const head = cols.map(e => `<th scope="col" class="tm-col-num">${esc(e.id === base.id ? 'PL166 std' : (e.equivalence_class || e.id).split(' ')[0])}</th>`).join('');
+
+  $('ac-cross-title').innerHTML = fmt.key === '4x4x4'
+    ? 'Exact recursive crossover for rank-47 𝔽<sub>2</sub> witnesses'
+    : `Exact recursive crossover for ${esc(fmt.dims.join('×'))} exact-ℤ witnesses`;
+  $('ac-cross-meta').textContent = `Exact BigInt recurrence F(${N}^k) vs. ${shortLabel(base)}`;
+
+  const Rstep = cube ? (base.cube_rank || (base.rank ** 3)) : base.rank;
+  $('ac-cross-note').innerHTML = `Computed in exact arbitrary-precision integer arithmetic from <span class="m"><i>T</i><sub>core</sub>(<i>k</i>) = ${Rstep.toLocaleString('en-US')}·<i>T</i><sub>core</sub>(<i>k</i>−1) + ∑<sub><i>M</i></sub> <i>q<sub>M</sub></i>·<i>d<sub>M</sub></i><sup><i>k</i>−1</sup></span> (<span class="m"><i>T</i><sub>core</sub>(0) = 1</span>) plus <span class="m"><i>T</i><sub>CoB</sub>(<i>k</i>) = ∑<sub><i>M</i></sub> <i>c<sub>M</sub></i>·(<i>d<sub>M</sub><sup>k</sup></i> − ${N * N}<sup><i>k</i></sup>) / (<i>d<sub>M</sub></i> − ${N * N})</span> (or <span class="m"><i>c<sub>M</sub></i>·<i>k</i>·${N * N}<sup><i>k</i>−1</sup></span> when <span class="m"><i>d<sub>M</sub></i> = ${N * N}</span>). Bold cell marks the lowest total operation count at that matrix size.`;
+
+  const cols = [base, ...candidates];
+  const ks = cube ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const head = cols.map((e, i) => {
+    const lbl = i === 0 ? shortLabel(e).split(' (')[0] : shortLabel(e).split(' (')[0];
+    return `<th scope="col" class="tm-col-num">${esc(fmt.key === '4x4x4' && i > 0 ? (e.equivalence_class || e.id).split(' ')[0] : lbl)}</th>`;
+  }).join('');
   const rows = ks.map(k => {
-    const vals = cols.map(e => evalRecBig(k, e));
+    const vals = cols.map(e => evalRecBig(k, e, fmt));
     let minVal = vals[0];
     for (const v of vals) if (v < minVal) minVal = v;
     const baseVal = vals[0];
     const cells = vals.map((v, i) => {
       const ratio = bigRatio(v, baseVal);
       const pct = ((ratio - 1) * 100).toFixed(2);
-      const txt = i === 0 ? v.toLocaleString('en-US') : `${ratio.toFixed(4)}x (${ratio > 1 ? '+' : ''}${pct}%)`;
+      const txt = i === 0
+        ? fmtBigCount(v)
+        : `${ratio.toFixed(4)}x (${ratio > 1 ? '+' : ''}${pct}%)`;
       return `<td class="tm-col-num tm-mono${v === minVal ? ' ac-win' : ''}">${txt}</td>`;
     }).join('');
-    return `<tr><td class="tm-mono">4<sup>${k}</sup> = ${(4 ** k).toLocaleString('en-US')}</td>${cells}</tr>`;
+    const sz = N ** k;
+    const szTxt = sz <= 1e12 ? `${N}<sup>${k}</sup> = ${sz.toLocaleString('en-US')}` : `${N}<sup>${k}</sup>`;
+    return `<tr><td class="tm-mono">${szTxt}</td>${cells}</tr>`;
   }).join('');
 
   $('ac-cross-wrap').innerHTML = `<table class="tm-table">
     <thead><tr><th scope="col">Size n</th>${head}</tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
+}
+
+function renderAll() {
+  if (!CATALOG) return;
+  const fmt = activeFmt();
+  syncSteppers();
+  renderRankFilter(fmt);
+  renderSummary(CATALOG, fmt);
+  renderChart(fmt);
+  renderTable();
+  renderCrossover(fmt);
+  const initial = (SELECTED_ID && fmt.entries.some(e => e.id === SELECTED_ID))
+    ? SELECTED_ID
+    : (fmt.entries.find(e => e.c_exact === '5/1')?.id
+      || fmt.entries.find(e => e.c_exact === '2/1')?.id
+      || fmt.entries[0]?.id);
+  if (initial) selectEntry(initial, false);
+  else $('ac-detail-panel').hidden = true;
+}
+
+function setFormat(key) {
+  if (!FORMATS[key] || key === CURRENT_FMT) {
+    syncSteppers();
+    return;
+  }
+  CURRENT_FMT = key;
+  SELECTED_ID = null;
+  RANK_FILTER = 'all';
+  SRC_FILTER = 'all';
+  const srcAll = $('ac-src-filter')?.querySelector('input[value="all"]');
+  if (srcAll) srcAll.checked = true;
+  const url = new URL(location.href);
+  if (key === DEFAULT_FMT) url.searchParams.delete('fmt');
+  else url.searchParams.set('fmt', key);
+  history.replaceState(null, '', url);
+  renderAll();
 }
 
 async function load(bust) {
@@ -347,14 +621,15 @@ async function load(bust) {
     const res = await fetch(url, { cache: bust ? 'no-store' : 'default' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     CATALOG = await res.json();
-    renderSummary(CATALOG);
-    renderChart(CATALOG);
-    renderTable();
-    renderCrossover(CATALOG);
-    const initial = (SELECTED_ID && (CATALOG.entries || []).some(e => e.id === SELECTED_ID))
-      ? SELECTED_ID
-      : (CATALOG.entries || []).find(e => e.c_exact === '5/1')?.id || (CATALOG.entries || [])[0]?.id;
-    if (initial) selectEntry(initial, false);
+    FORMATS = parseFormats(CATALOG);
+    FMT_KEYS = Object.keys(FORMATS).sort((a, b) => {
+      const da = FORMATS[a].dims, db = FORMATS[b].dims;
+      return (da[0] + da[1] + da[2]) - (db[0] + db[1] + db[2]) || da[0] - db[0] || da[1] - db[1] || da[2] - db[2];
+    });
+    const req = new URLSearchParams(location.search).get('fmt');
+    if (req && FORMATS[req]) CURRENT_FMT = req;
+    else if (!FORMATS[CURRENT_FMT]) CURRENT_FMT = FORMATS[DEFAULT_FMT] ? DEFAULT_FMT : FMT_KEYS[0];
+    renderAll();
   } catch (err) {
     $('ac-status').textContent = 'Failed to fetch live feed';
     $('ac-table-wrap').innerHTML = `<p class="lc-err">Could not load <code>additive-catalog.json</code> (${esc(err.message)}).</p>`;
@@ -362,6 +637,21 @@ async function load(bust) {
     btn.disabled = false;
   }
 }
+
+$('ac-fmt-bar').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-ac-dim][data-ac-dir]');
+  if (!btn || btn.disabled) return;
+  const target = findStepTarget(+btn.dataset.acDim, +btn.dataset.acDir);
+  if (target) setFormat(target);
+});
+
+['ac-dim-m', 'ac-dim-n', 'ac-dim-k'].forEach(id => {
+  const input = $(id);
+  input.addEventListener('change', () => {
+    const raw = [+$('ac-dim-m').value || 4, +$('ac-dim-n').value || 4, +$('ac-dim-k').value || 4];
+    setFormat(findClosestKey(raw));
+  });
+});
 
 $('ac-table-wrap').addEventListener('click', e => {
   const btn = e.target.closest('button[data-ac-id]');
