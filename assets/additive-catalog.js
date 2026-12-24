@@ -177,8 +177,8 @@ function shortLabel(e) {
   if (e.id === 'ats-49-zt-dup2-586-c4') return 'R49 dup2 (21,25,47)';
   if (e.id === 'ats-49-zt-dup1-566-d19') return 'R49 dup1 (19,19,19)';
   if (e.id === 'ats-49-zt-dup2-586-d21-25-20') return 'R49 dup2 (21,25,20)';
-  if (e.id === 'ats-48-z12-d16-l44-pt53') return 'R48 AE d=16 (173)';
-  if (e.id === 'ats-48-z12-d18-18-32') return 'R48 AE (18,18,32)';
+  if (e.id === 'ats-48-z12-d16-l44-pt53') return 'R48 ATS d=16 (173, CoB 101)';
+  if (e.id === 'ats-48-z12-d18-18-32') return 'R48 ATS (18,18,32)';
   if (e.id === 'ats-47-c5-f2-exact-c5-iso170') return 'R47 C5 iso170 (23,23,44)';
   if (e.id === 'ref-47-std-plinopt-166') return 'R47 PLinOpt 166 std';
   if (e.id === 'ref-47-std-2609') return 'R47 arXiv:2609 170 std';
@@ -189,7 +189,7 @@ function shortLabel(e) {
   if (e.id === 'ats-47std-f2-d32-66') return 'R47 ATS C5 d=32 (66)';
   if (e.equivalence_class) {
     const rawCls = e.equivalence_class.split(' ')[0];
-    const cls = rawCls === 'AlphaEvolve' ? (e.source === 'recta' ? 'recta' : e.source === 'plinopt' ? 'PLinOpt' : 'AE') : rawCls;
+    const cls = rawCls === 'AlphaEvolve' ? (e.source === 'recta' ? 'recta' : e.source === 'plinopt' ? 'PLinOpt' : 'ATS') : rawCls;
     return `R${e.rank} ${cls} C=${e.c_exact} ${fmtDims(e.d)}`;
   }
   return e.id;
@@ -431,7 +431,7 @@ function renderChart(fmt) {
     ? `Asymptotic leading constant ${cLabel} vs. C = 5 distinct-row barrier`
     : `Asymptotic leading constant ${cLabel} vs. C = 2 universal DRB floor`;
   $('ac-chart-cap').innerHTML = hasC5
-    ? `<b>Leading constant <i>${esc(cLabel)}</i>.</b> Dashed vertical lines mark <span class="m"><i>C</i> = 5</span> (flip-free distinct-row barrier) and <span class="m"><i>C</i> = 2</span> (Beniamini–Schwartz universal floor). Filled circles are ATS-verified witnesses; hollow circles are external references.`
+    ? `<b>Leading constant <i>${esc(cLabel)}</i>.</b> Dashed vertical lines mark <span class="m"><i>C</i> = 5</span> (flip-free distinct-row barrier) and <span class="m"><i>C</i> = 2</span> (Beniamini–Schwartz universal floor). Filled circles are ATS / recta verified witnesses; hollow circles are external references.`
     : `<b>Leading constant <i>${esc(cLabel)}</i>.</b> Dashed vertical line marks <span class="m"><i>C</i> = 2</span>, the Beniamini–Schwartz universal DRB lower bound. Filled circles are ATS-verified exact-<span class="m">ℤ</span> witnesses; hollow circles are external standard-basis references.`;
 
   if (!entries.length) { svg.innerHTML = ''; return; }
