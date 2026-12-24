@@ -161,6 +161,14 @@ function fmtBigCount(v) {
   return `${s[0]}.${s.slice(1, 4)}e+${s.length - 1}`;
 }
 
+function isOurs(e) {
+  return e.source === 'ats' || e.source === 'recta';
+}
+
+function isBaseline(e) {
+  return e.source === 'external' || e.source === 'plinopt';
+}
+
 function shortLabel(e) {
   if (e.label) return e.label;
   if (e.id === 'ats-49-zt-legs3-c2') return 'R49 legs3 (48,48,48)';
@@ -180,7 +188,8 @@ function shortLabel(e) {
   if (e.id === 'ats-47-f2-d32-64') return 'R47 ATS 166 d=32 (64)';
   if (e.id === 'ats-47std-f2-d32-66') return 'R47 ATS C5 d=32 (66)';
   if (e.equivalence_class) {
-    const cls = e.equivalence_class.split(' ')[0];
+    const rawCls = e.equivalence_class.split(' ')[0];
+    const cls = rawCls === 'AlphaEvolve' ? (e.source === 'recta' ? 'recta' : e.source === 'plinopt' ? 'PLinOpt' : 'AE') : rawCls;
     return `R${e.rank} ${cls} C=${e.c_exact} ${fmtDims(e.d)}`;
   }
   return e.id;
@@ -324,7 +333,7 @@ function renderOverview() {
   wrap.innerHTML = FMT_KEYS.map(key => {
     const f = FORMATS[key];
     const cur = key === CURRENT_FMT;
-    const ats = f.entries.filter(e => e.source === 'ats');
+    const ats = f.entries.filter(isOurs);
     const best = ats.length ? Math.min(...ats.map(e => e.c)) : null;
     const sub = best != null ? ` · ${best.toFixed(1)}` : '';
     return `<button type="button" class="ac-chip" data-ac-jump="${esc(key)}"${cur ? ' aria-current="true"' : ''}>${f.dims.join('×')}${sub}</button>`;
@@ -357,7 +366,9 @@ function syncSteppers() {
 
 function matchesFilter(e) {
   if (RANK_FILTER !== 'all' && String(e.rank) !== RANK_FILTER) return false;
-  if (SRC_FILTER !== 'all' && e.source !== SRC_FILTER) return false;
+  if (SRC_FILTER === 'ats' && !isOurs(e)) return false;
+  if (SRC_FILTER === 'external' && !isBaseline(e)) return false;
+  if (SRC_FILTER !== 'all' && SRC_FILTER !== 'ats' && SRC_FILTER !== 'external' && e.source !== SRC_FILTER) return false;
   return true;
 }
 
@@ -393,8 +404,8 @@ function renderSummary(data, fmt) {
       <div><b>${best48 != null ? best48.toFixed(3) : '—'}</b><span>best listed rank-48 ℤ[½] C</span></div>
       <div><b>${best49 != null ? best49.toFixed(3) : '—'}</b><span>best listed rank-49 ℤ C</span></div>`;
   } else {
-    const ats = entries.filter(e => e.source === 'ats');
-    const base = entries.find(e => e.id === fmt.baseline_id) || entries.find(e => e.source === 'external');
+    const ats = entries.filter(isOurs);
+    const base = entries.find(e => e.id === fmt.baseline_id) || entries.find(isBaseline);
     const bestC = ats.length ? Math.min(...ats.map(e => e.c)) : null;
     const cName = isCube(fmt) ? 'C<sub>cube</sub>' : 'C';
     const bestEntry = ats.find(e => e.c === bestC);
@@ -466,7 +477,7 @@ function renderChart(fmt) {
       const x = xOf(e.c).toFixed(1);
       const x0 = xOf(minC).toFixed(1);
       const cy = (y + 8).toFixed(1);
-      const isAts = e.source === 'ats';
+      const isAts = isOurs(e);
       const isExactHit = e.c_exact === '5/1' || e.c_exact === '2/1';
       out.push(`<text x="${L - 10}" y="${y + 12}" text-anchor="end">${esc(shortLabel(e))}</text>`);
       out.push(`<line class="ac-stem${isExactHit ? ' c5' : ''}" x1="${x0}" y1="${cy}" x2="${x}" y2="${cy}"/>`);
@@ -495,7 +506,7 @@ function renderTable() {
       ? e.note
       : (e.beats_plinopt_166_from_n
         ? `beats PL166 from n=${e.beats_plinopt_166_from_n}`
-        : (e.source === 'external' ? 'reference' : ''));
+        : (isBaseline(e) ? 'reference' : ''));
     const cobStr = e.cob_ops
       ? (cube ? `${fmtCompactInt(e.cob_1l_ops || 0)} <span class="tm-muted">(${fmtSplit(e.cob_1l_split)})</span>` : `${fmtCompactInt(e.cob_ops)} <span class="tm-muted">(${fmtSplit(e.cob_split)})</span>`)
       : '—';
@@ -627,10 +638,10 @@ function renderCrossover(fmt) {
   const entries = fmt.entries || [];
   const cube = isCube(fmt);
   const N = fmt.n;
-  const base = entries.find(e => e.id === fmt.baseline_id) || entries.find(e => e.source === 'external');
+  const base = entries.find(e => e.id === fmt.baseline_id) || entries.find(isBaseline);
   const candidates = fmt.key === '4x4x4'
     ? entries.filter(e => e.rank === 47 && e.c_exact === '5/1')
-    : entries.filter(e => e.source === 'ats');
+    : entries.filter(isOurs);
 
   if (!base || !candidates.length) {
     $('ac-cross-wrap').innerHTML = '<p class="tm-meta">No comparison entries available for this format.</p>';
