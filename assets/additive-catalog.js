@@ -25,6 +25,7 @@ function fmtRing(r) {
   if (r === 'F2') return '𝔽<sub>2</sub>';
   if (r === 'Z') return 'ℤ';
   if (r === 'Z[1/2]') return 'ℤ[½]';
+  if (r === 'Q') return 'ℚ';
   return esc(r);
 }
 
@@ -96,6 +97,11 @@ function isCube(fmt) {
   return fmt && fmt.convention === 'cyclic-cube';
 }
 
+function isCubeEntry(entry, fmt) {
+  if (entry && entry.convention) return entry.convention === 'cyclic-cube';
+  return isCube(fmt);
+}
+
 function powBig(base, exp) {
   let out = 1n;
   const b = BigInt(base);
@@ -162,7 +168,7 @@ function fmtBigCount(v) {
 }
 
 function isOurs(e) {
-  return e.source === 'ats' || e.source === 'recta';
+  return e.source === 'ats' || e.source === 'recta' || e.source === 'rad';
 }
 
 function isBaseline(e) {
@@ -196,7 +202,10 @@ function shortLabel(e) {
 }
 
 function entryUrl(e) {
-  return e.path ? REPO_TREE + encodeURI(e.path) : null;
+  const rel = e.source_path || e.path;
+  if (!rel) return null;
+  if (e.source_repo) return `https://github.com/${e.source_repo}/tree/main/${encodeURI(rel)}`;
+  return REPO_TREE + encodeURI(rel);
 }
 
 function findStepTarget(dimIdx, dir) {
@@ -350,7 +359,9 @@ function syncSteppers() {
   const count = FMT_KEYS.length;
   const mode = isCube(fmt)
     ? `3-level cyclic cube ⟨${fmt.n},${fmt.n},${fmt.n}⟩`
-    : `standard square ⟨${fmt.n},${fmt.n},${fmt.n}⟩`;
+    : (fmt.convention === 'direct'
+      ? `rectangular ⟨${fmt.dims.join(',')}⟩`
+      : `standard square ⟨${fmt.n},${fmt.n},${fmt.n}⟩`);
   $('ac-fmt-meta').textContent = `${fmt.label} · ${mode} · ${count} ${count === 1 ? 'format' : 'formats'}`;
   renderOverview();
 
@@ -507,10 +518,11 @@ function renderTable() {
       : (e.beats_plinopt_166_from_n
         ? `beats PL166 from n=${e.beats_plinopt_166_from_n}`
         : (isBaseline(e) ? 'reference' : ''));
+    const entryCube = isCubeEntry(e, fmt);
     const cobStr = e.cob_ops
-      ? (cube ? `${fmtCompactInt(e.cob_1l_ops || 0)} <span class="tm-muted">(${fmtSplit(e.cob_1l_split)})</span>` : `${fmtCompactInt(e.cob_ops)} <span class="tm-muted">(${fmtSplit(e.cob_split)})</span>`)
+      ? (entryCube ? `${fmtCompactInt(e.cob_1l_ops || 0)} <span class="tm-muted">(${fmtSplit(e.cob_1l_split)})</span>` : `${fmtCompactInt(e.cob_ops)} <span class="tm-muted">(${fmtSplit(e.cob_split)})</span>`)
       : '—';
-    const coreStr = cube
+    const coreStr = entryCube
       ? `${fmtCompactInt(e.core_ops)} <span class="tm-muted">(q<sub>f</sub> ${fmtSplit(e.q_fwd)})</span>`
       : `${fmtCompactInt(e.core_ops)} <span class="tm-muted">(${fmtSplit(e.core_split)})</span>`;
     return `<tr>
@@ -590,9 +602,9 @@ function renderRatioSvg(entry, baseline, fmt) {
 
 function selectEntry(id, scroll) {
   const fmt = activeFmt();
-  const cube = isCube(fmt);
   const entry = (fmt.entries || []).find(e => e.id === id);
   if (!entry) return;
+  const cube = isCubeEntry(entry, fmt);
   SELECTED_ID = id;
   renderTable();
 
@@ -600,11 +612,11 @@ function selectEntry(id, scroll) {
   panel.hidden = false;
   $('ac-detail-title').textContent = shortLabel(entry);
   const cName = cube ? 'C_cube' : 'C';
-  const shotName = cube ? `1-cube (n=${fmt.n})` : `n=${fmt.n}`;
+  const shotName = cube ? `1-cube (n=${fmt.n})` : (fmt.convention === 'direct' || (entry.convention === 'direct') ? '1-shot' : `n=${fmt.n}`);
   $('ac-detail-meta').textContent = `${cName} = ${entry.c_exact} (${entry.c.toFixed(6)}) · core ${fmtCompactInt(entry.core_ops)} · CoB ${fmtCompactInt(entry.cob_ops || 0)} · ${shotName} ${fmtCompactInt(oneShotVal(entry))}`;
   $('ac-ratio-label').innerHTML = `RATIO F(${fmt.n}<sup>k</sup>) / STANDARD BASELINE`;
 
-  const baseline = findBaseline(entry, fmt);
+  const baseline = cube === isCube(fmt) ? findBaseline(entry, fmt) : null;
   renderRatioSvg(entry, baseline, fmt);
 
   const legNames = cube ? ['U (mode 0)', 'V (mode 1)', 'W (mode 2)'] : ['L', 'R', 'P'];
@@ -641,7 +653,7 @@ function renderCrossover(fmt) {
   const base = entries.find(e => e.id === fmt.baseline_id) || entries.find(isBaseline);
   const candidates = fmt.key === '4x4x4'
     ? entries.filter(e => e.rank === 47 && e.c_exact === '5/1')
-    : entries.filter(isOurs);
+    : entries.filter(e => isOurs(e) && isCubeEntry(e, fmt) === cube);
 
   if (!base || !candidates.length) {
     $('ac-cross-wrap').innerHTML = '<p class="tm-meta">No comparison entries available for this format.</p>';
