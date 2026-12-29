@@ -1,0 +1,103 @@
+{
+  "discovered_utc": "2026-12-18T11:16:04.334Z",
+  "format": "ul5",
+  "isomorphic_twin": false,
+  "original_format": "ul5",
+  "original_sha256": "2657a1f1e5a4b1a3d1289972b908a2478c810e1ea598ebfcc3ffaec476428e7d",
+  "provenance": {
+    "arm": {
+      "flags": 131177,
+      "plateau": 100000,
+      "slack": 8
+    },
+    "budget": {
+      "device": 0,
+      "extra_arm": [
+        {
+          "flags": 5693,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 1593,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 1581,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 1661,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 5689,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 5677,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 5757,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 1577,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 1657,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 1645,
+          "plateau": 20000,
+          "slack": 4
+        }
+      ],
+      "formats": "kk5,sw4,ul5,ug5",
+      "groups_per_format": 6,
+      "launch_steps": 2000,
+      "min_mode_overlap": true,
+      "no_publish_catalog": true,
+      "no_telemetry": false,
+      "quantum": 0.5,
+      "seed": 3200,
+      "session": {
+        "group_id": "group-e11ac8fd19cf73b39a5aa68e6a3a6d81",
+        "group_title": "02 Flag interaction screening",
+        "id": "session-4aeab79c2ec5414fb60fb3de9fa84f70",
+        "title": "ATS Adaptive Portfolio Screening"
+      },
+      "walkers": 4096
+    },
+    "dataset_sha256": "302369415a2d2cc71c3fd0058c8e69ce01a6a989c4d12f5510904ea13286e669",
+    "format": "ul5",
+    "group": 2,
+    "policy": "collect-paired",
+    "quanta": 8,
+    "recovered": true,
+    "rollout_kernel_s": 3.826543327808378,
+    "rollout_wall_s": 4.0186856,
+    "seed": 3214,
+    "source_revision": "20afb502dace2849a543781b4f4e7155718d0bc5",
+    "start_hash": "7b7056585afa2b19b3379a868ef5f09ec7281c6d0ed768511adf0c69290b1c6f",
+    "start_rank": 50,
+    "timestamp_source": "archive import time"
+  },
+  "rank": 48,
+  "repository": "https://github.com/hipotures/adaptive-tensor-search",
+  "ring": "Z_T",
+  "schema": 1,
+  "sha256": "2657a1f1e5a4b1a3d1289972b908a2478c810e1ea598ebfcc3ffaec476428e7d",
+  "verification": "Rust exact identity and RaD independent rational verifier"
+}

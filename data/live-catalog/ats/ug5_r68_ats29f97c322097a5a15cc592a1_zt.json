@@ -1,0 +1,143 @@
+{
+  "discovered_utc": "2026-12-18T11:16:04.353Z",
+  "format": "ug5",
+  "isomorphic_twin": false,
+  "original_format": "ug5",
+  "original_sha256": "29f97c322097a5a15cc592a1522d0b7cec95c97a1d4d67396e36471cceb3d691",
+  "provenance": {
+    "arm": {
+      "flags": 37385,
+      "plateau": 20000,
+      "slack": 6
+    },
+    "budget": {
+      "device": 0,
+      "extra_arm": [
+        {
+          "flags": 1597,
+          "plateau": 20000,
+          "slack": 2
+        },
+        {
+          "flags": 1597,
+          "plateau": 20000,
+          "slack": 6
+        },
+        {
+          "flags": 1597,
+          "plateau": 10000,
+          "slack": 4
+        },
+        {
+          "flags": 1597,
+          "plateau": 50000,
+          "slack": 4
+        },
+        {
+          "flags": 9789,
+          "plateau": 20000,
+          "slack": 2
+        },
+        {
+          "flags": 9789,
+          "plateau": 20000,
+          "slack": 6
+        },
+        {
+          "flags": 9789,
+          "plateau": 10000,
+          "slack": 4
+        },
+        {
+          "flags": 9789,
+          "plateau": 50000,
+          "slack": 4
+        },
+        {
+          "flags": 5677,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 5677,
+          "plateau": 20000,
+          "slack": 2
+        },
+        {
+          "flags": 5677,
+          "plateau": 20000,
+          "slack": 6
+        },
+        {
+          "flags": 5677,
+          "plateau": 10000,
+          "slack": 4
+        },
+        {
+          "flags": 5677,
+          "plateau": 50000,
+          "slack": 4
+        },
+        {
+          "flags": 5689,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 5689,
+          "plateau": 20000,
+          "slack": 2
+        },
+        {
+          "flags": 5689,
+          "plateau": 20000,
+          "slack": 6
+        },
+        {
+          "flags": 5689,
+          "plateau": 10000,
+          "slack": 4
+        },
+        {
+          "flags": 5689,
+          "plateau": 50000,
+          "slack": 4
+        }
+      ],
+      "formats": "kk5,sw4,ul5,ug5",
+      "groups_per_format": 6,
+      "launch_steps": 2000,
+      "min_mode_overlap": true,
+      "no_publish_catalog": true,
+      "no_telemetry": false,
+      "quantum": 0.5,
+      "seed": 3300,
+      "session": {
+        "group_id": "group-3639d99107012b68fccef503e5277e0c",
+        "group_title": "03 Slack and plateau screening",
+        "id": "session-4aeab79c2ec5414fb60fb3de9fa84f70",
+        "title": "ATS Adaptive Portfolio Screening"
+      },
+      "walkers": 4096
+    },
+    "dataset_sha256": "e71c809107d1ba028c9a53e6edf98b3925ec5f5984638e9f4149fc31d91b30a0",
+    "format": "ug5",
+    "group": 2,
+    "policy": "collect-paired",
+    "quanta": 4,
+    "recovered": true,
+    "rollout_kernel_s": 1.922350247383118,
+    "rollout_wall_s": 2.016132113,
+    "seed": 3320,
+    "source_revision": "20afb502dace2849a543781b4f4e7155718d0bc5",
+    "start_hash": "1fcee1bfeb137a730ef3721439b2c60be754986871eee03d5884c308a8c5c337",
+    "start_rank": 70,
+    "timestamp_source": "archive import time"
+  },
+  "rank": 68,
+  "repository": "https://github.com/hipotures/adaptive-tensor-search",
+  "ring": "Z_T",
+  "schema": 1,
+  "sha256": "29f97c322097a5a15cc592a1522d0b7cec95c97a1d4d67396e36471cceb3d691",
+  "verification": "Rust exact identity and RaD independent rational verifier"
+}

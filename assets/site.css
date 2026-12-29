@@ -314,3 +314,13 @@ body[data-page=home] .tm-sidebar{display:none}
   #rank-bounds td:nth-child(6){grid-column:4;text-align:right;font-size:var(--tm-text-xs);color:var(--tm-text-2)}
 }
 #lc-detail-meta{max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+.lc-exact{text-decoration:underline;text-underline-offset:2px}
+#lc-evidence:not(:empty){margin-bottom:var(--tm-space-4)}
+#rank-bounds tr:target{background:color-mix(in srgb,var(--pos) 12%,transparent)}
+#rank-bounds tr{scroll-margin-top:6rem}
+@media(max-width:640px){
+  #lc-matrix-wrap :is(td,th){padding-inline:7px}
+  #lc-matrix-wrap tr:not(.lc-group)>:first-child{position:sticky;left:0;background:var(--tm-surface);z-index:1}
+  #lc-matrix-note{display:none}
+  #lc-detail-panel .tm-panel__head{flex-wrap:wrap}
+}

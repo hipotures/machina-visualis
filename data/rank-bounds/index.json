@@ -7,7 +7,8 @@
     "upper": 18,
     "proof": "sg3-proof.txt",
     "scheme": "sg3_r18_trace_zt.scheme.txt",
-    "review": "Internal review"
+    "review": "Internal review",
+    "added_utc": "2026-12-29T16:55:00Z"
   },
   {
     "shape": "sg3",
@@ -17,7 +18,8 @@
     "upper": 18,
     "proof": "sg3-proof.txt",
     "scheme": "sg3_r18_trace_zt.scheme.txt",
-    "review": "Internal review"
+    "review": "Internal review",
+    "added_utc": "2026-12-29T16:55:00Z"
   },
   {
     "shape": "wg3",
@@ -27,7 +29,8 @@
     "upper": 18,
     "proof": "sg3-proof.txt",
     "scheme": "wg3_r18_trace_zt.scheme.txt",
-    "review": "Internal review"
+    "review": "Internal review",
+    "added_utc": "2026-12-29T16:55:00Z"
   },
   {
     "shape": "wg3",
@@ -37,6 +40,29 @@
     "upper": 18,
     "proof": "sg3-proof.txt",
     "scheme": "wg3_r18_trace_zt.scheme.txt",
-    "review": "Internal review"
+    "review": "Internal review",
+    "added_utc": "2026-12-29T16:55:00Z"
+  },
+  {
+    "shape": "kt4",
+    "domain": "F2",
+    "kind": "ordinary",
+    "lower": 15,
+    "upper": 15,
+    "proof": "kt4-proof.txt",
+    "scheme": "kt4_r15_flip_z.scheme.txt",
+    "review": "Internal review",
+    "added_utc": "2026-12-29T17:25:00Z"
+  },
+  {
+    "shape": "kt4",
+    "domain": "Z",
+    "kind": "ordinary",
+    "lower": 15,
+    "upper": 15,
+    "proof": "kt4-proof.txt",
+    "scheme": "kt4_r15_flip_z.scheme.txt",
+    "review": "Internal review",
+    "added_utc": "2026-12-29T17:25:00Z"
   }
 ]

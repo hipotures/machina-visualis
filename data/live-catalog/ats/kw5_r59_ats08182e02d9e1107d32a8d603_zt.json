@@ -1,0 +1,98 @@
+{
+  "discovered_utc": "2026-12-18T11:16:04.259Z",
+  "format": "kw5",
+  "isomorphic_twin": false,
+  "original_format": "kw5",
+  "original_sha256": "08182e02d9e1107d32a8d6031f344604d9fe2d40001d84a0719a8c7f4cea11ed",
+  "provenance": {
+    "budget": {
+      "budget_check_interval": 30.0,
+      "budget_data_sha256": null,
+      "budget_min_probability": 0.25,
+      "budget_mode": "fixed",
+      "device": 0,
+      "dwell_mode": "fixed",
+      "extra_arm": [
+        {
+          "flags": 38461,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 5693,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 5677,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 5689,
+          "plateau": 20000,
+          "slack": 4
+        },
+        {
+          "flags": 9789,
+          "plateau": 50000,
+          "slack": 4
+        },
+        {
+          "flags": 1597,
+          "plateau": 50000,
+          "slack": 4
+        },
+        {
+          "flags": 5689,
+          "plateau": 20000,
+          "slack": 2
+        },
+        {
+          "flags": 5689,
+          "plateau": 50000,
+          "slack": 4
+        }
+      ],
+      "joint_mode": "random",
+      "launch_steps": 2000,
+      "max_arms": 32,
+      "max_seconds": null,
+      "migration_gap": 0,
+      "min_dwell_quanta": 1,
+      "min_mode_overlap": true,
+      "no_telemetry": false,
+      "paired_sha256": null,
+      "publish_catalog": false,
+      "quantum": 0.5,
+      "resident_limit_mib": 8192,
+      "reward": "local",
+      "seconds": 2.0,
+      "seed": 9999,
+      "stagnation_limit": 300.0,
+      "static_flags": null,
+      "walker_state": "persistent",
+      "walkers": 4096
+    },
+    "campaign": "ats-66ce8ff7f66743418ceab9cd352ab1b5",
+    "case": "custom",
+    "format": "kw5",
+    "policy": "frontier-ml",
+    "recovered": true,
+    "repeat": 0,
+    "seed": 9999,
+    "source_revision": "20afb502dace2849a543781b4f4e7155718d0bc5",
+    "start_hash": "4d112b480417220ab5b1a68f33c273fa7f571463787c1cd4c64c447ee6b09776",
+    "start_rank": 100,
+    "timestamp_source": "archive import time",
+    "trial_kernel_s": 1.7830498933792118,
+    "trial_wall_s": 2.006445759,
+    "walker_state": "persistent"
+  },
+  "rank": 59,
+  "repository": "https://github.com/hipotures/adaptive-tensor-search",
+  "ring": "Z_T",
+  "schema": 1,
+  "sha256": "08182e02d9e1107d32a8d6031f344604d9fe2d40001d84a0719a8c7f4cea11ed",
+  "verification": "Rust exact identity and RaD independent rational verifier"
+}

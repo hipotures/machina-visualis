@@ -15,3 +15,9 @@ in the separate Visualis repository.
 Review changes, verify affected pages, record unverified claims and commit and
 push completed work through the normal repository workflow. No force pushes
 or history rewrites.
+
+The live rank catalog is maintained in data/live-catalog/ and data/rank-bounds/.
+Follow README.md for witness metadata, attribution and evidence. Run
+node scripts/catalog.mjs --write and commit both generated indexes with the inputs.
+Use node scripts/catalog.mjs and node scripts/test-catalog.mjs before pushing.
+Keep the historical manifest immutable. Do not send new records to RaD.

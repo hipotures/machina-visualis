@@ -22,12 +22,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: sh scripts/sync-brand.sh --check
       - run: node scripts/check-shell.mjs
-      - run: node scripts/check-rank-bounds.mjs
+      - run: node scripts/catalog.mjs
+      - run: node scripts/test-catalog.mjs
       - name: Assemble the static site
         run: |
           mkdir -p _site/vendor
           cp -r index.html bilinear flip-graph erdos-gyarfas assets data figures _site/
           cp -r vendor/the-mechanics _site/vendor/
+          sed -i "s/name=\"site-revision\" content=\"\"/name=\"site-revision\" content=\"$GITHUB_SHA\"/" _site/bilinear/live-catalog.html
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

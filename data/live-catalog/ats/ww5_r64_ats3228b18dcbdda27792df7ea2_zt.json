@@ -1,0 +1,42 @@
+{
+  "discovered_utc": "2026-12-17T19:32:41Z",
+  "format": "ww5",
+  "isomorphic_twin": false,
+  "original_format": "ww5",
+  "original_sha256": "3228b18dcbdda27792df7ea213e60c77cbcefe2ec3d0e8c35e69707fb46d8c4e",
+  "provenance": {
+    "budget": {
+      "device": 0,
+      "dwell_mode": "fixed",
+      "joint_mode": "learned",
+      "launch_steps": 2000,
+      "max_arms": 32,
+      "migration_gap": 0,
+      "min_dwell_quanta": 1,
+      "no_telemetry": false,
+      "paired_sha256": "29de424a84022d87373a0bd234f847f65b4ce549667d8ab6c352805d2701859a",
+      "publish_catalog": false,
+      "quantum": 0.5,
+      "resident_limit_mib": 8192,
+      "reward": "local",
+      "seconds": 180.0,
+      "seed": 4,
+      "static_flags": null,
+      "walker_state": "persistent",
+      "walkers": 4096
+    },
+    "campaign": "ats-8df4f8ab40a34b72a935915c21e1c9a3",
+    "policy": "frontier-ml",
+    "recovered": true,
+    "repeat": 1,
+    "seed": 5,
+    "source_revision": "c158a750057ae0b0885fd417bfc603152be20276",
+    "timestamp_source": "witness file mtime"
+  },
+  "rank": 64,
+  "repository": "https://github.com/hipotures/adaptive-tensor-search",
+  "ring": "Z_T",
+  "schema": 1,
+  "sha256": "3228b18dcbdda27792df7ea213e60c77cbcefe2ec3d0e8c35e69707fb46d8c4e",
+  "verification": "Rust exact identity and RaD independent rational verifier"
+}

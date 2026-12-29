@@ -1,0 +1,23 @@
+{
+  "discovered_utc": "2026-12-18T22:03:22.791Z",
+  "format": "sl5",
+  "isomorphic_twin": false,
+  "original_format": "sl5",
+  "original_sha256": "173359d0fd4398829fb9fd58e356b318cf91a6b1a9d3590bd882df49be1c45b0",
+  "provenance": {
+    "campaign": "ats-973d89895b8f4803974a7fded9714385",
+    "case": "custom",
+    "lift_input_ring": "F2",
+    "lift_input_sha256": "eac3bbc91db245cd587d0cae1a06a3788f5cc2d591b81c7916544a066df35333",
+    "policy": "static",
+    "repeat": 0,
+    "seed": 5000,
+    "source_revision": "723b8069995863c065b6a22cc52efbdde4492c5b"
+  },
+  "rank": 52,
+  "repository": "https://github.com/hipotures/adaptive-tensor-search",
+  "ring": "Z_T",
+  "schema": 1,
+  "sha256": "173359d0fd4398829fb9fd58e356b318cf91a6b1a9d3590bd882df49be1c45b0",
+  "verification": "Rust exact identity and RaD independent rational verifier"
+}

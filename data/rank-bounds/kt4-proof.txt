@@ -1,0 +1,650 @@
+Exact bilinear rank of kt4 over F₂ and ℤ
+Computer-assisted proof. Internal review only. No priority claim.
+
+Let A and B be independent alternating 4 × 4 matrices. Each has a zero
+diagonal and six free upper entries. The entry below each is its negative,
+also in characteristic two. The map T = kt4 returns the upper triangle of
+ABᵀ, including the diagonal. We use these coordinate orders throughout.
+
+    a1,...,a6 and b1,...,b6    12 13 14 23 24 34
+    c1,...,c10                11 12 13 14 22 23 24 33 34 44
+
+Ordinary bilinear rank over a ring is the least r for which
+    T(A,B) = Σ_{i=1}^r f_i(A) g_i(B) z_i
+with linear forms on the two inputs and output vectors over that ring.
+
+Theorem. R_F₂(T) = R_ℤ(T) = 15.
+
+The lower bound uses an exhaustive finite search. Two substitutions
+reduce the question to covering nine-dimensional spaces of matrices by
+twelve products. Sections 1–4 give the reduction and both searches.
+Section 5 contains the integer formula. Section 6 explains how to replay
+the proof from this file alone. The result gives no matching lower bound
+over ℚ, ℂ or larger binary fields and makes no claim about border rank.
+
+
+1. Removing two products over F₂
+
+Let u be the A34 coordinate vector and v the B12 coordinate vector.
+Write D_ij for the output with ones at ii and jj and zeros elsewhere.
+The selected upper entries of ABᵀ give
+
+    T(u,B) = B34 D_34,     T(A,v) = A12 D_12,     T(u,v) = 0.
+
+For linear forms with f(u) = g(v) = 1, let T_{f,g} be the restriction
+to ker f × ker g. Then
+
+    R(T) = 2 + min_{f,g} R(T_{f,g}).
+
+Indeed, in a minimal decomposition some left form f is nonzero on u,
+since T(u,·) is nonzero. Restricting to ker f kills that term. The
+equation f(A) = 0 determines A34, leaving A12 free. Thus T(·,v) is
+still nonzero on ker f. Some surviving term has right form g nonzero on
+v. Restricting to ker g kills that second term. This proves that some
+restriction has rank at most R(T) − 2.
+
+Conversely, for any allowed pair, A′ = A + f(A)u and B′ = B + g(B)v
+lie in the indicated kernels. By bilinearity,
+
+    T(A,B) = T_{f,g}(A′,B′) + f(A) B34 D_34 + A12 g(B) D_12.
+
+Hence two extra products suffice for every pair. To rule out rank ≤ 14,
+we must rule out rank ≤ 12 for all 32 × 32 = 1,024 restrictions. With
+the first coordinate as the least significant bit, f ranges from 32 to
+63 and g takes every odd value from 1 to 63.
+
+
+2. The nine-dimensional slice space
+
+Write A = (a,b,c,d,e,F) and B = (G,h,i,j,k,l), using the six input
+coordinates above. The two kernel equations give F as a linear form in
+a,b,c,d,e and G as a linear form in h,i,j,k,l. Regard each output as a
+5 × 5 coefficient matrix with these row and column variables. The span
+W of the ten matrices has dimension nine for every choice of F and G.
+
+    Output    Form over F₂      Pivot
+    11        aG + bh + ci      ci
+    22        aG + dj + ek      ek
+    33        bh + dj + Fl      bh
+    12        bj + ck           bj
+    34        bi + dk           bi
+    13        aj + cl           cl
+    14        ak + bl           bl
+    23        ah + el           el
+    24        ai + dl           dl
+
+Each pivot has coefficient one in its row and zero in all later rows.
+This proves independence. The omitted 44 slice is the sum of 11, 22
+and 33 since each product on the same input edge occurs twice on the
+diagonal. Both searches also compute dim W directly from the map.
+
+
+3. A covering criterion
+
+Put M = Mat_{5×5}(F₂) and let π be the quotient map onto M/W. The rank
+of T_{f,g} is at most 12 exactly when W lies in the span of at most 12
+rank-one matrices. A bilinear scheme supplies the matrices from its
+pairs of forms. Conversely, expressing each slice as a linear combination
+of the matrices gives the output coefficients of a scheme.
+
+Choose a basis from such a spanning family and extend it to 12 independent
+rank-one matrices. This is possible since the matrix units span M. Their
+span U contains W and equals π⁻¹(H) for H = π(U) of dimension 12 − 9 = 3.
+This step also covers schemes with fewer than twelve terms. Conversely,
+if the rank-one matrices in some π⁻¹(H) span all twelve dimensions, they
+contain a basis and give a cover.
+
+The quotient has dimension 25 − 9 = 16. Let L(x) consist of all rank-one
+matrices with image x, and put w(x) = |L(x)|. There are exactly 31² = 961
+distinct rank-one matrices stᵀ, since s,t are nonzero binary five-vectors
+and 1 is the only nonzero scalar. For every restriction the calculations
+check w(0) = 0 and w(x) ≤ 4 for all x.
+
+For a three-dimensional H, define d(H) as the dimension of the span in M
+of all the matrices in its fibers L(x), x ∈ H. A cover requires at least
+twelve such matrices and their images must span H. The final test is
+d(H) = 12. Both searches compute d(H) by binary elimination on 25 bits.
+
+
+4. Why the searches cover all possibilities
+
+Search A (cover.cpp). Call a nonzero point heavy if w(x) ≥ 2. A binary
+three-space H has seven nonzero points. Classify H by the dimension of
+the span of its heavy points.
+
+  • At most one dimension. There is at most one heavy point. The fibers
+    contain at most 4 + 6 = 10 matrices in total.
+
+  • Two dimensions. Two distinct heavy points a,b determine the three
+    nonzero points a,b,a+b in that span. Each of the four other points
+    contributes at most one matrix. The three points must contribute at
+    least eight. Try every such pair and every occupied point c outside
+    their span having w(c) = 1. Such a point is necessary for the images
+    to span H. Check that the other three outside fibers have size at
+    most one and that the total is at least twelve.
+
+  • Three dimensions. Some three heavy points form a basis. Try every
+    such independent triple and retain those with total at least twelve.
+
+Sort the seven nonzero labels to identify duplicates before testing d(H).
+
+Search B (test.cpp). Choose a point p of largest weight in H, breaking
+ties by smaller label. Try all possibilities for p. The remaining six
+nonzero points form three pairs {x,x+p} modulo the span of p. Use the
+smaller label as representative, even when its own fiber is empty. This
+sets the highest occupied bit of p to zero in the representative. Such
+representatives are closed under XOR. Two distinct nonzero pairs with
+representatives x,y determine the third, represented by x XOR y.
+
+Order pairs by decreasing sum of weights, breaking ties by smaller
+representative. Let X ≥ Y ≥ Z be their three sums and b = 12 − w(p).
+The necessary inequalities are
+
+    7w(p) ≥ 12,    3X ≥ b,    X + 2Y ≥ b,    X + Y + Z ≥ b.
+
+Indeed the last left side is at most X + 2Y and at most 3X. At least
+two pairs must be occupied for the images to span H modulo p. Enumerate
+all permitted first and second pairs, reconstruct the third (which may
+be empty), and enforce the ordering of p and of all three pairs. This
+visits each surviving H once. A separate positive control uses nine
+independent matrices supported on twelve matrix units. Search B finds
+a cover for that example.
+
+Search A expands products of coefficients and eliminates from the high
+bit. Search B evaluates the map on pairs of kernel basis elements and
+eliminates from the low bit. Neither uses a symmetry reduction. Both
+give the same occupied fiber counts and candidate counts for every
+restriction, and the same aggregate distribution below. Each count is
+a number of pairs ((f,g), H) surviving the necessary conditions.
+
+    d(H)           5        6       7        8       9     10   11   12
+    Count     70,048  340,960  91,712  107,072  52,032  5,888   64    0
+
+Of 667,776 candidates, none spans the required twelve dimensions.
+Every restriction has rank at least 13. Section 1 gives R_F₂(T) ≥ 15.
+
+
+5. Integer upper bound and conclusion
+
+The following 15 products and ten output combinations are from flip-cpd
+by K. Khoruzhii, P. Gelß and S. Pokutta. The original integer formula is
+reproduced verbatim, including its coefficients of magnitude two.
+The MIT notice below applies to this third-party formula.
+
+https://github.com/khoruzhii/flip-cpd/blob/9eeb17f487f14103d7128cf290ae61535d8983b1/data/schemes_paper/kt-444-rank15-rec-0-0-0-z.txt
+
+BEGIN formula
+m1  = (a3 - a4)(b6)
+m2  = (a1 - a5)(2b2 + b6)
+m3  = (a1)(b1 + b2 + b4)
+m4  = (a3)(b3 - b6)
+m5  = (a5)(b5 + b6)
+m6  = (a2 - a3)(b3 - b5 - b6)
+m7  = (a2)(b3 - b4 - b5 - b6)
+m8  = (a2 - a3 + a4)(b5 + b6)
+m9  = (a1 - a2)(b2 + b3 - b4 - b5)
+m10 = (a1 - a4)(b4)
+m11 = (a1)(b1 + b2 + b3)
+m12 = (a1 - a3)(b3)
+m13 = (a4 - a5 + a6)(b6)
+m14 = (a1 - 2a5)(b2 + b6)
+m15 = (a1 - a2)(b2)
+
+c1  = m11 - m12 - m15
+c2  = m4 + m6 - m7
+c3  = -m3 - m4 + m11 - m12
+c4  = m3 + m7 + m9 - m11 - m15
+c5  = -m2 + m3 + m5 - m10 + m14
+c6  = m2 - m14
+c7  = m1 + m4 + m12
+c8  = m1 + m2 + m3 + m4 - m10 - m11 + m12 + m13 - m14 - m15
+c9  = m1 + m4 + m6 + m8
+c10 = m1 + m4 + m5 + m13
+END formula
+
+MIT License
+
+Copyright (c) 2025 Kirill Khoruzhii
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Evaluation on all 36 pairs of coordinate vectors checks every one of
+the 360 integer coefficients against ABᵀ. The counts are 20 entries +1,
+4 entries −1 and 336 zeros. By bilinearity this proves the formula.
+Reducing any integer decomposition modulo two cannot increase its length.
+Together the bounds give
+
+    15 ≤ R_F₂(T) ≤ R_ℤ(T) ≤ 15.
+
+
+6. Reproduction
+
+Save this UTF-8 text as kt4-proof.txt. On Linux with Python 3.10+ and
+g++ supporting C++17 and 32-bit int, inspect the sources below and run
+the following command from the directory containing the file.
+
+    sed -n '/^# BEGIN REPLAY$/,/^# END REPLAY$/p' kt4-proof.txt | python3 -IB - kt4-proof.txt
+
+This extracts the Python code, which reads the formula and both C++
+sources here, compiles in a temporary directory and runs both complete
+searches with assertions enabled. It also checks the 15 single-product
+deletions, all 984,064 quotient images using the fixed pivots in section
+2, the positive control, the full transcripts by SHA-256, and the final
+counts. No other data or network access is required.
+
+A successful run ends with the line
+
+    PASS kt4: 1024 restrictions, 667776 candidates, 0 covers, rank 15 over F2 and Z.
+
+An incomplete run gives no conclusion. In particular, test.cpp needs the
+argument full and its TOTAL line must appear. Finding a cover would also
+return exit status zero in that program.
+
+BEGIN cover.cpp
+// Exhaustive binary kt4 audit. No symmetry reduction. C++17.
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstdio>
+#include <set>
+#include <vector>
+#ifdef NDEBUG
+#error Run with assertions
+#endif
+using namespace std;
+using Points = array<int,7>;
+
+struct Basis {
+    int pivot[25]{}, rank=0;
+    int reduce(int x) const {
+        for(int i=24;i>=0;--i) if(x & (1<<i)) x ^= pivot[i];
+        return x;
+    }
+    void add(int x){
+        x=reduce(x);
+        if(!x) return;
+        pivot[31-__builtin_clz((unsigned)x)] = x;
+        ++rank;
+    }
+};
+
+int outer(int a,int b) {
+    int t=0;
+    for(int i=0;i<5;++i) if((a>>i)&1) t ^= b<<(5*i);
+    return t;
+}
+
+// alpha in [0,31] gives A34 in terms of A12,..,A24.
+// beta in [0,31] gives B12 in terms of B13,..,B34.
+Basis slices(int alpha,int beta){
+    int a[4][4]{},b[4][4]{},e=0;
+    for(int i=0;i<4;i++) for(int j=i+1;j<4;j++,e++){
+        a[i][j]=a[j][i]= e==5 ? alpha : (1<<e);
+        b[i][j]=b[j][i]= e==0 ? beta : (1<<(e-1));
+    }
+    Basis w;
+    for(int i=0;i<4;i++) for(int j=i;j<4;j++){
+        int slice=0;
+        for(int k=0;k<4;k++) slice ^= outer(a[i][k],b[j][k]);
+        w.add(slice);
+    }
+    assert(w.rank==9);
+    return w;
+}
+
+struct Fiber { int size=0, elements[4]{}; };
+static Fiber fiber[65536];
+long long total[13]{}, triples, lines;
+int cover(int alpha,int beta){
+    auto w=slices(alpha,beta);
+    vector<int> all,heavy;
+    for(int a=1;a<32;a++) for(int b=1;b<32;b++) {
+        int m=outer(a,b), r=w.reduce(m), label=0;
+        for(int i=24;i>=0;--i) if(!w.pivot[i]) label=2*label+((r>>i)&1);
+        assert(label>0 && label<65536);
+        auto &f=fiber[label];
+        assert(f.size<4);
+        f.elements[f.size++]=m;
+        if(f.size==1) all.push_back(label);
+        if(f.size==2) heavy.push_back(label);
+    }
+    set<Points> found;
+    auto consider=[&](int a,int b,int c){
+        Points h{a,b,c,a^b,a^c,b^c,a^b^c};
+        sort(h.begin(),h.end());
+        assert(h[0]!=0);
+        found.insert(h);
+    };
+    int n=(int)heavy.size();
+    for(int i=0;i<n;i++) for(int j=0;j<i;j++){
+        int a=heavy[i], b=heavy[j], d=a^b;
+        int mass=fiber[a].size+fiber[b].size+fiber[d].size;
+        // The heavy points span a line. Each off-line fiber has size at most one.
+        if(mass>=8) {
+            ++lines;
+            for(int c:all){
+                if(c==a || c==b || c==d) continue;
+                if(fiber[c].size!=1 || fiber[a^c].size>1 ||
+                    fiber[b^c].size>1 || fiber[d^c].size>1) continue;
+                if(mass+1+fiber[a^c].size+fiber[b^c].size+fiber[d^c].size>=12)
+                    consider(a,b,c);
+            }
+        }
+        // A heavy basis. All seven points are determined by the three.
+        triples+=j;
+        for(int k=0;k<j;k++){
+            int c=heavy[k];
+            if(c==d) continue;
+            if(mass+fiber[c].size+fiber[a^c].size+fiber[b^c].size+fiber[d^c].size>=12)
+                consider(a,b,c);
+        }
+    }
+    int ranks[13]{};
+    for(auto h:found){
+        Basis u;
+        for(int x:h) for(int i=0;i<fiber[x].size;i++) u.add(fiber[x].elements[i]);
+        assert(u.rank<=12);
+        ++ranks[u.rank];
+        ++total[u.rank];
+        if(u.rank==12) {
+            printf("COVER alpha=%d beta=%d",alpha,beta);
+            for(int x:h) for(int i=0;i<fiber[x].size;i++) printf(" %x",fiber[x].elements[i]);
+            puts("");
+            return 1;
+        }
+    }
+    printf("%d %d %zu %d %zu",32+alpha,1+2*beta,all.size(),n,found.size());
+    for(int i=0;i<=12;++i) printf(" %d",ranks[i]);
+    puts("");
+    for(int x:all) fiber[x].size=0;
+    return 0;
+}
+int main(){
+    puts("f g nonempty heavy candidates r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12");
+    for(int a=0;a<32;a++) for(int b=0;b<32;b++) if(cover(a,b)) return 1;
+    printf("pairs 1024 triples %lld heavy_pair_extensions %lld\n",triples,lines);
+    for(int i=0;i<=12;i++) if(total[i]) printf("rank %d count %lld\n",i,total[i]);
+    puts("No cover by 12.");
+}
+END cover.cpp
+
+BEGIN test.cpp
+#include <cstdio>
+#include <cassert>
+#include <algorithm>
+#include <vector>
+
+struct Basis {
+    int b[25]{}, n=0;
+    bool add(int a) {
+        while(a) {
+            int k=__builtin_ctz(a);
+            if(!b[k]) { b[k]=a; ++n; return true; }
+            a^=b[k];
+        }
+        return false;
+    }
+    int quotient(int a) const {
+        int y=0;
+        for(int i=0;i<25;++i)
+            if(!b[i]) y=y*2+((a>>i)&1);
+            else if(a>>i&1) a^=b[i];
+        return y;
+    }
+};
+
+int edge(int i,int j) {
+    constexpr int e[4][4]={{0,1,2,4},{1,0,8,16},{2,8,0,32},{4,16,32,0}};
+    return e[i][j];
+}
+Basis slices(int f,int g) {
+    Basis W;
+    for(int i=0;i<4;i++) for(int j=i;j<4;j++) {
+        int t=0;
+        for(int h=0;h<5;h++) for(int l=0;l<5;l++) {
+            int A=(1<<h)|(((f>>h)&1)<<5), B=(2<<l)|((g>>(l+1))&1);
+            assert(!__builtin_parity(A&f) && !__builtin_parity(B&g));
+            for(int k=0;k<4;k++)
+                if( (A&edge(i,k)) && (B&edge(j,k)) ) t^=1<<(5*h+l);
+        }
+        W.add(t);
+    }
+    assert(W.n==9);
+    return W;
+}
+constexpr int N=65536;
+std::vector<int> cls[N];
+int w[N];
+bool higher(int a,int b) {return w[a]!=w[b]?w[a]>w[b]:a<b;}
+
+long long checks=0,passed=0;
+long long ranks[13]{};
+bool test(int f,int g,Basis W) {
+    for(int i=0;i<N;i++) {cls[i].clear(); w[i]=0;}
+    std::vector<int> points;
+    for(int a=1;a<32;a++) for(int b=1;b<32;b++) {
+        int m=0;
+        for(int i=0;i<5;i++) if(a>>i&1) m|=b<<(5*i);
+        int q=W.quotient(m);
+        if(w[q]++==0 && q) points.push_back(q);
+        cls[q].push_back(m);
+    }
+    std::sort(points.begin(),points.end(),higher);
+    long long prev=checks,prevpass=passed;
+    for(int p:points) {
+        if(w[0]+7*w[p]<12) break;
+        int need=12-w[0]-w[p];
+        auto weight=[p](int x){return w[x]+w[x^p];};
+        auto ok=[p](int x){return !higher(x,p) && !higher(x^p,p);};
+        auto before=[&](int a,int b){return weight(a)!=weight(b)?weight(a)>weight(b):a<b;};
+        std::vector<int> pairs;
+        for(int q:points) {
+            int r=q^p;
+            if(q==p || (w[r] && r<q) || !ok(q)) continue;
+            pairs.push_back(std::min(q,r));
+        }
+        std::sort(pairs.begin(),pairs.end(),before);
+        // In the target data even counting all representatives, one pair never suffices.
+        if(f && !pairs.empty()) assert(weight(pairs[0])<need);
+        for(int i=0;i<(int)pairs.size();i++) {
+            int x=pairs[i];
+            if(3*weight(x)<need) break;
+            int rem=need-weight(x);
+            for(int j=i+1;j<(int)pairs.size();j++) {
+                int y=pairs[j];
+                if(2*weight(y)<rem) break;
+                // All coset labels have zero at the highest set bit of p.
+                int z=x^y;
+                if(weight(z)+weight(y)<rem || !before(y,z) || !ok(z)) continue;
+                checks++;
+                Basis E;
+                int chosen[12];
+                for(int u:{0,p,x,x^p,y,y^p,z,z^p}) for(int m:cls[u]) {
+                    int k=E.n;
+                    if(E.add(m)){assert(k<12); chosen[k]=m;}
+                }
+                ++ranks[E.n];
+                if(E.n==12) {
+                    passed++;
+                    for(int t:W.b) assert(!E.add(t));
+                    std::printf("%s f=%d g=%d matrices",f?"WITNESS":"CONTROL",f,g);
+                    for(int m:chosen) std::printf(" %d",m);
+                    std::puts("");
+                    return true;
+                }
+            }
+        }
+    }
+    std::printf("f=%2d g=%2d dim=%d w0=%d max=%d occupied=%zu checked=%lld passed=%lld\n",
+        f,g,W.n,w[0],w[points[0]],points.size(),checks-prev,passed-prevpass);
+    std::fflush(stdout);
+    return false;
+}
+int main(int argc, char **) {
+    const bool full=argc>1;
+    // Positive control: W lies inside the span of twelve coordinate units.
+    Basis control;
+    int pos[]={0,6,12,18,24,1,7,13,19,20,2,8};
+    int image[]={1,2,4,3,5,6,7,3,3,5,6,7};
+    for(int i=3;i<12;i++) {
+        int row=1<<pos[i];
+        for(int j=0;j<3;j++) if(image[i]>>j&1) row^=1<<pos[j];
+        control.add(row);
+    }
+    assert(control.n==9);
+    if(!test(0,0,control)) return 2;
+    passed=checks=0;
+    for(auto &r:ranks) r=0;
+    for(int f=32;f<(full?64:34);f++) for(int g=1;g<64;g+=2) if(test(f,g,slices(f,g))) return 0;
+    for(int i=0;i<=12;++i) if(ranks[i]) std::printf("rank=%d count=%lld\n",i,ranks[i]);
+    std::printf("TOTAL restrictions=%d checked=%lld passed=%lld\n",full?1024:64,checks,passed);
+}
+END test.cpp
+
+# BEGIN REPLAY
+from collections import Counter
+from hashlib import sha256
+from itertools import combinations
+from pathlib import Path
+from subprocess import check_output
+from tempfile import TemporaryDirectory
+import re
+import sys
+
+if not __debug__:
+    raise RuntimeError("Enable assertions")
+
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+expected = {5:70048, 6:340960, 7:91712, 8:107072, 9:52032, 10:5888, 11:64}
+
+
+def section(name):
+    start, stop = "\nBEGIN " + name + "\n", "\nEND " + name + "\n"
+    assert text.count(start) == text.count(stop) == 1
+    return text.split(start)[1].split(stop)[0] + "\n"
+
+
+def form(expr, letter, variables):
+    value = 0
+    for term in expr.replace("-", "+-").lstrip("+").split("+"):
+        m = re.fullmatch("(-?)([0-9]*)" + letter + "([1-9][0-9]*)", term)
+        assert m, term
+        sign, scale, i = m.groups()
+        value += (-1 if sign else 1) * int(scale or "1") * variables[int(i)-1]
+    return value
+
+
+def output(data, a, b):
+    products = []
+    for i in range(1,16):
+        left, right = re.fullmatch(r"\(([^()]*)\)\(([^()]*)\)", data["m"+str(i)]).groups()
+        products.append(form(left, "a", a) * form(right, "b", b))
+    return [form(data["c"+str(i)], "m", products) for i in range(1,11)]
+
+
+def skew(a):
+    rows = [[0]*4 for _ in range(4)]
+    for x, (i,j) in zip(a, combinations(range(4),2)):
+        rows[i][j], rows[j][i] = x, -x
+    return rows
+
+
+def verify(data):
+    units = [[int(i == j) for i in range(6)] for j in range(6)]
+    counts = Counter()
+    for a in units:
+        for b in units:
+            r,s = skew(a),skew(b)
+            target = [sum(x*y for x,y in zip(r[i],s[j]))
+                      for i in range(4) for j in range(i,4)]
+            if output(data,a,b) != target:
+                return False
+            counts.update(target)
+    assert counts == {-1:4, 0:336, 1:20}
+    return True
+
+
+witness = section("formula")
+assert sha256(witness.encode()).hexdigest() == "006d1643e8e315b5d95c33112d08f15fa297776a5975329a3b4fe8e39e0b37e1"
+lines = [line.replace(" ","") for line in witness.splitlines() if line.strip()]
+data = dict(line.split("=") for line in lines)
+assert len(lines) == len(data) == 25 and verify(data)
+for i in range(1,16):
+    assert not verify(data | {"m"+str(i):"(0a1)(b1)"})
+print("Integer formula passed 360 coefficient checks and 15 deletion controls.")
+
+
+def cell(pair):
+    return 1 << (5 * "abcde".index(pair[0]) + "hijkl".index(pair[1]))
+
+
+ci,ek,bh,bj,bi,cl,bl,el,dl,dj,ck,dk,aj,ak,ah,ai = map(
+    cell, "ci ek bh bj bi cl bl el dl dj ck dk aj ak ah ai".split())
+products = [sum(b << (5*i) for i in range(5) if a & (1 << i))
+            for a in range(1,32) for b in range(1,32)]
+assert len(set(products)) == 961
+
+
+def sizes(f, g):
+    aG = g >> 1
+    Fl = sum(1 << (5*i+4) for i in range(5) if f & (1 << i))
+    rules = [(ci, ci ^ bh ^ aG), (ek, ek ^ dj ^ aG), (bh, bh ^ dj ^ Fl),
+             (bj, bj ^ ck), (bi, bi ^ dk), (cl, cl ^ aj), (bl, bl ^ ak),
+             (el, el ^ ah), (dl, dl ^ ai)]
+    residual = products
+    for pivot, layer in rules:
+        residual = [m ^ layer if m & pivot else m for m in residual]
+    count = Counter(residual)
+    assert 0 not in count and max(count.values()) <= 4
+    return len(count), sum(n >= 2 for n in count.values()), max(count.values())
+
+
+def run(tmp, name, digest, *args):
+    source = Path(tmp) / (name + ".cpp")
+    binary = Path(tmp) / name
+    source.write_text(section(source.name), encoding="utf-8")
+    check_output(["g++", "-std=c++17", "-O3", source, "-o", binary])
+    log = check_output([binary, *args])
+    assert sha256(log).hexdigest() == digest, name + " transcript mismatch"
+    return log.decode("ascii").splitlines()
+
+
+with TemporaryDirectory() as tmp:
+    A = run(tmp, "cover", "d92e5ef0578f08e13e933e57b1257ec48563a72d173d94659d8147e6822fe37f")
+    B = run(tmp, "test", "c7694106399d33fc4dae3fd29a7fb0299d4c12158fb063ea2bc1aca7b2ae1ef9", "full")
+
+assert A[-1] == "No cover by 12."
+assert re.fullmatch(r"CONTROL f=0 g=0 matrices( \d+){12}", B[0])
+assert B[-1] == "TOTAL restrictions=1024 checked=667776 passed=0"
+hist = Counter()
+for i in range(1024):
+    f, g = 32 + i//32, 1 + 2*(i%32)
+    occ, heavy, maximum = sizes(f,g)
+    af, ag, ao, ah_count, n, *counts = map(int, A[i+1].split())
+    assert (af,ag,ao,ah_count) == (f,g,occ,heavy)
+    assert len(counts) == 13 and min(counts) >= 0 and sum(counts) == n and counts[12] == 0
+    assert B[i+1] == (f"f={f:2d} g={g:2d} dim=9 w0=0 max={maximum} "
+                      f"occupied={occ} checked={n} passed=0")
+    hist.update({r:c for r,c in enumerate(counts) if c})
+assert dict(hist) == expected and sum(hist.values()) == 667776
+assert B[1025:-1] == [f"rank={r} count={c}" for r,c in expected.items()]
+print("Positive control passed. All quotient counts agree.")
+print("Dimensions and counts", sorted(hist.items()))
+print("PASS kt4: 1024 restrictions, 667776 candidates, 0 covers, rank 15 over F2 and Z.")
+# END REPLAY

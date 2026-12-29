@@ -1,9 +1,7 @@
-// Live catalog page: fetches rank-catalog.json directly from hipotures/rad and renders
-// the 19-family x (n = 4..10) matrix, interactive rank-descent inspector, octonions, and timeline.
-{
-const FEED_URL = 'https://raw.githubusercontent.com/hipotures/rad/main/matrix-multiplication-flip-graph/rank-catalog.json';
-const REPO_BLOB = 'https://github.com/hipotures/rad/blob/main/matrix-multiplication-flip-graph/';
-const REPO_COMMIT = 'https://github.com/hipotures/rad/commit/';
+import {renderBounds,domains} from './rank-bounds.js';
+
+const ROOT = '../data/live-catalog/';
+const FEED_URL = ROOT + 'rank-catalog.json';
 
 let CATALOG = null;
 let SELECTED = null; // { op, n }
@@ -39,21 +37,21 @@ function fmtShortUtc(iso) {
 }
 
 function blobUrl(rel) {
-  return rel ? REPO_BLOB + encodeURI(rel) : '#';
+  return rel ? ROOT + encodeURI(rel) : '#';
 }
 
-function commitLink(sha) {
-  if (!sha) return '—';
+function commitLink(sha,repo=CATALOG.history_repository) {
+  if (!sha) return '<a class="tm-link" href="' + CATALOG.repo_url + '/commits/main/data/">Site</a>';
   if (!/^[0-9a-f]{7,40}$/i.test(sha)) return `<span class="tm-mono tm-muted">${esc(sha)}</span>`;
   const short = sha.slice(0, 9);
-  return `<a class="tm-link tm-mono" href="${REPO_COMMIT}${esc(sha)}" target="_blank" rel="noopener">${esc(short)}</a>`;
+  return `<a class="tm-link tm-mono" href="${esc(repo)}/commit/${esc(sha)}" target="_blank" rel="noopener">${esc(short)}</a>`;
 }
 
 function cellMatchesFilter(cell) {
   if (!cell) return false;
   const isZt = cell.best_overall.ring === 'Z_T';
   if (RING_FILTER === 'zt') return isZt;
-  if (RING_FILTER === 'frac') return !isZt;
+  if (RING_FILTER === 'frac') return !isZt && cell.best_overall.ring !== 'Z';
   return true;
 }
 
@@ -70,12 +68,13 @@ function renderSummary(data) {
   $('st-schemes').textContent = s.archived_char0_schemes ?? '—';
   $('st-zt').textContent = ztWinners;
 
-  const sha = (data.head_commit || '').slice(0, 9);
+  const sha = document.querySelector('meta[name=site-revision]')?.content;
   const utc = (data.updated_utc || '').replace('T', ' ').replace('Z', ' UTC');
-  $('lc-status').innerHTML = `Updated <span class="tm-mono">${esc(utc)}</span> · commit ${commitLink(data.head_commit)}`;
+  $('lc-status').innerHTML = `Updated <span class="tm-mono">${esc(utc)}</span> · data ${esc(data.catalog_id.slice(7,16))}${sha ? ' · site ' + commitLink(sha,data.repo_url) : ''}`;
 
   const sel = $('lc-group-filter');
-  if (sel.options.length === 1 && Array.isArray(data.groups)) {
+  sel.length = 1;
+  if (Array.isArray(data.groups)) {
     data.groups.forEach((g, idx) => {
       const opt = document.createElement('option');
       opt.value = String(idx);
@@ -83,6 +82,16 @@ function renderSummary(data) {
       sel.appendChild(opt);
     });
   }
+  if (GROUP_FILTER !== 'all' && !data.groups[GROUP_FILTER]) GROUP_FILTER = 'all';
+  sel.value = GROUP_FILTER;
+}
+
+function exactRanks(op,n,rank) {
+  const match = CATALOG.rank_bounds.filter(r=>r.shape===op+n && r.kind==='ordinary' &&
+    r.lower===rank && r.upper===rank);
+  if (!match.length) return '';
+  const label = match.map(r=>domains[r.domain]||r.domain).join(', ');
+  return `<a class="lc-sub tm-link lc-exact" href="#bound-${op+n}-${match[0].domain}-ordinary">Exact · ${esc(label)}</a>`;
 }
 
 function renderMatrix() {
@@ -108,19 +117,19 @@ function renderMatrix() {
         const on = SELECTED && SELECTED.op === op && SELECTED.n === n;
         const isZt = bo.ring === 'Z_T';
 
-        let sub = '';
+        let sub = exactRanks(op,n,bo.rank);
         if (bz && bz.rank !== bo.rank) {
           sub += `<span class="lc-sub"><b>${bz.rank}</b> ℤ<sub>T</sub></span>`;
         }
         if (issac && (issac.q != null || issac.z != null)) {
           const base = issac.q ?? issac.z;
           const d = bo.rank - base;
-          const badge = d < 0 ? ` (${d})` : (issac.z != null && bz && bz.rank < issac.z ? ` (${bz.rank - issac.z} ℤ)` : '');
+          const badge = d < 0 ? ` (${d})` : '';
           sub += `<span class="lc-sub">ISSAC: ${base}${esc(badge)}</span>`;
         }
 
         return `<td class="lc-cell${dim ? ' lc-dim' : ''}">
-          <button type="button" class="lc-btn${on ? ' on' : ''}" data-op="${esc(op)}" data-n="${n}" title="Inspect ${esc(op)}${n} progression (naive ${cell.naive})">
+          <button type="button" id="${op+n}" class="lc-btn${on ? ' on' : ''}" data-op="${esc(op)}" data-n="${n}" title="Inspect ${esc(op)}${n} progression (naive ${cell.naive})">
             <span class="lc-rank">${bo.rank}</span>
             <span class="lc-ring${isZt ? ' zt' : ''}">${fmtRing(bo.ring)}</span>
           </button>${sub}
@@ -137,7 +146,7 @@ function renderMatrix() {
     }
   });
 
-  const headSizes = sizes.map(n => `<th scope="col">${n === 5 ? 'n = 5 (vs ISSAC)' : 'n = ' + n}</th>`).join('');
+  const headSizes = sizes.map(n => `<th scope="col">n = ${n}</th>`).join('');
   $('lc-matrix-wrap').innerHTML = `<table class="tm-table">
     <thead><tr><th scope="col">Type</th><th scope="col">Product</th>${headSizes}</tr></thead>
     <tbody>${rows.join('')}</tbody>
@@ -193,7 +202,7 @@ function renderProgressionSvg(cell) {
     }
   });
   out.push(`<text x="${L}" y="${H - 8}">${esc((prog[0].added_utc || '').slice(0, 10))}</text>`);
-  out.push(`<text x="${W - R}" y="${H - 8}" text-anchor="end">${esc((prog[prog.length - 1].added_utc || '').slice(0, 10))} (${prog.length} milestones)</text>`);
+  out.push(`<text x="${W - R}" y="${H - 8}" text-anchor="end">${esc((prog[prog.length - 1].added_utc || '').slice(0, 10))} (${prog.length} milestone${prog.length===1 ? '' : 's'})</text>`);
   svg.innerHTML = out.join('');
 }
 
@@ -219,6 +228,12 @@ function selectCell(op, n, scroll) {
   $('lc-detail-title').textContent = `${op}${n} · ${opExpr}`;
   $('lc-detail-meta').textContent = `best ${bo.rank} vs naive ${cell.naive} (−${saved}, −${pct}%) · ${cell.archived_count} archived`;
 
+  const matching = CATALOG.rank_bounds.filter(r=>r.shape===op+n);
+  $('lc-evidence').innerHTML = matching.map(r=>{
+    const value = r.lower===r.upper ? '= '+r.upper : r.lower+'–'+r.upper;
+    const type = r.kind==='ordinary' ? 'Rank' : 'Geometric border rank';
+    return `<a class="tm-link" href="../data/rank-bounds/${esc(r.proof)}">${type} over ${esc(domains[r.domain]||r.domain)} ${value} · Proof</a>`;
+  }).join('');
   renderProgressionSvg(cell);
 
   const links = [
@@ -255,8 +270,8 @@ function selectCell(op, n, scroll) {
 
 function renderOctonion(data) {
   const rows = (data.octonion || []).map(o => {
-    const url = o.github_url || blobUrl(o.path);
-    const rep = o.report ? ` · <a class="tm-link" href="${blobUrl(o.report)}" target="_blank" rel="noopener">report</a>` : '';
+    const url = blobUrl(o.path);
+    const rep = o.report ? ` · <a class="tm-link" href="${esc(o.report)}" target="_blank" rel="noopener">report</a>` : '';
     return `<tr>
       <td><a class="tm-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(o.label)}</a>${rep}</td>
       <td class="tm-col-num tm-num"><b>${o.rank}</b></td>
@@ -306,24 +321,45 @@ async function load(bust) {
   $('lc-status').textContent = 'Fetching live feed…';
   try {
     const url = bust ? `${FEED_URL}?t=${Date.now()}` : FEED_URL;
-    const res = await fetch(url, { cache: bust ? 'no-store' : 'default' });
+    const res = await fetch(url, { cache:'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    CATALOG = await res.json();
+    const data = await res.json();
+    if (data.schema_version !== 2 || !data.formats || !Array.isArray(data.rank_bounds) ||
+        !data.catalog_id?.startsWith('sha256:')) throw Error('Unsupported catalog');
+    CATALOG = data;
+    renderBounds(CATALOG.rank_bounds);
     renderSummary(CATALOG);
     renderMatrix();
     renderOctonion(CATALOG);
     renderTimeline(CATALOG);
 
     // Select either the current selection or the latest breakthrough in timeline
-    if (SELECTED && CATALOG.formats?.[SELECTED.op]?.[String(SELECTED.n)]) {
+    const anchor = location.hash.slice(1);
+    const focus = !bust && anchor.match(/^([a-z]{2})([1-9]\d?)$/);
+    if (focus && CATALOG.formats[focus[1]]?.[focus[2]]) {
+      selectCell(focus[1],Number(focus[2]),false);
+      $(anchor).scrollIntoView({block:'center',inline:'nearest'});
+    } else if (SELECTED && CATALOG.formats?.[SELECTED.op]?.[String(SELECTED.n)]) {
       selectCell(SELECTED.op, SELECTED.n, false);
     } else {
       const last = (CATALOG.timeline || []).slice().reverse().find(e => CATALOG.formats?.[e.op]?.[String(e.n)]);
       if (last) selectCell(last.op, last.n, false);
     }
+    if (!bust && anchor.startsWith('bound-')) $(anchor)?.scrollIntoView({block:'center'});
   } catch (err) {
-    $('lc-status').textContent = 'Failed to fetch live feed';
-    $('lc-matrix-wrap').innerHTML = `<p class="lc-err">Could not load <code>rank-catalog.json</code> (${esc(err.message)}). View the live table directly on GitHub: <a class="tm-link" href="https://github.com/hipotures/rad/blob/main/matrix-multiplication-flip-graph/SCORECARD.md">SCORECARD.md</a>.</p>`;
+    if (CATALOG) {
+      $('lc-status').textContent = 'Refresh failed · showing the previous catalog';
+    } else {
+      $('lc-status').textContent = 'Catalog unavailable';
+      $('lc-matrix-wrap').innerHTML = '<p class="lc-err">Could not load the catalog. Use Refresh to try again.</p>';
+      try {
+        const response = await fetch('../data/rank-bounds/index.json',{cache:'no-store'});
+        if (!response.ok) throw Error();
+        renderBounds(await response.json());
+      } catch {
+        $('rb-status').textContent = 'Rank bounds unavailable';
+      }
+    }
   } finally {
     btn.disabled = false;
   }
@@ -332,12 +368,14 @@ async function load(bust) {
 $('lc-matrix-wrap').addEventListener('click', e => {
   const btn = e.target.closest('button[data-op]');
   if (!btn) return;
+  history.replaceState(null,'','#'+btn.id);
   selectCell(btn.dataset.op, Number(btn.dataset.n), true);
 });
 
 $('lc-tl-wrap').addEventListener('click', e => {
   const btn = e.target.closest('button[data-jump-op]');
   if (!btn) return;
+  history.replaceState(null,'','#'+btn.dataset.jumpOp+btn.dataset.jumpN);
   selectCell(btn.dataset.jumpOp, Number(btn.dataset.jumpN), true);
 });
 
@@ -354,4 +392,3 @@ $('lc-group-filter').addEventListener('change', e => {
 $('lc-refresh').addEventListener('click', () => load(true));
 
 load(false);
-}

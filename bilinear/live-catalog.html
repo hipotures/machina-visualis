@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="site-revision" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live catalog · Machina Visualis</title>
 <meta name="description" content="Tensor rank bounds by domain and a live catalog of verified bilinear schemes for structured matrix products and octonions.">
@@ -22,7 +23,62 @@
 <nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
 <main class="tm-main tm-main--narrow" id="main">
 <header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Live catalog</h1></div></header>
-<p class="lead">Compare <a class="tm-link" href="#rank-bounds">rank bounds by domain</a> with the <a class="tm-link" href="#scheme-catalog">scheme catalog</a>. A scheme gives an upper bound. An exact rank also needs a matching lower bound over the same domain.</p>
+<p class="lead">Each scheme gives an upper bound. An <a class="tm-link" href="#rank-bounds">exact rank</a> has a matching lower bound over the indicated field or ring. See <a class="tm-link" href="records.html">Records</a> for published milestones.</p>
+<h2 id="scheme-catalog">Characteristic-zero schemes</h2>
+<div class="nums" id="lc-nums" aria-live="polite">
+  <div><b id="st-fams">—</b><span>structured families</span></div>
+  <div><b id="st-cells">—</b><span>covered (format, n) pairs</span></div>
+  <div><b id="st-schemes">—</b><span>verified char-0 schemes</span></div>
+  <div><b id="st-zt">—</b><span>pure ternary ℤ<sub>T</sub> winners</span></div>
+</div>
+
+<div class="lc-meta" id="lc-meta">
+  <span><span class="lc-dot" aria-hidden="true"></span><span id="lc-status">Loading catalog…</span></span>
+  <button type="button" class="tm-btn tm-btn--sm" id="lc-refresh">Refresh</button>
+  <a class="tm-link" href="../data/live-catalog/SCORECARD.md">SCORECARD.md</a>
+  <a class="tm-link" href="../data/live-catalog/rank-catalog.json">rank-catalog.json</a>
+</div>
+
+<article class="tm-panel fig">
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title">Structured matrix products</h2>
+    <span class="tm-status tm-status--sm" id="lc-matrix-note">Select a length for details</span>
+  </header>
+  <div class="bar">
+    <fieldset class="tm-segmented tm-segmented--sm" id="lc-ring-filter" aria-label="Filter by ring">
+      <legend class="tm-sr-only">Ring filter</legend>
+      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="all" checked>All</label>
+      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="zt">Pure ℤ<sub>T</sub></label>
+      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="frac">Rational best</label>
+    </fieldset>
+    <select class="tm-select tm-select--sm" id="lc-group-filter" aria-label="Filter by family group">
+      <option value="all">All groups</option>
+    </select>
+  </div>
+  <div class="tm-table-wrap" id="lc-matrix-wrap"></div>
+  <p class="cap"><b>Reading the table.</b> Each cell gives the shortest verified scheme and its <a class="tm-link" href="glossary.html#rings">coefficient ring</a>. A second length gives the best ternary scheme (coefficients −1, 0, 1). ISSAC marks the <a class="tm-link" href="glossary.html#issac">published baseline</a>. A dash means that the catalog has no scheme for this size.</p>
+</article>
+
+<article class="tm-panel fig" id="lc-detail-panel" hidden>
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title" id="lc-detail-title">Progression</h2>
+    <span class="tm-status tm-status--sm" id="lc-detail-meta"></span>
+  </header>
+  <div class="tm-panel__body">
+    <div class="lc-acts" id="lc-evidence"></div>
+    <div class="lc-prog">
+      <div>
+        <div class="pl">RANK DESCENT</div>
+        <svg class="lc-svg" id="lc-prog-svg" viewBox="0 0 520 230" role="img" aria-label="Rank progression chart"></svg>
+        <div class="lc-acts" id="lc-detail-links"></div>
+      </div>
+      <div>
+        <div class="pl">VERIFIED MILESTONES</div>
+        <div class="tm-table-wrap" id="lc-prog-table"></div>
+      </div>
+    </div>
+  </div>
+</article>
 
 <article class="tm-panel fig" id="rank-bounds">
   <header class="tm-panel__head">
@@ -38,62 +94,6 @@
   <p class="cap">A single value means the two bounds coincide. An interval remains open. Scheme links give integer formulas. <a class="tm-link" href="../data/rank-bounds/index.json">Bounds data</a></p>
 </article>
 
-<h2 id="scheme-catalog">Characteristic-zero schemes</h2>
-<p class="lead">The scheme table tracks the best lengths in the <a class="tm-link" href="https://github.com/hipotures/rad/tree/main/matrix-multiplication-flip-graph">RaD archive</a>. See <a class="tm-link" href="records.html">Records</a> for published milestones.</p>
-<div class="nums" id="lc-nums" aria-live="polite">
-  <div><b id="st-fams">—</b><span>structured families</span></div>
-  <div><b id="st-cells">—</b><span>covered (format, n) pairs</span></div>
-  <div><b id="st-schemes">—</b><span>verified char-0 schemes</span></div>
-  <div><b id="st-zt">—</b><span>pure ternary ℤ<sub>T</sub> winners</span></div>
-</div>
-
-<div class="lc-meta" id="lc-meta">
-  <span><span class="lc-dot" aria-hidden="true"></span><span id="lc-status">Loading live feed…</span></span>
-  <button type="button" class="tm-btn tm-btn--sm" id="lc-refresh">Refresh</button>
-  <a class="tm-link" href="https://github.com/hipotures/rad/blob/main/matrix-multiplication-flip-graph/SCORECARD.md">SCORECARD.md</a>
-  <a class="tm-link" href="https://raw.githubusercontent.com/hipotures/rad/main/matrix-multiplication-flip-graph/rank-catalog.json">rank-catalog.json</a>
-</div>
-
-<article class="tm-panel fig">
-  <header class="tm-panel__head">
-    <h2 class="tm-panel__title">Structured matrix products</h2>
-    <span class="tm-status tm-status--sm" id="lc-matrix-note">Click any cell to inspect progression</span>
-  </header>
-  <div class="bar">
-    <fieldset class="tm-segmented tm-segmented--sm" id="lc-ring-filter" aria-label="Filter by ring">
-      <legend class="tm-sr-only">Ring filter</legend>
-      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="all" checked>All</label>
-      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="zt">Pure ℤ<sub>T</sub></label>
-      <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="frac">Rational better</label>
-    </fieldset>
-    <select class="tm-select tm-select--sm" id="lc-group-filter" aria-label="Filter by family group">
-      <option value="all">All groups</option>
-    </select>
-  </div>
-  <div class="tm-table-wrap" id="lc-matrix-wrap"></div>
-  <p class="cap"><b>Master rank table.</b> Each cell shows the lowest <a class="tm-link" href="glossary.html#char0">characteristic-0</a> <a class="tm-link" href="glossary.html#rank-def">rank</a> and <a class="tm-link" href="glossary.html#rings">coefficient ring</a> (<a class="tm-link m" href="glossary.html#ring-zt">ℤ<sub>T</sub></a> <span class="m">= {−1, 0, +1}</span>); a second line gives the best pure <span class="m">ℤ<sub>T</sub></span> rank when distinct, or the <a class="tm-link" href="glossary.html#issac">ISSAC ’26 baseline</a> for <span class="m"><i>n</i> = 4, 5</span>. Exact char-0 <a class="tm-link" href="glossary.html#isomorphic">isomorphisms</a>: <span class="tm-mono">uu ≅ ut</span> and <span class="tm-mono">ug ≅ gt</span>.</p>
-</article>
-
-<article class="tm-panel fig" id="lc-detail-panel" hidden>
-  <header class="tm-panel__head">
-    <h2 class="tm-panel__title" id="lc-detail-title">Progression</h2>
-    <span class="tm-status tm-status--sm" id="lc-detail-meta"></span>
-  </header>
-  <div class="tm-panel__body">
-    <div class="lc-prog">
-      <div>
-        <div class="pl">RANK DESCENT</div>
-        <svg class="lc-svg" id="lc-prog-svg" viewBox="0 0 520 230" role="img" aria-label="Rank progression chart"></svg>
-        <div class="lc-acts" id="lc-detail-links"></div>
-      </div>
-      <div>
-        <div class="pl">VERIFIED MILESTONES</div>
-        <div class="tm-table-wrap" id="lc-prog-table"></div>
-      </div>
-    </div>
-  </div>
-</article>
-
 <article class="tm-panel fig">
   <header class="tm-panel__head">
     <h2 class="tm-panel__title">Octonion multiplication (T<sub>𝕆</sub>, 8×8×8)</h2>
@@ -104,17 +104,16 @@
 
 <article class="tm-panel fig">
   <header class="tm-panel__head">
-    <h2 class="tm-panel__title">Recent breakthroughs</h2>
+    <h2 class="tm-panel__title">Recent scheme milestones</h2>
     <span class="tm-status tm-status--sm" id="lc-tl-note"></span>
   </header>
   <div class="tm-table-wrap" id="lc-tl-wrap"></div>
 </article>
 
-<p class="made">Scheme data from <a class="tm-link" href="https://github.com/hipotures/rad/blob/main/matrix-multiplication-flip-graph/rank-catalog.json">rank-catalog.json</a> in <a class="tm-link" href="https://github.com/hipotures/rad">hipotures/rad</a>, automatically checked in exact rational arithmetic over ℚ by a GitHub Action on every new scheme commit. ISSAC ’26 baseline: Khoruzhii, Gelß, Pokutta (<a class="tm-link" href="https://github.com/khoruzhii/flip-cpd">khoruzhii/flip-cpd</a>, <span class="m"><i>n</i> ≤ 5</span>).</p>
+<p class="made">Machina Visualis checks each explicit formula with exact arithmetic. The <a class="tm-link" href="../data/live-catalog/archive.json">archive manifest</a> records original sources, dates and checksums. The ISSAC ’26 baselines come from Khoruzhii, Gelß and Pokutta, <a class="tm-link" href="https://github.com/khoruzhii/flip-cpd">flip-cpd</a> (<a class="tm-link" href="../data/live-catalog/LICENSE-flip-cpd.txt">MIT</a>).</p>
 </main>
 </div>
 <script src="../assets/shell.js"></script>
-<script src="../assets/rank-bounds.js"></script>
-<script src="../assets/live-catalog.js"></script>
+<script type="module" src="../assets/live-catalog.js?v=2"></script>
 </body>
 </html>
