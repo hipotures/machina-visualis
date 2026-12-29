@@ -10,7 +10,7 @@
  "summary": {
   "structured_families": 21,
   "covered_format_sizes": 114,
-  "archived_char0_schemes": 766,
+  "archived_char0_schemes": 767,
   "sizes_present": [
    3,
    4,
@@ -8297,15 +8297,15 @@
      "q": 59
     },
     "best_overall": {
-     "rank": 58,
-     "nnz": 665,
+     "rank": 56,
+     "nnz": 740,
      "ring": "Z[1/2]",
-     "ring_detail": "Z[1/2]",
-     "maxden": 2,
-     "lcmden": 2,
-     "path": "schemes/ss5_r58_q.scheme.txt",
-     "added_utc": "2026-11-29T19:58:52Z",
-     "commit": "757196600"
+     "ring_detail": "Z[1/2] (d≤4)",
+     "maxden": 4,
+     "lcmden": 4,
+     "path": "schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt",
+     "added_utc": "2026-12-20T02:17:15.738Z",
+     "commit": null
     },
     "best_zt": {
      "rank": 63,
@@ -8318,7 +8318,7 @@
      "added_utc": "2026-12-18T20:16:52Z",
      "commit": "3029289c7"
     },
-    "archived_count": 4,
+    "archived_count": 5,
     "progression": [
      {
       "rank": 58,
@@ -8367,6 +8367,18 @@
       "added_utc": "2026-12-18T20:16:52Z",
       "commit": "3029289c7",
       "milestone": "zt"
+     },
+     {
+      "rank": 56,
+      "nnz": 740,
+      "ring": "Z[1/2]",
+      "ring_detail": "Z[1/2] (d≤4)",
+      "maxden": 4,
+      "lcmden": 4,
+      "path": "schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt",
+      "added_utc": "2026-12-20T02:17:15.738Z",
+      "commit": null,
+      "milestone": "rank"
      }
     ]
    },
@@ -22128,6 +22140,21 @@
    "commit": "c7be1909c"
   },
   {
+   "utc": "2026-12-20T02:17:15.738Z",
+   "format": "ss5",
+   "op": "ss",
+   "n": 5,
+   "kind": "rank",
+   "rank": 56,
+   "prev_rank": 58,
+   "ring": "Z[1/2]",
+   "ring_detail": "Z[1/2] (d≤4)",
+   "nnz": 740,
+   "naive": 125,
+   "path": "schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt",
+   "commit": null
+  },
+  {
    "utc": "2026-12-20T09:35:21Z",
    "format": "gt5",
    "op": "gt",
@@ -24506,5 +24533,5 @@
    "added_utc": "2026-12-29T17:25:00Z"
   }
  ],
- "catalog_id": "sha256:aa2e14b923ca6293ae537279d894187987bc2353752c010685b2d4142bad33cf"
+ "catalog_id": "sha256:d5f15fca2c6dc51b99ae46f42e4f2c3fed94449842031343e3c29bf4d0932be7"
 }

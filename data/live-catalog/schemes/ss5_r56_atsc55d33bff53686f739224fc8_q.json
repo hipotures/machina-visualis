@@ -1,0 +1,20 @@
+{
+  "discovered_utc": "2026-12-20T02:17:15.738Z",
+  "format": "ss5",
+  "provenance": {
+    "campaign": "ats-2ab965622c9d409f9c270af36b322369",
+    "case": "custom",
+    "lift_input_ring": "F3",
+    "lift_input_sha256": "c1439b5a0b8dd16b231528f158435a6276f4897a616a89d5ba5334a367337125",
+    "policy": "static",
+    "repeat": 0,
+    "seed": 5006,
+    "source_revision": "723b8069995863c065b6a22cc52efbdde4492c5b"
+  },
+  "rank": 56,
+  "repository": "https://github.com/hipotures/adaptive-tensor-search",
+  "ring": "Z[1/2]",
+  "schema": 1,
+  "sha256": "c55d33bff53686f739224fc891d81425ec8c09b55c9a9d8a56aad7ca7d79dc7f",
+  "verification": "Rust exact rational identity and Machina Visualis rational verifier"
+}
