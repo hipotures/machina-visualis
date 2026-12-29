@@ -1,0 +1,46 @@
+Exact bilinear rank of sg3 and wg3 over F₂ and ℤ
+Internal proof note. Priority has not been investigated.
+
+Both maps send independent 3×3 matrices A, B to all nine entries of AB.
+B is arbitrary. A has a free diagonal and three free upper entries, with
+A[j,i] = s A[i,j] for i < j. Here s = 1 for S (sg3) and s = −1 for W
+(wg3). Rank counts products of a linear form in A and a linear form in B
+with linear output recombination, all over the specified ring.
+
+Upper bound. For each i < j subtract from A the matrix
+    A[i,j] (e_i + s e_j)(e_i + e_j)ᵀ
+using standard basis vectors. The remainder is diagonal. Acting on each
+column of B costs three products for the subtracted matrices and three
+for the diagonal, hence 18 products in total.
+
+Lower bound. Over F₂ the two maps coincide. Set K = F₂[t]/(t³ + t + 1),
+a field since the cubic has no root in F₂. Write Tr(x) = x + x² + x⁴.
+The pairing Tr(xy) is nondegenerate since Tr(1) = 1. In a fixed binary
+basis let A_a represent the symmetric form Tr(axy) and M_a multiplication
+by a. Then A_a = A_1 M_a, so A_a⁻¹ = M_(1/a) A_1⁻¹ for a ≠ 0.
+
+Restrict A to these A_a. Discard terms whose left form vanishes there,
+leaving r terms. By nondegeneracy each remaining left form is uniquely
+h_b(a) = Tr(ba), b ≠ 0. Write J_b for its index set. At a ≠ 0 the w_a
+active terms (left value 1) factor the invertible nine-dimensional map
+L_a(B) = A_a B as C_a V_a, with output columns in C_a and right forms
+as rows in V_a, in matching index order. Then
+    D_a = I − V_a L_a⁻¹ C_a    has rank w_a − 9
+because the subtracted operator projects onto im V_a, fixing it pointwise.
+
+Take T = {1/t, 1/t², 1/t⁴}. These are distinct and have trace one since
+1/t = t² + 1, Tr(t) = 0 by t⁴ = t² + t, and squaring preserves trace.
+Their reciprocals sum to zero. Thus for a in T/b all indices J_b are
+active and the three L_a⁻¹ sum to zero by the inverse formula above.
+Restrict each D_a to rows and columns J_b in original order. The selected
+rows of V_a and columns of C_a are fixed, so the three blocks sum to
+3I = I over F₂. Rank subadditivity gives
+    |J_b| ≤ sum over a in T/b of (w_a − 9).
+Summing over b ≠ 0 counts each nonzero a three times (b = z/a for z in T).
+Each nonzero binary form is active at four points. Hence
+    r ≤ 3(4r − 7·9),    so r ≥ 189/11 > 17.
+
+Reduction modulo two takes any integer scheme to a binary scheme of at
+most the same length. Thus both ranks are 18 over F₂ and over ℤ. This
+argument gives no matching lower bound over ℚ, ℂ or proper extensions of
+F₂ and makes no claim about border rank.

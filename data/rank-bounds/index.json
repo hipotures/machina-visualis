@@ -1,0 +1,42 @@
+[
+  {
+    "shape": "sg3",
+    "domain": "F2",
+    "kind": "ordinary",
+    "lower": 18,
+    "upper": 18,
+    "proof": "sg3-proof.txt",
+    "scheme": "sg3_r18_trace_zt.scheme.txt",
+    "review": "Internal review"
+  },
+  {
+    "shape": "sg3",
+    "domain": "Z",
+    "kind": "ordinary",
+    "lower": 18,
+    "upper": 18,
+    "proof": "sg3-proof.txt",
+    "scheme": "sg3_r18_trace_zt.scheme.txt",
+    "review": "Internal review"
+  },
+  {
+    "shape": "wg3",
+    "domain": "F2",
+    "kind": "ordinary",
+    "lower": 18,
+    "upper": 18,
+    "proof": "sg3-proof.txt",
+    "scheme": "wg3_r18_trace_zt.scheme.txt",
+    "review": "Internal review"
+  },
+  {
+    "shape": "wg3",
+    "domain": "Z",
+    "kind": "ordinary",
+    "lower": 18,
+    "upper": 18,
+    "proof": "sg3-proof.txt",
+    "scheme": "wg3_r18_trace_zt.scheme.txt",
+    "review": "Internal review"
+  }
+]

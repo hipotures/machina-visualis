@@ -300,3 +300,17 @@ body[data-page=home] .tm-sidebar{display:none}
 .ac-chart .ac-barrier-txt{font:var(--tm-weight-semibold) 10px var(--tm-font-mono);fill:var(--neg,#d9534f)}
 .ac-chart .ac-val{font:var(--tm-weight-semibold) 11px var(--tm-font-mono);fill:var(--tm-text)}
 .ac-win{color:var(--pos);font-weight:var(--tm-weight-semibold)}
+
+/* Live catalog. Keep scheme filenames and evidence links visible on phones. */
+.lc-acts > span{min-width:0;overflow-wrap:anywhere}
+#rank-bounds .tm-panel__head{flex-wrap:wrap;gap:var(--tm-space-2)}
+@media(max-width:640px){
+  #rank-bounds table,#rank-bounds tbody{display:block;min-width:0;width:100%}
+  #rank-bounds thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #rank-bounds tr{display:grid;grid-template-columns:auto auto 1fr auto;align-items:baseline;gap:4px 12px;padding:8px 12px;border-top:1px solid var(--tm-line-1)}
+  #rank-bounds tbody :is(th,td){height:auto;min-height:0;padding:0;border:0;background:none;white-space:normal}
+  #rank-bounds td:nth-child(4)::before{content:'Rank ';font-size:var(--tm-text-xs);color:var(--tm-text-2)}
+  #rank-bounds td:nth-child(5){grid-column:1 / 4}
+  #rank-bounds td:nth-child(6){grid-column:4;text-align:right;font-size:var(--tm-text-xs);color:var(--tm-text-2)}
+}
+#lc-detail-meta{max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}

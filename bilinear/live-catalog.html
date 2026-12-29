@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live catalog · Machina Visualis</title>
-<meta name="description" content="Live characteristic-0 rank catalog across all 19 ISSAC ’26 structured matrix multiplication families (n = 4..10) and octonions, fetched from hipotures/rad.">
+<meta name="description" content="Tensor rank bounds by domain and a live catalog of verified bilinear schemes for structured matrix products and octonions.">
 <script>{let t=new URLSearchParams(location.search).get('theme');try{t=t||localStorage.getItem('tm-theme')}catch(e){}if(!['light','dark','coffee'].includes(t))t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.tmTheme=t}</script>
 <link rel="stylesheet" href="../vendor/the-mechanics/fonts.css">
 <link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
@@ -22,8 +22,24 @@
 <nav class="tm-sidebar" aria-label="Pages"><div class="tm-sidebar__inner" id="rail"></div></nav>
 <main class="tm-main tm-main--narrow" id="main">
 <header class="tm-page-head"><div class="tm-page-head__text"><h1 class="tm-page-title">Live catalog</h1></div></header>
-<p class="lead">Characteristic-0 bilinear rank catalog across all nineteen <a class="tm-link" href="glossary.html#families">structured matrix multiplication families</a> (<span class="m"><i>n</i> = 4..10</span>) and octonions, fetched live from <a class="tm-link" href="https://github.com/hipotures/rad/tree/main/matrix-multiplication-flip-graph">hipotures/rad</a>. Every scheme is checked in exact rational arithmetic; published, Lean-verified milestones appear under <a class="tm-link" href="records.html">Records</a>.</p>
+<p class="lead">Compare <a class="tm-link" href="#rank-bounds">rank bounds by domain</a> with the <a class="tm-link" href="#scheme-catalog">scheme catalog</a>. A scheme gives an upper bound. An exact rank also needs a matching lower bound over the same domain.</p>
 
+<article class="tm-panel fig" id="rank-bounds">
+  <header class="tm-panel__head">
+    <h2 class="tm-panel__title">Rank bounds by domain</h2>
+    <span class="tm-status tm-status--sm" id="rb-status" role="status">Loading bounds…</span>
+  </header>
+  <div class="tm-table-wrap">
+    <table class="tm-table">
+      <thead><tr><th scope="col">Product</th><th scope="col">Domain</th><th scope="col">Rank type</th><th scope="col">Rank</th><th scope="col">Evidence</th><th scope="col">Review</th></tr></thead>
+      <tbody id="rb-rows"></tbody>
+    </table>
+  </div>
+  <p class="cap">A single value means the two bounds coincide. An interval remains open. Scheme links give integer formulas. <a class="tm-link" href="../data/rank-bounds/index.json">Bounds data</a></p>
+</article>
+
+<h2 id="scheme-catalog">Characteristic-zero schemes</h2>
+<p class="lead">The scheme table tracks the best lengths in the <a class="tm-link" href="https://github.com/hipotures/rad/tree/main/matrix-multiplication-flip-graph">RaD archive</a>. See <a class="tm-link" href="records.html">Records</a> for published milestones.</p>
 <div class="nums" id="lc-nums" aria-live="polite">
   <div><b id="st-fams">—</b><span>structured families</span></div>
   <div><b id="st-cells">—</b><span>covered (format, n) pairs</span></div>
@@ -40,7 +56,7 @@
 
 <article class="tm-panel fig">
   <header class="tm-panel__head">
-    <h2 class="tm-panel__title">All 19 ISSAC ’26 structured families (n = 4..10)</h2>
+    <h2 class="tm-panel__title">Structured matrix products</h2>
     <span class="tm-status tm-status--sm" id="lc-matrix-note">Click any cell to inspect progression</span>
   </header>
   <div class="bar">
@@ -51,7 +67,7 @@
       <label class="tm-segmented__option"><input type="radio" name="lc-ring" value="frac">Rational better</label>
     </fieldset>
     <select class="tm-select tm-select--sm" id="lc-group-filter" aria-label="Filter by family group">
-      <option value="all">All groups (19 families)</option>
+      <option value="all">All groups</option>
     </select>
   </div>
   <div class="tm-table-wrap" id="lc-matrix-wrap"></div>
@@ -94,10 +110,11 @@
   <div class="tm-table-wrap" id="lc-tl-wrap"></div>
 </article>
 
-<p class="made">Data source: <a class="tm-link" href="https://github.com/hipotures/rad/blob/main/matrix-multiplication-flip-graph/rank-catalog.json">rank-catalog.json</a> in <a class="tm-link" href="https://github.com/hipotures/rad">hipotures/rad</a>, automatically checked in exact rational arithmetic over ℚ by a GitHub Action on every new scheme commit. ISSAC ’26 baseline: Khoruzhii, Gelß, Pokutta (<a class="tm-link" href="https://github.com/khoruzhii/flip-cpd">khoruzhii/flip-cpd</a>, <span class="m"><i>n</i> ≤ 5</span>).</p>
+<p class="made">Scheme data from <a class="tm-link" href="https://github.com/hipotures/rad/blob/main/matrix-multiplication-flip-graph/rank-catalog.json">rank-catalog.json</a> in <a class="tm-link" href="https://github.com/hipotures/rad">hipotures/rad</a>, automatically checked in exact rational arithmetic over ℚ by a GitHub Action on every new scheme commit. ISSAC ’26 baseline: Khoruzhii, Gelß, Pokutta (<a class="tm-link" href="https://github.com/khoruzhii/flip-cpd">khoruzhii/flip-cpd</a>, <span class="m"><i>n</i> ≤ 5</span>).</p>
 </main>
 </div>
 <script src="../assets/shell.js"></script>
+<script src="../assets/rank-bounds.js"></script>
 <script src="../assets/live-catalog.js"></script>
 </body>
 </html>
