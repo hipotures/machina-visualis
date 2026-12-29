@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { checkScheme } from './scheme.mjs';
+import { checkScheme, usableOver } from './scheme.mjs';
 import './check-rank-bounds.mjs';
 
 const write = process.argv[2] === '--write';
@@ -44,9 +44,9 @@ function include(path,added,commit=null,expected) {
   files.add(path);
   const text = read(path);
   if (expected) assert.equal(hash(text),expected,path);
-  const {naive,...stats} = checkScheme(text,shape);
+  const {naive,dims,...stats} = checkScheme(text,shape);
   assert.equal(stats.rank,Number(rank),path);
-  if (!entries.has(shape)) entries.set(shape,{op,n:Number(size),naive,records:[]});
+  if (!entries.has(shape)) entries.set(shape,{op,n:Number(size),naive,dims,records:[]});
   entries.get(shape).records.push({...stats,path,added_utc:date(added),commit});
   return stats;
 }
@@ -97,16 +97,29 @@ for (const r of bounds) {
 
 const timeline = [];
 const sizes = new Set();
-for (const [shape,{op,n,naive,records}] of entries) {
+for (const [shape,{op,n,naive,dims,records}] of entries) {
   sizes.add(n);
   const sorted = [...records].sort(compare);
   const published = baseline[shape];
-  const cell = formats[op][n] = {op,n,naive,
+  const cell = formats[op][n] = {op,n,naive,dims,
     issac26:published ? {z:published.z_rank,q:published.best_rank} : null,
     best_overall:sorted[0],best_zt:sorted.find(s=>s.ring==='Z_T') || null,
     archived_count:records.length,progression:[]};
   const chronology = records.sort((a,b)=>time(a)-time(b) || b.rank-a.rank ||
     sortKey(a)[1]-sortKey(b)[1] || a.nnz-b.nnz);
+  // Keep the reviewed lower bound. Only a compatible verified scheme can
+  // tighten the upper bound. A stronger bound from a paper takes precedence.
+  for (const row of bounds.filter(r=>r.shape===shape && r.kind==='ordinary')) {
+    const best = sorted.find(s=>usableOver(row.domain,s.lcmden));
+    if (!best) continue;
+    assert(best.rank >= row.lower,'Scheme conflicts with reviewed lower bound for '+shape+' over '+row.domain);
+    if (best.rank > row.upper || (best.rank===row.upper && (row.scheme || row.catalog_scheme))) continue;
+    row.upper = best.rank;
+    delete row.scheme;
+    delete row.catalog_scheme;
+    if (best.path.startsWith('schemes/')) row.catalog_scheme = best.path;
+    else row.scheme = byName(best.path);
+  }
   let best, ternary;
   for (const s of chronology) {
     const overall = !best || compare(s,best)<0;
@@ -158,8 +171,10 @@ const md = [
   '| --- | --- | --- | ---: | --- | --- |',
 ];
 for (const r of bounds) {
-  const links = '[Proof](../rank-bounds/'+r.proof+')'+(r.scheme ? ' · [Scheme](../rank-bounds/'+r.scheme+')' : '');
-  md.push('| '+[r.shape,r.domain,r.kind,r.lower===r.upper?r.upper:r.lower+'–'+r.upper,links,r.review].join(' | ')+' |');
+  const path = r.catalog_scheme || (r.scheme && '../rank-bounds/'+r.scheme);
+  const links = '[Proof](../rank-bounds/'+r.proof+')'+(path ? ' · [Scheme]('+path+')' : '');
+  const label = r.lower===r.upper ? 'R = '+r.upper : r.lower+' ≤ R ≤ '+r.upper;
+  md.push('| '+[r.shape,r.domain,r.kind,label,links,r.review].join(' | ')+' |');
 }
 md.push('', '## Best lengths', '',
   'The first line gives the best verified length and its coefficient ring. Z_T uses only −1, 0 and 1. '+

@@ -93,7 +93,9 @@ Machina Visualis owns the [Live catalog](bilinear/live-catalog.html), [JSON](dat
 3. For a reviewed rank result put the proof note and optional integer witness in `data/rank-bounds/` and add a row for each domain to [its index](data/rank-bounds/index.json). The combination of shape, domain and rank type must be unique. A reviewer must establish the lower bound. Automatic checks cover the metadata, proof file presence and supplied formulas. Ordinary integer witnesses enter the main matrix once per file, including those shared between domains.
 4. Run `node scripts/catalog.mjs --write`, then `node scripts/catalog.mjs`, `node scripts/test-catalog.mjs` and `node scripts/check-shell.mjs` with Node 22. Commit the inputs and both updated indexes together. A push to main runs the checks and deploys the static site. Refresh bypasses the cache and preserves the previous view on failure.
 
-JSON schema 2 uses `catalog_id` for the data revision. The site header also links to the deployment revision. Witness paths are relative to the feed. Proof and scheme names inside `rank_bounds` are relative to `data/rank-bounds/`. Large denominator values beyond the safe integer range are decimal strings.
+JSON schema 2 uses `catalog_id` for the data revision. The site header also links to the deployment revision. Each cell's `dims` gives the numbers of independent coordinates in the two inputs and the output. Large denominators beyond the safe integer range are decimal strings.
+
+The matrix shows verified scheme lengths. The domain table also includes cited bounds without a local formula. In `rank_bounds`, `proof` and `scheme` refer to files under `data/rank-bounds/`. A reviewed ordinary upper bound can instead refer to an existing witness by `catalog_scheme`, a path under `schemes/` relative to the feed. The generator can tighten an ordinary upper bound only when all reduced denominators are invertible in that domain. It preserves stronger cited bounds and rejects any conflict with the reviewed lower bound. The standalone bounds index preserves the reviewed snapshot.
 
 ### Historical import
 

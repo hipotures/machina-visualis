@@ -25,6 +25,20 @@ function localized(d,base) {
   return true;
 }
 
+// A formula can be specialized only if its reduced denominators are units.
+export function usableOver(domain, lcmden) {
+  const d = BigInt(lcmden);
+  if (d < 1n) throw new Error('Invalid common denominator');
+  switch (domain) {
+    case 'Q': case 'C': return true;
+    case 'Z': return d === 1n;
+    case 'Z[1/2]': return localized(d,2n);
+    case 'F2': case 'algebraic closure of F2': return d % 2n !== 0n;
+    case 'F3': case 'algebraic closure of F3': return d % 3n !== 0n;
+    default: throw new Error('Unsupported domain ' + domain);
+  }
+}
+
 // Match RaD's build_scorecard.py classification, including the compact detail.
 function classify(d,max,ternary) {
   if (d === 1n) {
@@ -148,5 +162,5 @@ export function checkScheme(text,shape) {
   if (meta.ring !== undefined && !inRing(meta.ring,D,ternary)) throw new Error('Incompatible ring ' + meta.ring);
   verify(rows,target,D);
   return {rank:rows.length, nnz, ...classify(D,max,ternary), maxden:jsonInteger(max),
-    lcmden:jsonInteger(D), naive:target.T.size};
+    lcmden:jsonInteger(D), naive:target.T.size, dims:Array.from(target.dims)};
 }

@@ -1,6 +1,6 @@
 {
  "schema_version": 2,
- "updated_utc": "2026-12-29T17:25:00Z",
+ "updated_utc": "2026-12-29T17:58:18Z",
  "repo_url": "https://github.com/hipotures/machina-visualis",
  "topic_path": "data/live-catalog",
  "live_catalog_url": "https://hipotures.github.io/machina-visualis/bilinear/live-catalog.html",
@@ -155,6 +155,11 @@
     "op": "uu",
     "n": 6,
     "naive": 56,
+    "dims": [
+     21,
+     21,
+     21
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 49,
@@ -210,6 +215,11 @@
     "op": "uu",
     "n": 7,
     "naive": 84,
+    "dims": [
+     28,
+     28,
+     28
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 74,
@@ -253,6 +263,11 @@
     "op": "uu",
     "n": 8,
     "naive": 120,
+    "dims": [
+     36,
+     36,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 103,
@@ -356,6 +371,11 @@
     "op": "uu",
     "n": 9,
     "naive": 165,
+    "dims": [
+     45,
+     45,
+     45
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 141,
@@ -471,6 +491,11 @@
     "op": "uu",
     "n": 10,
     "naive": 220,
+    "dims": [
+     55,
+     55,
+     55
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 188,
@@ -552,6 +577,11 @@
     "op": "ut",
     "n": 6,
     "naive": 56,
+    "dims": [
+     21,
+     21,
+     21
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 49,
@@ -607,6 +637,11 @@
     "op": "ut",
     "n": 7,
     "naive": 84,
+    "dims": [
+     28,
+     28,
+     28
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 74,
@@ -662,6 +697,11 @@
     "op": "ut",
     "n": 8,
     "naive": 120,
+    "dims": [
+     36,
+     36,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 103,
@@ -753,6 +793,11 @@
     "op": "ut",
     "n": 9,
     "naive": 165,
+    "dims": [
+     45,
+     45,
+     45
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 141,
@@ -856,6 +901,11 @@
     "op": "ut",
     "n": 10,
     "naive": 220,
+    "dims": [
+     55,
+     55,
+     55
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 188,
@@ -937,6 +987,11 @@
     "op": "st",
     "n": 5,
     "naive": 75,
+    "dims": [
+     15,
+     15,
+     15
+    ],
     "issac26": {
      "z": 39,
      "q": 35
@@ -1007,6 +1062,11 @@
     "op": "st",
     "n": 6,
     "naive": 126,
+    "dims": [
+     21,
+     21,
+     21
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 56,
@@ -1098,6 +1158,11 @@
     "op": "st",
     "n": 7,
     "naive": 196,
+    "dims": [
+     28,
+     28,
+     28
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 84,
@@ -1189,6 +1254,11 @@
     "op": "st",
     "n": 8,
     "naive": 288,
+    "dims": [
+     36,
+     36,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 120,
@@ -1316,6 +1386,11 @@
     "op": "st",
     "n": 9,
     "naive": 405,
+    "dims": [
+     45,
+     45,
+     45
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 165,
@@ -1563,6 +1638,11 @@
     "op": "st",
     "n": 10,
     "naive": 550,
+    "dims": [
+     55,
+     55,
+     55
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 220,
@@ -1764,6 +1844,11 @@
     "op": "kt",
     "n": 4,
     "naive": 24,
+    "dims": [
+     6,
+     6,
+     10
+    ],
     "issac26": {
      "z": 15,
      "q": 15
@@ -1800,6 +1885,11 @@
     "op": "kt",
     "n": 6,
     "naive": 90,
+    "dims": [
+     15,
+     15,
+     21
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 51,
@@ -1915,6 +2005,11 @@
     "op": "kt",
     "n": 7,
     "naive": 147,
+    "dims": [
+     21,
+     21,
+     28
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 81,
@@ -2090,6 +2185,11 @@
     "op": "kt",
     "n": 8,
     "naive": 224,
+    "dims": [
+     28,
+     28,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 126,
@@ -2313,6 +2413,11 @@
     "op": "kt",
     "n": 9,
     "naive": 324,
+    "dims": [
+     36,
+     36,
+     45
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 180,
@@ -2560,6 +2665,11 @@
     "op": "kt",
     "n": 10,
     "naive": 450,
+    "dims": [
+     45,
+     45,
+     55
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 243,
@@ -2809,6 +2919,11 @@
     "op": "wt",
     "n": 5,
     "naive": 75,
+    "dims": [
+     15,
+     15,
+     15
+    ],
     "issac26": {
      "z": 44,
      "q": 40
@@ -2879,6 +2994,11 @@
     "op": "wt",
     "n": 6,
     "naive": 126,
+    "dims": [
+     21,
+     21,
+     21
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 66,
@@ -2958,6 +3078,11 @@
     "op": "wt",
     "n": 7,
     "naive": 196,
+    "dims": [
+     28,
+     28,
+     28
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 99,
@@ -3025,6 +3150,11 @@
     "op": "wt",
     "n": 8,
     "naive": 288,
+    "dims": [
+     36,
+     36,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 141,
@@ -3176,6 +3306,11 @@
     "op": "wt",
     "n": 9,
     "naive": 405,
+    "dims": [
+     45,
+     45,
+     45
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 193,
@@ -3339,6 +3474,11 @@
     "op": "wt",
     "n": 10,
     "naive": 550,
+    "dims": [
+     55,
+     55,
+     55
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 256,
@@ -3504,6 +3644,11 @@
     "op": "ul",
     "n": 5,
     "naive": 55,
+    "dims": [
+     15,
+     15,
+     25
+    ],
     "issac26": {
      "z": 47,
      "q": 47
@@ -3562,6 +3707,11 @@
     "op": "ul",
     "n": 6,
     "naive": 91,
+    "dims": [
+     21,
+     21,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 76,
@@ -3641,6 +3791,11 @@
     "op": "ul",
     "n": 7,
     "naive": 140,
+    "dims": [
+     28,
+     28,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 118,
@@ -3756,6 +3911,11 @@
     "op": "ul",
     "n": 8,
     "naive": 204,
+    "dims": [
+     36,
+     36,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 170,
@@ -3859,6 +4019,11 @@
     "op": "ul",
     "n": 9,
     "naive": 285,
+    "dims": [
+     45,
+     45,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 236,
@@ -3950,6 +4115,11 @@
     "op": "ul",
     "n": 10,
     "naive": 385,
+    "dims": [
+     55,
+     55,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 310,
@@ -4031,6 +4201,11 @@
     "op": "us",
     "n": 6,
     "naive": 126,
+    "dims": [
+     21,
+     21,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 86,
@@ -4086,6 +4261,11 @@
     "op": "us",
     "n": 7,
     "naive": 196,
+    "dims": [
+     28,
+     28,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 133,
@@ -4141,6 +4321,11 @@
     "op": "us",
     "n": 8,
     "naive": 288,
+    "dims": [
+     36,
+     36,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 196,
@@ -4220,6 +4405,11 @@
     "op": "us",
     "n": 9,
     "naive": 405,
+    "dims": [
+     45,
+     45,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 271,
@@ -4299,6 +4489,11 @@
     "op": "us",
     "n": 10,
     "naive": 550,
+    "dims": [
+     55,
+     55,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 365,
@@ -4380,6 +4575,11 @@
     "op": "uw",
     "n": 5,
     "naive": 75,
+    "dims": [
+     15,
+     15,
+     25
+    ],
     "issac26": {
      "z": 54,
      "q": 54
@@ -4438,6 +4638,11 @@
     "op": "uw",
     "n": 6,
     "naive": 126,
+    "dims": [
+     21,
+     21,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 86,
@@ -4529,6 +4734,11 @@
     "op": "uw",
     "n": 7,
     "naive": 196,
+    "dims": [
+     28,
+     28,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 133,
@@ -4644,6 +4854,11 @@
     "op": "uw",
     "n": 8,
     "naive": 288,
+    "dims": [
+     36,
+     36,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 196,
@@ -4747,6 +4962,11 @@
     "op": "uw",
     "n": 9,
     "naive": 405,
+    "dims": [
+     45,
+     45,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 271,
@@ -4826,6 +5046,11 @@
     "op": "uw",
     "n": 10,
     "naive": 550,
+    "dims": [
+     55,
+     55,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 365,
@@ -4907,6 +5132,11 @@
     "op": "uk",
     "n": 6,
     "naive": 105,
+    "dims": [
+     21,
+     15,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 79,
@@ -5034,6 +5264,11 @@
     "op": "uk",
     "n": 7,
     "naive": 168,
+    "dims": [
+     28,
+     21,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 126,
@@ -5185,6 +5420,11 @@
     "op": "uk",
     "n": 8,
     "naive": 252,
+    "dims": [
+     36,
+     28,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 185,
@@ -5372,6 +5612,11 @@
     "op": "uk",
     "n": 9,
     "naive": 360,
+    "dims": [
+     45,
+     36,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 262,
@@ -5487,6 +5732,11 @@
     "op": "uk",
     "n": 10,
     "naive": 495,
+    "dims": [
+     55,
+     45,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 355,
@@ -5604,6 +5854,11 @@
     "op": "sl",
     "n": 5,
     "naive": 75,
+    "dims": [
+     15,
+     15,
+     25
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 52,
@@ -5697,6 +5952,11 @@
     "op": "ug",
     "n": 4,
     "naive": 40,
+    "dims": [
+     10,
+     16,
+     16
+    ],
     "issac26": {
      "z": 34,
      "q": 34
@@ -5743,6 +6003,11 @@
     "op": "ug",
     "n": 5,
     "naive": 75,
+    "dims": [
+     15,
+     25,
+     25
+    ],
     "issac26": {
      "z": 63,
      "q": 63
@@ -5801,6 +6066,11 @@
     "op": "ug",
     "n": 6,
     "naive": 126,
+    "dims": [
+     21,
+     36,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 102,
@@ -6012,6 +6282,11 @@
     "op": "ug",
     "n": 7,
     "naive": 196,
+    "dims": [
+     28,
+     49,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 159,
@@ -6187,6 +6462,11 @@
     "op": "ug",
     "n": 8,
     "naive": 288,
+    "dims": [
+     36,
+     64,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 222,
@@ -6302,6 +6582,11 @@
     "op": "ug",
     "n": 9,
     "naive": 405,
+    "dims": [
+     45,
+     81,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 325,
@@ -6381,6 +6666,11 @@
     "op": "ug",
     "n": 10,
     "naive": 550,
+    "dims": [
+     55,
+     100,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 424,
@@ -6450,6 +6740,11 @@
     "op": "gt",
     "n": 4,
     "naive": 40,
+    "dims": [
+     16,
+     16,
+     10
+    ],
     "issac26": {
      "z": 34,
      "q": 34
@@ -6496,6 +6791,11 @@
     "op": "gt",
     "n": 5,
     "naive": 75,
+    "dims": [
+     25,
+     25,
+     15
+    ],
     "issac26": {
      "z": 63,
      "q": 63
@@ -6554,6 +6854,11 @@
     "op": "gt",
     "n": 6,
     "naive": 126,
+    "dims": [
+     36,
+     36,
+     21
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 102,
@@ -6741,6 +7046,11 @@
     "op": "gt",
     "n": 7,
     "naive": 196,
+    "dims": [
+     49,
+     49,
+     28
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 159,
@@ -6916,6 +7226,11 @@
     "op": "gt",
     "n": 8,
     "naive": 288,
+    "dims": [
+     64,
+     64,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 222,
@@ -7031,6 +7346,11 @@
     "op": "gt",
     "n": 9,
     "naive": 405,
+    "dims": [
+     81,
+     81,
+     45
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 325,
@@ -7110,6 +7430,11 @@
     "op": "gt",
     "n": 10,
     "naive": 550,
+    "dims": [
+     100,
+     100,
+     55
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 424,
@@ -7179,6 +7504,11 @@
     "op": "sg",
     "n": 3,
     "naive": 27,
+    "dims": [
+     6,
+     9,
+     9
+    ],
     "issac26": {
      "z": 18,
      "q": 18
@@ -7225,6 +7555,11 @@
     "op": "sg",
     "n": 5,
     "naive": 125,
+    "dims": [
+     15,
+     25,
+     25
+    ],
     "issac26": {
      "z": 75,
      "q": 75
@@ -7283,6 +7618,11 @@
     "op": "sg",
     "n": 6,
     "naive": 216,
+    "dims": [
+     21,
+     36,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 126,
@@ -7326,6 +7666,11 @@
     "op": "sg",
     "n": 7,
     "naive": 343,
+    "dims": [
+     28,
+     49,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 196,
@@ -7369,6 +7714,11 @@
     "op": "sg",
     "n": 8,
     "naive": 512,
+    "dims": [
+     36,
+     64,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 288,
@@ -7496,6 +7846,11 @@
     "op": "sg",
     "n": 9,
     "naive": 729,
+    "dims": [
+     45,
+     81,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 405,
@@ -7539,6 +7894,11 @@
     "op": "sg",
     "n": 10,
     "naive": 1000,
+    "dims": [
+     55,
+     100,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 550,
@@ -7596,6 +7956,11 @@
     "op": "wg",
     "n": 3,
     "naive": 27,
+    "dims": [
+     6,
+     9,
+     9
+    ],
     "issac26": {
      "z": 18,
      "q": 18
@@ -7642,6 +8007,11 @@
     "op": "wg",
     "n": 6,
     "naive": 216,
+    "dims": [
+     21,
+     36,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 126,
@@ -7685,6 +8055,11 @@
     "op": "wg",
     "n": 7,
     "naive": 343,
+    "dims": [
+     28,
+     49,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 196,
@@ -7728,6 +8103,11 @@
     "op": "wg",
     "n": 8,
     "naive": 512,
+    "dims": [
+     36,
+     64,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 288,
@@ -7855,6 +8235,11 @@
     "op": "wg",
     "n": 9,
     "naive": 729,
+    "dims": [
+     45,
+     81,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 405,
@@ -7898,6 +8283,11 @@
     "op": "wg",
     "n": 10,
     "naive": 1000,
+    "dims": [
+     55,
+     100,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 550,
@@ -7943,6 +8333,11 @@
     "op": "kg",
     "n": 6,
     "naive": 180,
+    "dims": [
+     15,
+     36,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 120,
@@ -7998,6 +8393,11 @@
     "op": "kg",
     "n": 7,
     "naive": 294,
+    "dims": [
+     21,
+     49,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 189,
@@ -8053,6 +8453,11 @@
     "op": "kg",
     "n": 8,
     "naive": 448,
+    "dims": [
+     28,
+     64,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 280,
@@ -8180,6 +8585,11 @@
     "op": "kg",
     "n": 9,
     "naive": 648,
+    "dims": [
+     36,
+     81,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 396,
@@ -8235,6 +8645,11 @@
     "op": "kg",
     "n": 10,
     "naive": 900,
+    "dims": [
+     45,
+     100,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 540,
@@ -8292,6 +8707,11 @@
     "op": "ss",
     "n": 5,
     "naive": 125,
+    "dims": [
+     15,
+     15,
+     25
+    ],
     "issac26": {
      "z": 59,
      "q": 59
@@ -8386,6 +8806,11 @@
     "op": "ss",
     "n": 6,
     "naive": 216,
+    "dims": [
+     21,
+     21,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 95,
@@ -8477,6 +8902,11 @@
     "op": "ss",
     "n": 7,
     "naive": 343,
+    "dims": [
+     28,
+     28,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 149,
@@ -8700,6 +9130,11 @@
     "op": "ss",
     "n": 8,
     "naive": 512,
+    "dims": [
+     36,
+     36,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 220,
@@ -9019,6 +9454,11 @@
     "op": "ss",
     "n": 9,
     "naive": 729,
+    "dims": [
+     45,
+     45,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 319,
@@ -9134,6 +9574,11 @@
     "op": "ss",
     "n": 10,
     "naive": 1000,
+    "dims": [
+     55,
+     55,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 428,
@@ -9251,6 +9696,11 @@
     "op": "sw",
     "n": 4,
     "naive": 64,
+    "dims": [
+     10,
+     10,
+     16
+    ],
     "issac26": {
      "z": 35,
      "q": 31
@@ -9321,6 +9771,11 @@
     "op": "sw",
     "n": 5,
     "naive": 125,
+    "dims": [
+     15,
+     15,
+     25
+    ],
     "issac26": {
      "z": 64,
      "q": 64
@@ -9391,6 +9846,11 @@
     "op": "sw",
     "n": 6,
     "naive": 216,
+    "dims": [
+     21,
+     21,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 103,
@@ -9542,6 +10002,11 @@
     "op": "sw",
     "n": 7,
     "naive": 343,
+    "dims": [
+     28,
+     28,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 159,
@@ -9741,6 +10206,11 @@
     "op": "sw",
     "n": 8,
     "naive": 512,
+    "dims": [
+     36,
+     36,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 230,
@@ -10048,6 +10518,11 @@
     "op": "sw",
     "n": 9,
     "naive": 729,
+    "dims": [
+     45,
+     45,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 319,
@@ -10127,6 +10602,11 @@
     "op": "sw",
     "n": 10,
     "naive": 1000,
+    "dims": [
+     55,
+     55,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 428,
@@ -10232,6 +10712,11 @@
     "op": "ww",
     "n": 5,
     "naive": 125,
+    "dims": [
+     15,
+     15,
+     25
+    ],
     "issac26": {
      "z": 68,
      "q": 68
@@ -10338,6 +10823,11 @@
     "op": "ww",
     "n": 6,
     "naive": 216,
+    "dims": [
+     21,
+     21,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 104,
@@ -10501,6 +10991,11 @@
     "op": "ww",
     "n": 7,
     "naive": 343,
+    "dims": [
+     28,
+     28,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 159,
@@ -10616,6 +11111,11 @@
     "op": "ww",
     "n": 8,
     "naive": 512,
+    "dims": [
+     36,
+     36,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 231,
@@ -10887,6 +11387,11 @@
     "op": "ww",
     "n": 9,
     "naive": 729,
+    "dims": [
+     45,
+     45,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 320,
@@ -10966,6 +11471,11 @@
     "op": "ww",
     "n": 10,
     "naive": 1000,
+    "dims": [
+     55,
+     55,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 428,
@@ -11071,6 +11581,11 @@
     "op": "sk",
     "n": 6,
     "naive": 180,
+    "dims": [
+     21,
+     15,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 85,
@@ -11210,6 +11725,11 @@
     "op": "sk",
     "n": 7,
     "naive": 294,
+    "dims": [
+     28,
+     21,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 133,
@@ -11421,6 +11941,11 @@
     "op": "sk",
     "n": 8,
     "naive": 448,
+    "dims": [
+     36,
+     28,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 196,
@@ -11728,6 +12253,11 @@
     "op": "sk",
     "n": 9,
     "naive": 648,
+    "dims": [
+     45,
+     36,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 276,
@@ -11843,6 +12373,11 @@
     "op": "sk",
     "n": 10,
     "naive": 900,
+    "dims": [
+     55,
+     45,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 375,
@@ -11960,6 +12495,11 @@
     "op": "kk",
     "n": 5,
     "naive": 80,
+    "dims": [
+     10,
+     10,
+     25
+    ],
     "issac26": {
      "z": 48,
      "q": 48
@@ -12030,6 +12570,11 @@
     "op": "kk",
     "n": 6,
     "naive": 150,
+    "dims": [
+     15,
+     15,
+     36
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 82,
@@ -12145,6 +12690,11 @@
     "op": "kk",
     "n": 7,
     "naive": 252,
+    "dims": [
+     21,
+     21,
+     49
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 135,
@@ -12344,6 +12894,11 @@
     "op": "kk",
     "n": 8,
     "naive": 392,
+    "dims": [
+     28,
+     28,
+     64
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 216,
@@ -12567,6 +13122,11 @@
     "op": "kk",
     "n": 9,
     "naive": 576,
+    "dims": [
+     36,
+     36,
+     81
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 303,
@@ -12706,6 +13266,11 @@
     "op": "kk",
     "n": 10,
     "naive": 810,
+    "dims": [
+     45,
+     45,
+     100
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 409,
@@ -12847,6 +13412,11 @@
     "op": "kw",
     "n": 5,
     "naive": 100,
+    "dims": [
+     10,
+     15,
+     25
+    ],
     "issac26": null,
     "best_overall": {
      "rank": 53,
@@ -24531,7 +25101,61 @@
    "scheme": "kt4_r15_flip_z.scheme.txt",
    "review": "Internal review",
    "added_utc": "2026-12-29T17:25:00Z"
+  },
+  {
+   "shape": "ss5",
+   "domain": "Q",
+   "kind": "ordinary",
+   "lower": 38,
+   "upper": 55,
+   "proof": "ss5-bounds.txt",
+   "review": "Internal review",
+   "added_utc": "2026-12-29T17:58:18Z"
+  },
+  {
+   "shape": "ss5",
+   "domain": "Z[1/2]",
+   "kind": "ordinary",
+   "lower": 38,
+   "upper": 56,
+   "proof": "ss5-bounds.txt",
+   "catalog_scheme": "schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt",
+   "review": "Internal review",
+   "added_utc": "2026-12-29T17:58:18Z"
+  },
+  {
+   "shape": "ss5",
+   "domain": "F3",
+   "kind": "ordinary",
+   "lower": 38,
+   "upper": 56,
+   "proof": "ss5-bounds.txt",
+   "catalog_scheme": "schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt",
+   "review": "Internal review",
+   "added_utc": "2026-12-29T17:58:18Z"
+  },
+  {
+   "shape": "ss5",
+   "domain": "Z",
+   "kind": "ordinary",
+   "lower": 38,
+   "upper": 63,
+   "proof": "ss5-bounds.txt",
+   "catalog_scheme": "schemes/ss5_r63_ats97a5158c5f9f8ba00a83fbaf_zt.scheme.txt",
+   "review": "Internal review",
+   "added_utc": "2026-12-29T17:58:18Z"
+  },
+  {
+   "shape": "ss5",
+   "domain": "F2",
+   "kind": "ordinary",
+   "lower": 38,
+   "upper": 63,
+   "proof": "ss5-bounds.txt",
+   "catalog_scheme": "schemes/ss5_r63_ats97a5158c5f9f8ba00a83fbaf_zt.scheme.txt",
+   "review": "Internal review",
+   "added_utc": "2026-12-29T17:58:18Z"
   }
  ],
- "catalog_id": "sha256:d5f15fca2c6dc51b99ae46f42e4f2c3fed94449842031343e3c29bf4d0932be7"
+ "catalog_id": "sha256:4c57349fa5254ac60081c1e7e8f2c1fcdd088df612e3202c379e488d72ffa158"
 }

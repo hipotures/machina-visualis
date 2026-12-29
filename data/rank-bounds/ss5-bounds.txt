@@ -1,0 +1,41 @@
+Ordinary bilinear rank of ss5
+
+The inputs are two independent symmetric 5 by 5 matrices A and B. The
+output is the entire ordered product AB. The tensor has format 15 by 15
+by 25. Linear operations are free. The following intervals use the
+indicated sources and verified schemes. None asserts minimality.
+
+Lower bound
+
+Theorem 1.1 in A. Marszałek, Tensor Rank Lower Bounds for Symmetric and
+Patterned Matrix Products, v2, https://doi.org/10.5281/zenodo.25739178
+gives n² + n(n+1)/2 - 2 over every field. At n = 5 this is 25 + 15 - 2
+= 38. It also bounds the rank from below over ℤ and ℤ[1/2], since any
+decomposition over either ring gives one of at most the same length
+over ℚ by extending scalars.
+
+Upper bounds
+
+ℚ. Theorem 2.3 in D. Reed, Bilinear upper bounds for the product of two
+symmetric matrices in arbitrary dimension, v1.0.2,
+https://doi.org/10.5281/zenodo.25416458 gives 1² + 2² + 3² + 4² + 5² = 55.
+It assumes that 6 is invertible. This entry cites the theorem. The
+catalog lists locally checked formulas separately.
+
+ℤ[1/2] and 𝔽₃. An Adaptive Tensor Search formula uses 56 products. Its
+reduced denominators are 1, 2 and 4. Reduction modulo three is defined
+on these coefficients and preserves the tensor identity. Reduction
+modulo two is unavailable for this formula.
+
+ℤ and 𝔽₂. A second verified formula uses 63 products with coefficients
+in {−1, 0, 1}. It works integrally and reduces modulo two.
+
+Verification
+
+From the repository root, run the following commands. Each checks all
+15 × 15 × 25 tensor coefficients with integer arithmetic after clearing
+denominators. The JSON files beside the new schemes, or in the archived
+ats directory for older imports, give the ATS provenance.
+
+node scripts/verify-scheme.mjs ss5 data/live-catalog/schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt
+node scripts/verify-scheme.mjs ss5 data/live-catalog/schemes/ss5_r63_ats97a5158c5f9f8ba00a83fbaf_zt.scheme.txt

@@ -1,7 +1,7 @@
 // Check the evidence bundle. Written lower bounds require mathematical review.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, lstatSync } from 'node:fs';
-import { checkScheme } from './scheme.mjs';
+import { checkScheme, usableOver } from './scheme.mjs';
 const dir = 'data/rank-bounds/';
 const read = p => readFileSync(p, 'utf8');
 const rows = JSON.parse(read(dir + 'index.json'));
@@ -30,6 +30,15 @@ for (const r of rows) {
   assert(Number.isSafeInteger(r.lower) && Number.isSafeInteger(r.upper) && r.lower > 0 && r.lower <= r.upper, key);
   assert.equal(new Date(r.added_utc).toISOString(),r.added_utc.replace('Z','.000Z'));
   evidence(r.proof);
+  if (r.catalog_scheme !== undefined) {
+    assert(!r.scheme && r.kind === 'ordinary', key);
+    assert.match(r.catalog_scheme,/^schemes\/[a-z0-9_]+\.scheme\.txt$/);
+    const file = 'data/live-catalog/' + r.catalog_scheme;
+    assert(lstatSync(file).isFile(),file);
+    const scheme = checkScheme(read(file), r.shape);
+    assert(usableOver(r.domain,scheme.lcmden),key);
+    assert.equal(scheme.rank,r.upper,key);
+  }
   if (r.scheme !== undefined) {
     const text = evidence(r.scheme);
     const scheme = checkScheme(text, r.shape);
@@ -38,4 +47,4 @@ for (const r of rows) {
   }
 }
 assert.deepEqual(readdirSync(dir).sort(),[...files].sort(),'Unreferenced files in the release directory');
-console.log('PASS',keys.size,'rank entries, proof files present and supplied integer schemes checked');
+console.log('PASS',keys.size,'rank entries, proof files present and supplied schemes checked');

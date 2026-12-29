@@ -64,5 +64,59 @@
     "scheme": "kt4_r15_flip_z.scheme.txt",
     "review": "Internal review",
     "added_utc": "2026-12-29T17:25:00Z"
+  },
+  {
+    "shape": "ss5",
+    "domain": "Q",
+    "kind": "ordinary",
+    "lower": 38,
+    "upper": 55,
+    "proof": "ss5-bounds.txt",
+    "review": "Internal review",
+    "added_utc": "2026-12-29T17:58:18Z"
+  },
+  {
+    "shape": "ss5",
+    "domain": "Z[1/2]",
+    "kind": "ordinary",
+    "lower": 38,
+    "upper": 56,
+    "proof": "ss5-bounds.txt",
+    "catalog_scheme": "schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt",
+    "review": "Internal review",
+    "added_utc": "2026-12-29T17:58:18Z"
+  },
+  {
+    "shape": "ss5",
+    "domain": "F3",
+    "kind": "ordinary",
+    "lower": 38,
+    "upper": 56,
+    "proof": "ss5-bounds.txt",
+    "catalog_scheme": "schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt",
+    "review": "Internal review",
+    "added_utc": "2026-12-29T17:58:18Z"
+  },
+  {
+    "shape": "ss5",
+    "domain": "Z",
+    "kind": "ordinary",
+    "lower": 38,
+    "upper": 63,
+    "proof": "ss5-bounds.txt",
+    "catalog_scheme": "schemes/ss5_r63_ats97a5158c5f9f8ba00a83fbaf_zt.scheme.txt",
+    "review": "Internal review",
+    "added_utc": "2026-12-29T17:58:18Z"
+  },
+  {
+    "shape": "ss5",
+    "domain": "F2",
+    "kind": "ordinary",
+    "lower": 38,
+    "upper": 63,
+    "proof": "ss5-bounds.txt",
+    "catalog_scheme": "schemes/ss5_r63_ats97a5158c5f9f8ba00a83fbaf_zt.scheme.txt",
+    "review": "Internal review",
+    "added_utc": "2026-12-29T17:58:18Z"
   }
 ]

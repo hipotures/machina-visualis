@@ -307,17 +307,18 @@ body[data-page=home] .tm-sidebar{display:none}
 @media(max-width:640px){
   #rank-bounds table,#rank-bounds tbody{display:block;min-width:0;width:100%}
   #rank-bounds thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  #rank-bounds tr{display:grid;grid-template-columns:auto auto 1fr auto;align-items:baseline;gap:4px 12px;padding:8px 12px;border-top:1px solid var(--tm-line-1)}
+  #rank-bounds tr{display:grid;grid-template-columns:auto auto 1fr;align-items:baseline;gap:5px 12px;padding:8px 12px;border-top:1px solid var(--tm-line-1)}
   #rank-bounds tbody :is(th,td){height:auto;min-height:0;padding:0;border:0;background:none;white-space:normal}
-  #rank-bounds td:nth-child(4)::before{content:'Rank ';font-size:var(--tm-text-xs);color:var(--tm-text-2)}
-  #rank-bounds td:nth-child(5){grid-column:1 / 4}
-  #rank-bounds td:nth-child(6){grid-column:4;text-align:right;font-size:var(--tm-text-xs);color:var(--tm-text-2)}
+  #rank-bounds td:nth-child(3){text-align:right}
+  #rank-bounds td:nth-child(4){grid-column:1 / 3;white-space:nowrap}
+  #rank-bounds td:nth-child(5){grid-column:3;text-align:right}
+  #rank-bounds td:nth-child(6){grid-column:1 / -1;font-size:var(--tm-text-xs);color:var(--tm-text-2)}
 }
 #lc-detail-meta{max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
 .lc-exact{text-decoration:underline;text-underline-offset:2px}
 #lc-evidence:not(:empty){margin-bottom:var(--tm-space-4)}
 #rank-bounds tr:target{background:color-mix(in srgb,var(--pos) 12%,transparent)}
-#rank-bounds tr{scroll-margin-top:6rem}
+#rank-bounds,#rank-bounds tr{scroll-margin-top:7rem}
 @media(max-width:640px){
   #lc-matrix-wrap :is(td,th){padding-inline:7px}
   #lc-matrix-wrap tr:not(.lc-group)>:first-child{position:sticky;left:0;background:var(--tm-surface);z-index:1}

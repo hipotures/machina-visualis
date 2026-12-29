@@ -1,4 +1,4 @@
-import {renderBounds,domains} from './rank-bounds.js';
+import {renderBounds,domains,rankText} from './rank-bounds.js?v=3';
 
 const ROOT = '../data/live-catalog/';
 const FEED_URL = ROOT + 'rank-catalog.json';
@@ -86,12 +86,16 @@ function renderSummary(data) {
   sel.value = GROUP_FILTER;
 }
 
-function exactRanks(op,n,rank) {
-  const match = CATALOG.rank_bounds.filter(r=>r.shape===op+n && r.kind==='ordinary' &&
-    r.lower===rank && r.upper===rank);
-  if (!match.length) return '';
-  const label = match.map(r=>domains[r.domain]||r.domain).join(', ');
-  return `<a class="lc-sub tm-link lc-exact" href="#bound-${op+n}-${match[0].domain}-ordinary">Exact · ${esc(label)}</a>`;
+function boundsForCell(shape,bo) {
+  const rows = CATALOG.rank_bounds.filter(r=>r.shape===shape && r.kind==='ordinary');
+  const exact = rows.filter(r=>r.lower===bo.rank && r.upper===bo.rank);
+  const domain = bo.ring==='Z_T' ? 'Z' : bo.ring;
+  const symbol = exact.some(r=>r.domain===domain) ? '=' : '≤';
+  if (!rows.length) return {symbol,sub:''};
+  const label = exact.length ? 'Exact · '+exact.map(r=>domains[r.domain]||r.domain).join(', ')
+                             : 'Bounds by domain';
+  const target = exact[0] || rows.find(r=>r.domain===domain) || rows[0];
+  return {symbol,sub:`<a class="lc-sub tm-link lc-exact" href="#bound-${shape}-${esc(target.domain)}-ordinary">${esc(label)}</a>`};
 }
 
 function renderMatrix() {
@@ -117,9 +121,9 @@ function renderMatrix() {
         const on = SELECTED && SELECTED.op === op && SELECTED.n === n;
         const isZt = bo.ring === 'Z_T';
 
-        let sub = exactRanks(op,n,bo.rank);
+        let {symbol,sub} = boundsForCell(op+n,bo);
         if (bz && bz.rank !== bo.rank) {
-          sub += `<span class="lc-sub"><b>${bz.rank}</b> ℤ<sub>T</sub></span>`;
+          sub += `<span class="lc-sub">≤ <b>${bz.rank}</b> ℤ<sub>T</sub></span>`;
         }
         if (issac && (issac.q != null || issac.z != null)) {
           const base = issac.q ?? issac.z;
@@ -130,7 +134,7 @@ function renderMatrix() {
 
         return `<td class="lc-cell${dim ? ' lc-dim' : ''}">
           <button type="button" id="${op+n}" class="lc-btn${on ? ' on' : ''}" data-op="${esc(op)}" data-n="${n}" title="Inspect ${esc(op)}${n} progression (naive ${cell.naive})">
-            <span class="lc-rank">${bo.rank}</span>
+            <span class="lc-rank">${symbol} ${bo.rank}</span>
             <span class="lc-ring${isZt ? ' zt' : ''}">${fmtRing(bo.ring)}</span>
           </button>${sub}
         </td>`;
@@ -226,13 +230,13 @@ function selectCell(op, n, scroll) {
     if (hit) { opExpr = `${hit.expr} (${hit.desc})`; break; }
   }
   $('lc-detail-title').textContent = `${op}${n} · ${opExpr}`;
-  $('lc-detail-meta').textContent = `best ${bo.rank} vs naive ${cell.naive} (−${saved}, −${pct}%) · ${cell.archived_count} archived`;
+  const format = cell.dims ? 'Tensor '+cell.dims.join(' × ')+' · ' : '';
+  $('lc-detail-meta').textContent = `${format}scheme length ${bo.rank} vs naive ${cell.naive} (−${saved}, −${pct}%) · ${cell.archived_count} archived`;
 
   const matching = CATALOG.rank_bounds.filter(r=>r.shape===op+n);
   $('lc-evidence').innerHTML = matching.map(r=>{
-    const value = r.lower===r.upper ? '= '+r.upper : r.lower+'–'+r.upper;
-    const type = r.kind==='ordinary' ? 'Rank' : 'Geometric border rank';
-    return `<a class="tm-link" href="../data/rank-bounds/${esc(r.proof)}">${type} over ${esc(domains[r.domain]||r.domain)} ${value} · Proof</a>`;
+    const type = r.kind==='ordinary' ? '' : 'Geometric border rank · ';
+    return `<a class="tm-link" href="../data/rank-bounds/${esc(r.proof)}">${type}${esc(domains[r.domain]||r.domain)} · ${esc(rankText(r))} · Proof</a>`;
   }).join('');
   renderProgressionSvg(cell);
 
@@ -261,7 +265,7 @@ function selectCell(op, n, scroll) {
     </tr>`;
   }).join('');
   $('lc-prog-table').innerHTML = `<table class="tm-table">
-    <thead><tr><th scope="col" class="tm-col-num">Rank</th><th scope="col" class="tm-col-num">Δ</th><th scope="col">Ring</th><th scope="col" class="tm-col-num">NNZ</th><th scope="col">UTC</th><th scope="col">Commit</th><th scope="col">Scheme</th></tr></thead>
+    <thead><tr><th scope="col" class="tm-col-num">Length</th><th scope="col" class="tm-col-num">Δ</th><th scope="col">Ring</th><th scope="col" class="tm-col-num">NNZ</th><th scope="col">UTC</th><th scope="col">Commit</th><th scope="col">Scheme</th></tr></thead>
     <tbody>${prows}</tbody>
   </table>`;
 
@@ -282,7 +286,7 @@ function renderOctonion(data) {
     </tr>`;
   }).join('');
   $('lc-oct-wrap').innerHTML = `<table class="tm-table tm-table--stack">
-    <thead><tr><th scope="col">Milestone</th><th scope="col" class="tm-col-num">Rank</th><th scope="col">Ring</th><th scope="col" class="tm-col-num">NNZ</th><th scope="col">Commit</th><th scope="col">Note</th></tr></thead>
+    <thead><tr><th scope="col">Milestone</th><th scope="col" class="tm-col-num">Length</th><th scope="col">Ring</th><th scope="col" class="tm-col-num">NNZ</th><th scope="col">Commit</th><th scope="col">Note</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
@@ -310,7 +314,7 @@ function renderTimeline(data) {
     </tr>`;
   }).join('');
   $('lc-tl-wrap').innerHTML = `<table class="tm-table">
-    <thead><tr><th scope="col">UTC</th><th scope="col">Format</th><th scope="col" class="tm-col-num">Rank</th><th scope="col">Change</th><th scope="col">Ring</th><th scope="col" class="tm-col-num">NNZ</th><th scope="col">Commit</th><th scope="col">Scheme</th></tr></thead>
+    <thead><tr><th scope="col">UTC</th><th scope="col">Format</th><th scope="col" class="tm-col-num">Length</th><th scope="col">Change</th><th scope="col">Ring</th><th scope="col" class="tm-col-num">NNZ</th><th scope="col">Commit</th><th scope="col">Scheme</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
@@ -345,6 +349,7 @@ async function load(bust) {
       const last = (CATALOG.timeline || []).slice().reverse().find(e => CATALOG.formats?.[e.op]?.[String(e.n)]);
       if (last) selectCell(last.op, last.n, false);
     }
+    if (!bust && anchor==='rank-bounds') $(anchor).scrollIntoView({block:'start'});
     if (!bust && anchor.startsWith('bound-')) $(anchor)?.scrollIntoView({block:'center'});
   } catch (err) {
     if (CATALOG) {

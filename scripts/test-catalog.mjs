@@ -1,7 +1,7 @@
 // Regression tests for the migration and exact verifier. Run after catalog.mjs.
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { checkScheme } from './scheme.mjs';
+import { checkScheme, usableOver } from './scheme.mjs';
 const read = file => readFileSync('data/live-catalog/'+file,'utf8');
 const data = JSON.parse(read('rank-catalog.json'));
 const records = JSON.parse(read('archive.json'));
@@ -13,6 +13,21 @@ assert.equal(records.schemes.filter(r=>r.provenance).length,23);
 assert.equal(data.timeline.filter(e=>e.commit).length,760);
 assert.equal(data.octonion.find(o=>o.rank===26).nnz,261);
 assert(data.summary.covered_format_sizes>=114);
+assert.deepEqual(data.formats.kt['4'].dims,[6,6,10]);
+assert.deepEqual(data.formats.ss['5'].dims,[15,15,25]);
+for (const [domain,limit] of [['Q',55],['Z[1/2]',56],['F3',56],['F2',63],['Z',63]]) {
+  const row = data.rank_bounds.find(x=>x.shape==='ss5' && x.kind==='ordinary' && x.domain===domain);
+  assert(row.lower>=38 && row.lower<=row.upper && row.upper<=limit,domain);
+  if (row.catalog_scheme) {
+    const stats = checkScheme(read(row.catalog_scheme),row.shape);
+    assert.equal(stats.rank,row.upper);
+    assert(usableOver(domain,stats.lcmden));
+  }
+}
+for (const [domain,den,valid] of [['F2',4,false],['F3',4,true],['Z',4,false],['Z[1/2]',4,true],
+                                 ['Z[1/2]',6,false],['F3',6,false],['F2',3,true],['Q',6,true]]) {
+  assert.equal(usableOver(domain,den),valid);
+}
 for (const [shape,rank] of [['kt4',15],['sg3',18],['wg3',18]]) {
   const best = data.formats[shape.slice(0,2)][shape.slice(2)].best_overall;
   assert(best.rank<=rank);

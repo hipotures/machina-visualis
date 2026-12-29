@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../vendor/the-mechanics/the-mechanics.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site.css?v=3">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -56,7 +56,7 @@
     </select>
   </div>
   <div class="tm-table-wrap" id="lc-matrix-wrap"></div>
-  <p class="cap"><b>Reading the table.</b> Each cell gives the shortest verified scheme and its <a class="tm-link" href="glossary.html#rings">coefficient ring</a>. A second length gives the best ternary scheme (coefficients −1, 0, 1). ISSAC marks the <a class="tm-link" href="glossary.html#issac">published baseline</a>. A dash means that the catalog has no scheme for this size.</p>
+  <p class="cap"><b>Reading the table.</b> The symbol ≤ marks an upper bound from a verified formula. An equals sign marks a matching lower bound in the indicated domain. Each cell gives the shortest scheme on file and its <a class="tm-link" href="glossary.html#rings">coefficient ring</a>. A second length gives the best ternary scheme (coefficients −1, 0, 1). ISSAC marks the <a class="tm-link" href="glossary.html#issac">published baseline</a>. A dash means that the catalog has no scheme for this size.</p>
 </article>
 
 <article class="tm-panel fig" id="lc-detail-panel" hidden>
@@ -68,7 +68,7 @@
     <div class="lc-acts" id="lc-evidence"></div>
     <div class="lc-prog">
       <div>
-        <div class="pl">RANK DESCENT</div>
+        <div class="pl">SCHEME LENGTH</div>
         <svg class="lc-svg" id="lc-prog-svg" viewBox="0 0 520 230" role="img" aria-label="Rank progression chart"></svg>
         <div class="lc-acts" id="lc-detail-links"></div>
       </div>
@@ -91,7 +91,7 @@
       <tbody id="rb-rows"></tbody>
     </table>
   </div>
-  <p class="cap">A single value means the two bounds coincide. An interval remains open. Scheme links give integer formulas. <a class="tm-link" href="../data/rank-bounds/index.json">Bounds data</a></p>
+  <p class="cap">R = r means the two bounds coincide. An interval gives the proven limits for that domain. A cited theorem may give a better upper bound than the shortest scheme on file. <a class="tm-link" href="../data/rank-bounds/index.json">Bounds data</a></p>
 </article>
 
 <article class="tm-panel fig">
@@ -114,6 +114,6 @@
 </main>
 </div>
 <script src="../assets/shell.js"></script>
-<script type="module" src="../assets/live-catalog.js?v=2"></script>
+<script type="module" src="../assets/live-catalog.js?v=3"></script>
 </body>
 </html>

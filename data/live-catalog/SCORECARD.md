@@ -2,18 +2,23 @@
 
 [Live catalog](https://hipotures.github.io/machina-visualis/bilinear/live-catalog.html) · [JSON](rank-catalog.json) · [Archive provenance](archive.json)
 
-Updated 2026-12-29T17:25:00Z. The catalog covers 767 verified characteristic-zero schemes in 114 format and size pairs. Each scheme length gives an upper bound.
+Updated 2026-12-29T17:58:18Z. The catalog covers 767 verified characteristic-zero schemes in 114 format and size pairs. Each scheme length gives an upper bound.
 
 ## Ranks by domain
 
 | Product | Domain | Kind | Rank | Evidence | Review |
 | --- | --- | --- | ---: | --- | --- |
-| sg3 | F2 | ordinary | 18 | [Proof](../rank-bounds/sg3-proof.txt) · [Scheme](../rank-bounds/sg3_r18_trace_zt.scheme.txt) | Internal review |
-| sg3 | Z | ordinary | 18 | [Proof](../rank-bounds/sg3-proof.txt) · [Scheme](../rank-bounds/sg3_r18_trace_zt.scheme.txt) | Internal review |
-| wg3 | F2 | ordinary | 18 | [Proof](../rank-bounds/sg3-proof.txt) · [Scheme](../rank-bounds/wg3_r18_trace_zt.scheme.txt) | Internal review |
-| wg3 | Z | ordinary | 18 | [Proof](../rank-bounds/sg3-proof.txt) · [Scheme](../rank-bounds/wg3_r18_trace_zt.scheme.txt) | Internal review |
-| kt4 | F2 | ordinary | 15 | [Proof](../rank-bounds/kt4-proof.txt) · [Scheme](../rank-bounds/kt4_r15_flip_z.scheme.txt) | Internal review |
-| kt4 | Z | ordinary | 15 | [Proof](../rank-bounds/kt4-proof.txt) · [Scheme](../rank-bounds/kt4_r15_flip_z.scheme.txt) | Internal review |
+| sg3 | F2 | ordinary | R = 18 | [Proof](../rank-bounds/sg3-proof.txt) · [Scheme](../rank-bounds/sg3_r18_trace_zt.scheme.txt) | Internal review |
+| sg3 | Z | ordinary | R = 18 | [Proof](../rank-bounds/sg3-proof.txt) · [Scheme](../rank-bounds/sg3_r18_trace_zt.scheme.txt) | Internal review |
+| wg3 | F2 | ordinary | R = 18 | [Proof](../rank-bounds/sg3-proof.txt) · [Scheme](../rank-bounds/wg3_r18_trace_zt.scheme.txt) | Internal review |
+| wg3 | Z | ordinary | R = 18 | [Proof](../rank-bounds/sg3-proof.txt) · [Scheme](../rank-bounds/wg3_r18_trace_zt.scheme.txt) | Internal review |
+| kt4 | F2 | ordinary | R = 15 | [Proof](../rank-bounds/kt4-proof.txt) · [Scheme](../rank-bounds/kt4_r15_flip_z.scheme.txt) | Internal review |
+| kt4 | Z | ordinary | R = 15 | [Proof](../rank-bounds/kt4-proof.txt) · [Scheme](../rank-bounds/kt4_r15_flip_z.scheme.txt) | Internal review |
+| ss5 | Q | ordinary | 38 ≤ R ≤ 55 | [Proof](../rank-bounds/ss5-bounds.txt) | Internal review |
+| ss5 | Z[1/2] | ordinary | 38 ≤ R ≤ 56 | [Proof](../rank-bounds/ss5-bounds.txt) · [Scheme](schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt) | Internal review |
+| ss5 | F3 | ordinary | 38 ≤ R ≤ 56 | [Proof](../rank-bounds/ss5-bounds.txt) · [Scheme](schemes/ss5_r56_atsc55d33bff53686f739224fc8_q.scheme.txt) | Internal review |
+| ss5 | Z | ordinary | 38 ≤ R ≤ 63 | [Proof](../rank-bounds/ss5-bounds.txt) · [Scheme](schemes/ss5_r63_ats97a5158c5f9f8ba00a83fbaf_zt.scheme.txt) | Internal review |
+| ss5 | F2 | ordinary | 38 ≤ R ≤ 63 | [Proof](../rank-bounds/ss5-bounds.txt) · [Scheme](schemes/ss5_r63_ats97a5158c5f9f8ba00a83fbaf_zt.scheme.txt) | Internal review |
 
 ## Best lengths
 
